@@ -1,21 +1,59 @@
-# Canlı demo senaryosu (5 dakika, API anahtarı gerekmez)
+# Canlı demo senaryosu (≈ 6 dakika, API anahtarı gerekmez)
 
 Sunumun son slaytı ("Live demo") bu sırayı izler. Bütün komutlar depo kökünden, venv açıkken çalışır.
-Sahte model (`--mock`) yalnızca `reports/decision_log_demo.sqlite` dosyasına yazar; gerçek karar günlüğü değişmez.
 
-## Hazırlık (sunumdan önce, 2 dk)
+- **Adım 1** gerçek yerel modeli kullanır: Qwen3-4B, 4-bit, fine-tuned adaptör v4. Bulut API'si yoktur. Bu adım
+  `reports/question_log.sqlite` dosyasına ve `reports/traces/` klasörüne yazar.
+- **Diğer adımlar** sahte modelle (`--mock`) çalışır ve yalnızca `reports/decision_log_demo.sqlite` dosyasına yazar;
+  gerçek karar günlüğü değişmez. Aynı harness yerel modelle de çalışır, ama bir analiz yaklaşık 3 dakika sürer.
+  Gerçek kayıtlar Rapor 6 Tablo 12'dedir.
+
+## Hazırlık (sunumdan önce, ≈ 5 dk)
 
 ```bash
+# Terminal 1: yerel model sunucusu (sunum boyunca açık kalır; --adapter-path VERİLMEZ, adaptörü istemci gönderir)
+cd ~/Okul/Ekonomi/BIST-Proje
+HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080
+
+# Terminal 2: demo terminali
 cd ~/Okul/Ekonomi/BIST-Proje
 source venv/bin/activate
-pytest -q                     # 161 passed beklenir (~1 dk); sunumdan önce bir kez
+python check_env.py           # en altta "Yerel model: ..." cevabı görünmeli
+pytest -q                     # 382 passed beklenir (~2 dk); sunumdan önce bir kez
 clear
 ```
 
 - Terminal yazı boyutunu büyüt (Cmd +), pencereyi projeksiyona tam ekran yap.
+- Bilgisayarı prize tak. Sunum boyunca uyumaması için gerekirse `caffeinate -d` komutunu ayrı bir terminalde çalıştır.
 - Yedek olarak `reports/research/final_report.pdf` ve Rapor 6'yı (`research_reports.pdf`) açık tut.
 
-## 1. Tam harness: bir aday (≈ 90 sn)
+## 1. Yerel model: soru modu (≈ 90 sn)
+
+```bash
+python -m src.harness.question_mode --asof <ANALİZ_TARİHİ> "<SORU>"
+```
+
+`<SORU>` ve `<ANALİZ_TARİHİ>`, sunum adım 4'teki beş yeni senaryo sorusundan biri olacak (eğitim verisinde
+olmayan bir soru). O adım bitince buraya yazılacak. Sorunun cevabı yaklaşık 1 dakika sürer.
+
+Gösterilecekler:
+- `Araç çağrıları` listesi: hangi MCP aracını hangi parametrelerle çağırdığını model seçiyor. Bir çağrı hata
+  verirse hata modele dönüyor, model çağrıyı düzeltiyor.
+- Cevap metni: sayıların hepsi araç çıktılarından geliyor ve cevap `ANALİTİK DURUM: <etiket>` satırıyla bitiyor.
+- Son satır: eylem, `uydurma 0`, süre, `kayıt <qid>` ve `İz kaydı: reports/traces/<qid>.json`.
+
+Ardından iz dosyasını ve replay'i göster:
+
+```bash
+python -m src.harness.question_mode --replay <qid>     # kayıtlı araç çağrıları yeniden çalışır, çıktılar aynı mı?
+```
+
+Söylenecek: "Model dizüstünde çalışıyor; bulut yok. Hesabı araçlar yapıyor, model yalnızca doğru aracı seçip sonucu
+açıklıyor. Analiz tarihinden sonrasını hiçbir araç göstermiyor. Cevaptaki her sayı denetleniyor; uydurma sayı, tavsiye ya da hedef
+fiyat bir düzeltme isteğinden sonra da kalırsa cevap kullanıcıya gösterilmiyor. İz dosyasında model sürümü, adaptörün SHA-256'sı, seed ve her adım
+zaman damgasıyla duruyor."
+
+## 2. Tam harness: bir aday (≈ 90 sn)
 
 ```bash
 python -m src.harness.state_machine ASELS 2026-11-06 --mock --review MODIFY --final WATCH --reason "demo: backtest al-tutu gecmiyor"
@@ -27,9 +65,11 @@ Gösterilecekler:
 - Ajan notları (market, fundamental_macro, …, orchestrator): sahte model yalnızca kanıt numaralarına atıf yapıyor.
 - Son satır: `analysis_id` ve "(sahte model: kayıt … demo …)" — gerçek günlük değişmedi.
 
-Söylenecek: "Etiketi kurallar seçti: FUNDAMENTAL_IMPROVEMENT_CANDIDATE. Ben insan olarak WATCH'a çevirdim, gerekçesiyle; sistem buna izin veriyor ve gerekçeyi saklıyor."
+Söylenecek: "Burada etiketi model değil kurallar seçti: FUNDAMENTAL_IMPROVEMENT_CANDIDATE. Ben insan olarak WATCH'a
+çevirdim, gerekçesiyle; sistem buna izin veriyor ve gerekçeyi saklıyor. Gerçek kayıtta, yerel modelle yapılan ASELS
+analizinde de insan aynı kararı verdi (Rapor 6 Tablo 12)."
 
-## 2. Güvenli başarısızlık: bilinmeyen hisse (≈ 45 sn)
+## 3. Güvenli başarısızlık: bilinmeyen hisse (≈ 45 sn)
 
 ```bash
 python -m src.harness.state_machine YOKBOYLE 2026-11-06 --mock --review ACCEPT --reason "boyle bir kod yok"
@@ -38,7 +78,10 @@ python -m src.harness.state_machine YOKBOYLE 2026-11-06 --mock --review ACCEPT -
 Gösterilecekler: analiz durumları atlanıyor ama `CHECK_DATA_QUALITY → RISK_GATE → GENERATE_EXPLANATION → HUMAN_REVIEW →
 LOG_AND_CLOSE` yine çalışıyor; kapı `HARD_BLOCK`, eylem `ANALYSIS_UNSAFE`.
 
-## 2b. Evren taraması — brief §33 (≈ 60 sn)
+Söylenecek (isteğe bağlı): "Gerçek deneyde yerel model bu hisse için hiç olmamış bir geçmiş karar uydurdu; sayı
+denetimi yakaladı ve açıklamayı 'doğrulanmamış' diye işaretledi (Rapor 6 §3)."
+
+## 3b. Evren taraması — brief §33 (≈ 60 sn)
 
 ```bash
 python -m src.harness.scan 2026-11-06 --demo-db
@@ -52,7 +95,7 @@ geçiyor; ARCLK çelişen teknik sinyal yüzünden "ikincil" listesinde. En altt
 Söylenecek: "Tarama yeni bir karar kuralı eklemiyor; her satır tek hisse analizinin aynısı. 'Bugün aday yok'
 da geçerli bir cevap."
 
-## 3. MCP araçları (≈ 60 sn)
+## 4. MCP araçları (≈ 60 sn)
 
 ```bash
 python -m src.mcp_server.client_demo
@@ -61,7 +104,7 @@ python -m src.mcp_server.client_demo
 Gösterilecekler: sunucu ayrı süreç (stdio) olarak başlıyor, 15 araç listeleniyor, her biri bir kez çağrılıyor; sondaki
 hatalı çağrılar reddediliyor: bilinmeyen hisse, bilinmeyen strateji (`AL_SAT`), gelecekteki tarih (`2030-01-01`).
 
-## 4. Karar günlüğü, replay ve hafıza (≈ 60 sn)
+## 5. Karar günlüğü, replay ve hafıza (≈ 60 sn)
 
 ```bash
 python -m src.harness.decision_log
@@ -70,11 +113,12 @@ python -m src.harness.decision_log
 Gösterilecekler: 4 demo analizi yazılıyor, her biri tekrar oynatılıyor (`aynı=True`, `değişen veri=[]`), en altta
 epizodik hafıza tablosu (insan kararları ve gerekçeleri).
 
-Söylenecek: "Gerçek günlükteki iki Gemini kaydını bugünkü kodla oynattığımda eylem aynı çıkıyor; replay hangi veri
-dosyalarının (22 Kasım düzeltmeleri: teknik olaylar, bilanço olayları) ve prosedürün değiştiğini ayrı ayrı gösteriyor
-— 'veri mi değişti, yöntem mi?' sorusunu ayırıyor (Rapor 6, Tablo 13)."
+Söylenecek: "Gerçek günlükteki dört kaydı (29 Kasım, yerel model) bugünkü kodla oynattığımda parmak izi, eylem ve kapı
+aynı çıkıyor (Rapor 6 Tablo 13). Bulut modelle yapılan eski kayıtlar 22 Kasım düzeltmelerinden önceydi; onlarda
+replay eylemi yine aynı buldu, ama hangi veri dosyalarının ve prosedürün değiştiğini ayrı ayrı gösterdi. Replay 'veri
+mi değişti, yöntem mi?' sorusunu ayırıyor."
 
-## 5. Geleceğe bakma testleri (≈ 30 sn)
+## 6. Geleceğe bakma testleri (≈ 30 sn)
 
 ```bash
 pytest -q tests/test_harness.py tests/test_state_machine.py -k "speech or memory or direction"
@@ -87,9 +131,10 @@ hafıza, ters hesaplanan isabet oranı. Düzeltme olmadan başarısız oluyorlar
 
 | Sorun | Yapılacak |
 |---|---|
-| Terminal / venv açılmıyor | `final_report.pdf` §7 (Tablo 4–5) ve Rapor 6 §2–4'ü göster |
+| Model sunucusu açılmıyor / adım 1 hata veriyor | adım 2'ye geç; adım 1 yerine `reports/traces/` altındaki kayıtlı bir iz dosyasını ve final rapor §6'yı (Tablo 3) göster |
+| Terminal / venv açılmıyor | `final_report.pdf` §8 (Tablo 5–6) ve Rapor 6 §2–4'ü göster |
 | Bir komut hata veriyor | atla, sonraki adıma geç; ekran görüntüsü yerine Rapor 6 tablolarını göster |
-| "Gerçek Gemini çıktısı?" sorusu | `reports/experiments/raw.jsonl` (60 satır) ve Rapor 6 Tablo 8–10 |
-| Zaman azaldı | yalnızca adım 1 ve 2 (≈ 2 dk) |
+| "Gerçek model çıktısı?" sorusu | `reports/experiments/raw.jsonl` (60 satır, yerel model) ve Rapor 6 Tablo 8–10; soru modu için `reports/traces/` |
+| Zaman azaldı | yalnızca adım 1 ve 3 (≈ 2,5 dk) |
 
 Demodan sonra temizlik (isteğe bağlı): `git checkout reports/decision_log_demo.sqlite`.

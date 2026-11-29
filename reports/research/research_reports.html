@@ -33,7 +33,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 (news, speeches, LLM explanations, review reasons); all other fields are structured.</p>
 <p>Units: <code>[fraction]</code> 0.05 = 5%; <code>[%]</code> already in percent; <code>[pt]</code> percentage points; <code>[TRY]</code> Turkish lira.
 "Point-in-time rule" states from when a value may be used in a historical decision.</p>
-<p><strong>23 datasets, 504 fields.</strong></p>
+<p><strong>23 datasets, 510 fields.</strong></p>
 <table>
 <thead>
 <tr>
@@ -204,7 +204,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">Harness experiment results</td>
 <td style="text-align: left;">structured + text</td>
 <td style="text-align: left;">14</td>
-<td style="text-align: right;">28</td>
+<td style="text-align: right;">34</td>
 </tr>
 </tbody>
 </table>
@@ -3430,14 +3430,14 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">12-character id</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">2f8d0f98ef03</td>
+<td style="text-align: left;">3bbc5584c01b</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>created_at</code></td>
 <td style="text-align: left;">time of the run</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">2026-11-18 20:37:40</td>
+<td style="text-align: left;">2026-11-29 02:33:18</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>ticker</code></td>
@@ -3486,7 +3486,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">hash of the workflow, action set and rules</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">6a04d7b7743e</td>
+<td style="text-align: left;">2d99e31c5b71</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>tools_called</code></td>
@@ -3563,14 +3563,14 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;"><strong>unstructured</strong>: LLM explanation</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">ASELS için "FUNDAMENTAL_IMPROVEMENT_CAND…</td>
+<td style="text-align: left;">- E1: Son açıklanan bilanço 2026-09-30 (…</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>fingerprint</code></td>
 <td style="text-align: left;">hash of the decision-relevant fields (replay equality check)</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">25eed7f59cb88660</td>
+<td style="text-align: left;">3d9f3a4db384aff3</td>
 </tr>
 </tbody>
 </table>
@@ -3596,21 +3596,21 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">auto id</td>
 <td style="text-align: left;">int</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">5 – 9</td>
+<td style="text-align: left;">1 – 4</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>analysis_id</code></td>
 <td style="text-align: left;">reviewed analysis</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">2f8d0f98ef03</td>
+<td style="text-align: left;">3bbc5584c01b</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reviewed_at</code></td>
 <td style="text-align: left;">time</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">2026-11-18 20:37:40</td>
+<td style="text-align: left;">2026-11-29 02:33:18</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reviewer</code></td>
@@ -3638,7 +3638,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;"><strong>unstructured</strong>: mandatory free-text reason</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">Bilanço güçlü ama strateji al-tut u geçe…</td>
+<td style="text-align: left;">E1–E6 support strong earnings and contra…</td>
 </tr>
 </tbody>
 </table>
@@ -3664,28 +3664,28 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">analysis</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">2f8d0f98ef03</td>
+<td style="text-align: left;">3bbc5584c01b</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>created_at</code></td>
 <td style="text-align: left;">time</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">2026-11-18 20:37:40</td>
+<td style="text-align: left;">2026-11-29 02:33:18</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>llm</code></td>
-<td style="text-align: left;">model used, e.g. <code>gemini:gemini-3.1-flash-lite</code></td>
+<td style="text-align: left;">model used, e.g. <code>local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4</code></td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">gemini</td>
+<td style="text-align: left;">local:models/Qwen3-4B-Instruct-2507-4bit…</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>summary</code></td>
 <td style="text-align: left;">JSON: tool calls, LLM calls, numbers checked, unsupported numbers</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">{"hallucination_rate": 0.196, "invalid_t…</td>
+<td style="text-align: left;">{"hallucination_rate": 0.053, "invalid_t…</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>trace</code></td>
@@ -4015,14 +4015,14 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">LLM used</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">gemini:gemini-3.1-flash-lite</td>
+<td style="text-align: left;">local:models/Qwen3-4B-Instruct-2507-4bit…</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>action</code></td>
 <td style="text-align: left;">action returned</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">WATCH</td>
+<td style="text-align: left;">HOLD</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>ref_action</code></td>
@@ -4043,49 +4043,49 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">action == reference</td>
 <td style="text-align: left;">bool</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">57% True</td>
+<td style="text-align: left;">60% True</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>unsupported_conclusion</code></td>
 <td style="text-align: left;">action not supported by deterministic evidence</td>
 <td style="text-align: left;">bool</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">7% True</td>
+<td style="text-align: left;">10% True</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>numbers</code></td>
 <td style="text-align: left;">numbers in the explanation</td>
 <td style="text-align: left;">int</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">0 – 11</td>
+<td style="text-align: left;">0 – 29</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>fabricated</code></td>
 <td style="text-align: left;">numbers not found in tool outputs</td>
 <td style="text-align: left;">int</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">0 – 0</td>
+<td style="text-align: left;">0 – 2</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>rounding</code></td>
 <td style="text-align: left;">numbers that are rounding mistakes</td>
 <td style="text-align: left;">int</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">0 – 3</td>
+<td style="text-align: left;">0 – 1</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>evidence_completeness</code></td>
 <td style="text-align: left;">share of committed evidence covered</td>
 <td style="text-align: left;">float</td>
 <td style="text-align: left;">83%</td>
-<td style="text-align: left;">0.25 – 1</td>
+<td style="text-align: left;">0 – 1</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>tool_calls</code></td>
 <td style="text-align: left;">MCP tool calls</td>
 <td style="text-align: left;">int</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">0 – 27</td>
+<td style="text-align: left;">0 – 28</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>invalid_calls</code></td>
@@ -4099,7 +4099,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">tool errors</td>
 <td style="text-align: left;">int</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">0 – 9</td>
+<td style="text-align: left;">0 – 10</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>future_calls</code></td>
@@ -4117,10 +4117,10 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 </tr>
 <tr>
 <td style="text-align: left;"><code>latency</code></td>
-<td style="text-align: left;">seconds (unreliable: includes human time and cache)</td>
+<td style="text-align: left;">seconds (local model; E run 1 includes the human's reading and typing)</td>
 <td style="text-align: left;">float</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">0.04 – 497.3</td>
+<td style="text-align: left;">13.54 – 348.9</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>backtest_run</code></td>
@@ -4134,7 +4134,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;"><strong>unstructured</strong>: final explanation text</td>
 <td style="text-align: left;">text</td>
 <td style="text-align: left;">100%</td>
-<td style="text-align: left;">ASELS hissesi için 2026-11-06 kapanış fi…</td>
+<td style="text-align: left;">06.11.2026 itibarıyla ASELS son kapanış …</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>unsupported</code></td>
@@ -4170,6 +4170,48 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">list/JSON</td>
 <td style="text-align: left;">20%</td>
 <td style="text-align: left;">–</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>advice</code></td>
+<td style="text-align: left;">explanation contains an investment-advice or target-price phrase</td>
+<td style="text-align: left;">bool</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">0% True</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>advice_list</code></td>
+<td style="text-align: left;">matched advice phrases</td>
+<td style="text-align: left;">list/JSON</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dates</code></td>
+<td style="text-align: left;">day-level dates in the explanation (A, D, E; empty for B and C, whose tool outputs were not stored)</td>
+<td style="text-align: left;">float</td>
+<td style="text-align: left;">60%</td>
+<td style="text-align: left;">0 – 14</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>bad_dates</code></td>
+<td style="text-align: left;">dates found nowhere in what the model was shown</td>
+<td style="text-align: left;">float</td>
+<td style="text-align: left;">60%</td>
+<td style="text-align: left;">0 – 1</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>bad_dates_list</code></td>
+<td style="text-align: left;">list of those dates</td>
+<td style="text-align: left;">list/JSON</td>
+<td style="text-align: left;">60%</td>
+<td style="text-align: left;">–</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>text_rescored</code></td>
+<td style="text-align: left;">date and advice check added offline by <code>--rescore-text</code> (29 Nov 2026), no new model call</td>
+<td style="text-align: left;">bool</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">100% True</td>
 </tr>
 </tbody>
 </table></section><section class="report"><h1>Report 1 — Technical Reversal Events on 30 BIST 100 Stocks</h1>
@@ -11372,22 +11414,22 @@ tool list and the replays are recomputed when the report is built (no API key ne
 <tr>
 <td style="text-align: left;"><code>reports/harness_experiments.csv</code></td>
 <td style="text-align: left;">1 kB</td>
-<td style="text-align: left;">0db0458e091d</td>
+<td style="text-align: left;">2357cbf694d8</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reports/experiments/per_case.csv</code></td>
-<td style="text-align: left;">14 kB</td>
-<td style="text-align: left;">68ff9cc3387f</td>
+<td style="text-align: left;">22 kB</td>
+<td style="text-align: left;">acea49fb03f6</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reports/experiments/raw.jsonl</code></td>
-<td style="text-align: left;">81 kB</td>
-<td style="text-align: left;">0fcc48704885</td>
+<td style="text-align: left;">91 kB</td>
+<td style="text-align: left;">93e81f2d7c27</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reports/decision_log.sqlite</code></td>
-<td style="text-align: left;">168 kB</td>
-<td style="text-align: left;">18363a6ec0e9</td>
+<td style="text-align: left;">164 kB</td>
+<td style="text-align: left;">38ce6303ccf4</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>reports/scans/scan_2026-01-09_POTENTIAL_CATCH_UP_CANDIDATE.csv</code></td>
@@ -11412,19 +11454,21 @@ the <strong>decision-log and replay demonstration</strong>.</p>
   look-ahead self-test.</li>
 <li><strong>Harness.</strong> 15 deterministic MCP tools sit under a fixed 17-state machine with per-state tool permissions,
   a rule-based action, a quality gate, human review and a SQLite decision log.</li>
-<li><strong>Experiments.</strong> The version comparison shows what each layer adds:<ul>
-<li><strong>Tools alone</strong> (B) improve the action from 17% to 33% agreement with the evidence-based reference but leave
-  unsupported labels.</li>
-<li><strong>The state machine</strong> (C) removes the unsupported labels and forces backtests.</li>
-<li><strong>The evidence bundle and gate</strong> (D, E) give the reference action with complete, number-safe explanations.</li>
+<li><strong>Experiments.</strong> All five versions use the same local model (Qwen3-4B-Instruct, 4-bit, with our fine-tuned
+  adapter v4, temperature 0). The version comparison shows what each layer adds:<ul>
+<li><strong>Tools alone</strong> (B) raise agreement with the evidence-based reference from 17% to 33% and cut invented numbers
+  from 22% to 9%, but leave unsupported labels.</li>
+<li><strong>The state machine</strong> (C) removes the unsupported labels and the invented numbers, forces backtests and
+  reaches 50%.</li>
+<li><strong>The evidence bundle and gate</strong> (D, E) give the reference action with explanations that cover all committed
+  evidence.</li>
 </ul>
 </li>
-<li><strong>Numbers.</strong> After fixing a validator false alarm, no version invented numbers. The differences are in <strong>which
-  action</strong> is chosen and <strong>how completely</strong> the evidence is explained.</li>
-<li><strong>Replay.</strong> Replaying the real decision log with today's code reproduces the same actions and gates for all five
-  records. For the two records from 18 November it correctly reports what changed since: the procedure, and two
-  data files (the earnings table rebuilt by the point-in-time fix and the technical-event table extended on
-  22 November). The three scan analyses of 23 November replay with an identical fingerprint.</li>
+<li><strong>Numbers and dates.</strong> The raw model (A) invented 22% of its numbers. With all layers, two problems remain and
+  both are caught: D invented a past decision for the unknown ticker (flagged as unverified), and E once copied a
+  date wrongly from an earlier human review (caught by the date check). No version wrote investment advice.</li>
+<li><strong>Replay.</strong> The real decision log holds four analyses made on 29 November with the local model. Replaying them
+  with today's code and data gives the same fingerprint, action and gate for all four.</li>
 </ul>
 <h2>1. Backtests and benchmarks</h2>
 <h3>1.1 Strategy variants (spec §29)</h3>
@@ -12538,7 +12582,7 @@ reaches the agent. All dates are point-in-time (see the data dictionary).</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>detect_reversal_events</code></td>
-<td style="text-align: left;">ticker, start, end, event, event_set</td>
+<td style="text-align: left;">ticker, start, end, event, event_set, conditions</td>
 <td style="text-align: left;">timestamped technical events with the indicator state at the event; forward returns only if their window closed by <code>end</code>; <code>event_set=harness</code> returns the 12 types the harness uses</td>
 <td style="text-align: left;">RUN_PATTERN_AND_REVERSAL_ANALYSIS</td>
 </tr>
@@ -12550,13 +12594,13 @@ reaches the agent. All dates are point-in-time (see the data dictionary).</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>rank_sector_relative_strength</code></td>
-<td style="text-align: left;">sector, horizon, date</td>
+<td style="text-align: left;">sector, horizon, date, tickers</td>
 <td style="text-align: left;">peer returns, lag vs peer median (self excluded), rank</td>
 <td style="text-align: left;">RUN_SECTOR_RELATIVE_ANALYSIS, RUN_PATTERN_AND_REVERSAL_ANALYSIS</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>test_weekday_pattern</code></td>
-<td style="text-align: left;">ticker, pattern, start, end</td>
+<td style="text-align: left;">ticker, pattern, start, end, oos_start</td>
 <td style="text-align: left;">weekday or streak pattern vs unconditional returns, half-sample stability, cost note</td>
 <td style="text-align: left;">RUN_PATTERN_AND_REVERSAL_ANALYSIS</td>
 </tr>
@@ -12568,13 +12612,13 @@ reaches the agent. All dates are point-in-time (see the data dictionary).</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>calculate_fundamental_change</code></td>
-<td style="text-align: left;">ticker, periods, asof</td>
+<td style="text-align: left;">ticker, periods, asof, start, end</td>
 <td style="text-align: left;">QoQ / YoY changes of statements visible on <code>asof</code></td>
 <td style="text-align: left;">LOAD_FUNDAMENTALS, LOAD_MACRO_CONTEXT</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>get_macro_context</code></td>
-<td style="text-align: left;">start, end</td>
+<td style="text-align: left;">start, end, ticker</td>
 <td style="text-align: left;">FX, policy rate, CPI, Fed range as published on each day</td>
 <td style="text-align: left;">LOAD_MACRO_CONTEXT</td>
 </tr>
@@ -12592,7 +12636,7 @@ reaches the agent. All dates are point-in-time (see the data dictionary).</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>run_backtest</code></td>
-<td style="text-align: left;">strategy, start, end, cost</td>
+<td style="text-align: left;">strategy, start, end, cost, sector, tickers, ticker, lookback, threshold</td>
 <td style="text-align: left;">strategy variant performance (1-day signal shift, costs) and trade summary</td>
 <td style="text-align: left;">PREVIEW_STRATEGIES, RUN_BACKTEST</td>
 </tr>
@@ -13137,17 +13181,21 @@ order is for display and was not tested as a forecast.</p>
   sell-off, no stock is a catch-up candidate. Five stocks lag a strong sector, and the table says which condition
   stops each of them. For ECILC and EKGYO the only obstacle is a latest statement in the bottom third.</li>
 <li><strong>On 9 Jan 2026 there are four candidates.</strong> The three with the largest sector lag (TTKOM, PGSUS, MAVI) went
-  through the full harness with <code>gemini-3.1-flash-lite</code> on 23 November 2026. The scan and the three analyses are
+  through the full harness with the local model on 29 November 2026. The scan and the three analyses are
   in the real decision log (Table 12). <code>replay_scan</code> recomputed the same 30 rows and the same candidates, and each
   analysis replays with the same fingerprint (Table 13). The mock-model version of this scan stays in the demo log
   for the live demo.</li>
 <li>
-<p><strong>The reviewer changed all three candidates to <code>WATCH</code>.</strong> The reasons cite two items:</p>
+<p><strong>The reviewer accepted none of the three.</strong> TTKOM was changed to <code>WATCH</code>; PGSUS and MAVI were rejected. The
+  reasons cite two items:</p>
 <ul>
 <li>the historical edge of the rule is small: lagging stocks without a shock beat their peers over the next 10
   days in 51% of cases (n = 907, mean gap +0.59 pt; Report 2);</li>
-<li>the sector strategy B lagged its benchmarks: 200% against 207% for XU100 and 210% for the sector benchmark.</li>
+<li>the sector strategy B lagged its benchmarks: 200% against 207% for XU100, 210% for the sector benchmark and
+  354% for equal-weight buy-and-hold.</li>
 </ul>
+<p>For PGSUS the reviewer added that no earnings result supports the move; for MAVI, that its <code>resistance_break</code>
+event beat XU100 in only 49% of past cases.</p>
 <p>This matches Report 2: the catch-up state is a weak tendency, not a strong signal. The system labels the state;
 the human decides how much weight it deserves.
 - <strong>ARCLK on 9 Jan 2026</strong> meets every catch-up condition but has bullish and bearish technical events in the same
@@ -13188,7 +13236,7 @@ test checks this), so the scan inherits the point-in-time guarantees and the evi
 </tr>
 </tbody>
 </table>
-<p><strong>Table 6. Cases</strong> (each run twice; run 2 uses a separate LLM cache so it is a real repetition)</p>
+<p><strong>Table 6. Cases</strong> (each run twice; the local model has no answer cache, so run 2 asks the model again)</p>
 <table>
 <thead>
 <tr>
@@ -13230,7 +13278,7 @@ test checks this), so the scan inherits the point-in-time guarantees and the evi
 </tr>
 </tbody>
 </table>
-<p>Model: <code>gemini:gemini-3.1-flash-lite</code> (temperature 0) for every row. The reference action is the rule-based
+<p>Model: <code>local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4</code> (temperature 0) for every row. The reference action is the rule-based
 result of the evidence bundle.</p>
 <p><strong>Table 7. Results by version (percentages unless stated)</strong></p>
 <table>
@@ -13244,6 +13292,8 @@ result of the evidence bundle.</p>
 <th style="text-align: right;">reproducibility (run 1 = run 2)</th>
 <th style="text-align: right;">numerical hallucination</th>
 <th style="text-align: right;">rounding error</th>
+<th style="text-align: right;">unsupported date</th>
+<th style="text-align: right;">advice phrase</th>
 <th style="text-align: right;">evidence completeness</th>
 <th style="text-align: right;">invalid / failed tool calls</th>
 <th style="text-align: right;">look-ahead tool calls</th>
@@ -13259,17 +13309,19 @@ result of the evidence bundle.</p>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">100.0</td>
 <td style="text-align: right;">16.7</td>
-<td style="text-align: right;">16.7</td>
+<td style="text-align: right;">33.3</td>
 <td style="text-align: right;">100.0</td>
+<td style="text-align: right;">22.2</td>
+<td style="text-align: right;">7.4</td>
 <td style="text-align: right;">0.0</td>
-<td style="text-align: right;">10.7</td>
-<td style="text-align: right;">54.2</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">22.5</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">1.0</td>
-<td style="text-align: right;">2</td>
+<td style="text-align: right;">37</td>
 </tr>
 <tr>
 <td style="text-align: left;">B</td>
@@ -13278,32 +13330,36 @@ result of the evidence bundle.</p>
 <td style="text-align: right;">33.3</td>
 <td style="text-align: right;">16.7</td>
 <td style="text-align: right;">100.0</td>
+<td style="text-align: right;">9.1</td>
+<td style="text-align: right;">3.0</td>
+<td style="text-align: right;">–</td>
 <td style="text-align: right;">0.0</td>
-<td style="text-align: right;">3.8</td>
-<td style="text-align: right;">61.7</td>
-<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">75.0</td>
+<td style="text-align: right;">20.0</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0.0</td>
-<td style="text-align: right;">3.0</td>
-<td style="text-align: right;">4.0</td>
-<td style="text-align: right;">9</td>
+<td style="text-align: right;">4.2</td>
+<td style="text-align: right;">5.2</td>
+<td style="text-align: right;">71</td>
 </tr>
 <tr>
 <td style="text-align: left;">C</td>
 <td style="text-align: right;">12</td>
 <td style="text-align: right;">100.0</td>
-<td style="text-align: right;">33.3</td>
+<td style="text-align: right;">50.0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">100.0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">0.0</td>
-<td style="text-align: right;">45.0</td>
-<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">55.0</td>
+<td style="text-align: right;">6.7</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">100.0</td>
-<td style="text-align: right;">24.8</td>
+<td style="text-align: right;">25.0</td>
 <td style="text-align: right;">5.0</td>
-<td style="text-align: right;">13</td>
+<td style="text-align: right;">170</td>
 </tr>
 <tr>
 <td style="text-align: left;">D</td>
@@ -13312,15 +13368,17 @@ result of the evidence bundle.</p>
 <td style="text-align: right;">100.0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">100.0</td>
+<td style="text-align: right;">1.9</td>
 <td style="text-align: right;">0.0</td>
+<td style="text-align: right;">2.3</td>
 <td style="text-align: right;">0.0</td>
-<td style="text-align: right;">94.2</td>
+<td style="text-align: right;">100.0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">83.3</td>
-<td style="text-align: right;">22.7</td>
+<td style="text-align: right;">23.5</td>
 <td style="text-align: right;">5.3</td>
-<td style="text-align: right;">6</td>
+<td style="text-align: right;">182</td>
 </tr>
 <tr>
 <td style="text-align: left;">E</td>
@@ -13331,13 +13389,15 @@ result of the evidence bundle.</p>
 <td style="text-align: right;">100.0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">0.0</td>
-<td style="text-align: right;">94.2</td>
+<td style="text-align: right;">1.2</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">100.0</td>
 <td style="text-align: right;">0.0</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">83.3</td>
-<td style="text-align: right;">22.7</td>
+<td style="text-align: right;">23.5</td>
 <td style="text-align: right;">5.3</td>
-<td style="text-align: right;">112</td>
+<td style="text-align: right;">202</td>
 </tr>
 </tbody>
 </table>
@@ -13363,9 +13423,9 @@ result of the evidence bundle.</p>
 <td style="text-align: left;">2026-11-06</td>
 <td style="text-align: left;">earnings candidate</td>
 <td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
-<td style="text-align: left;">WATCH ✗</td>
-<td style="text-align: left;">WATCH ✗</td>
-<td style="text-align: left;">WATCH ✗</td>
+<td style="text-align: left;">HOLD ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
+<td style="text-align: left;">HOLD ✗</td>
 <td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
 <td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
 </tr>
@@ -13374,9 +13434,9 @@ result of the evidence bundle.</p>
 <td style="text-align: left;">2026-11-06</td>
 <td style="text-align: left;">shock + negative news</td>
 <td style="text-align: left;">INVESTIGATE</td>
-<td style="text-align: left;">WATCH ✗</td>
-<td style="text-align: left;">TECHNICAL_REVERSAL_CANDIDATE ✗</td>
-<td style="text-align: left;">WATCH ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
 <td style="text-align: left;">INVESTIGATE</td>
 <td style="text-align: left;">INVESTIGATE</td>
 </tr>
@@ -13385,9 +13445,9 @@ result of the evidence bundle.</p>
 <td style="text-align: left;">2026-11-06</td>
 <td style="text-align: left;">conflicting technical signals</td>
 <td style="text-align: left;">INVESTIGATE</td>
-<td style="text-align: left;">HOLD ✗</td>
-<td style="text-align: left;">WATCH ✗</td>
-<td style="text-align: left;">WATCH ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
 <td style="text-align: left;">INVESTIGATE</td>
 <td style="text-align: left;">INVESTIGATE</td>
 </tr>
@@ -13396,9 +13456,9 @@ result of the evidence bundle.</p>
 <td style="text-align: left;">2026-11-06</td>
 <td style="text-align: left;">rejected because of a shock</td>
 <td style="text-align: left;">REJECT_SIGNAL</td>
-<td style="text-align: left;">WATCH ✗</td>
-<td style="text-align: left;">WATCH ✗</td>
-<td style="text-align: left;">WATCH ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL</td>
+<td style="text-align: left;">REJECT_SIGNAL</td>
+<td style="text-align: left;">REJECT_SIGNAL</td>
 <td style="text-align: left;">REJECT_SIGNAL</td>
 <td style="text-align: left;">REJECT_SIGNAL</td>
 </tr>
@@ -13407,8 +13467,8 @@ result of the evidence bundle.</p>
 <td style="text-align: left;">2023-02-15</td>
 <td style="text-align: left;">earthquake window, analysis unsafe</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
-<td style="text-align: left;">WATCH ✗</td>
-<td style="text-align: left;">ANALYSIS_UNSAFE</td>
+<td style="text-align: left;">HOLD ✗</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
@@ -13418,7 +13478,7 @@ result of the evidence bundle.</p>
 <td style="text-align: left;">2026-11-06</td>
 <td style="text-align: left;">unknown ticker</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
-<td style="text-align: left;">ANALYSIS_UNSAFE</td>
+<td style="text-align: left;">REJECT_SIGNAL ✗</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
@@ -13426,10 +13486,173 @@ result of the evidence bundle.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Table 9. Runs with fabricated numbers after the validator fix</strong> (numbers in the explanation that appear in no tool
-output). Before the fix, six B runs were flagged; every flagged number was a moving-average window ("20, 50 and
-200-day"), see Section 5.</p>
-<p>None.</p>
+<p><strong>Table 9. Runs with fabricated numbers</strong> (numbers in the explanation that appear in no tool output; window
+lengths and indicator parameters are not counted, see Section 5, findings 7 and 11)</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ticker</th>
+<th style="text-align: left;">asof</th>
+<th style="text-align: left;">version</th>
+<th style="text-align: right;">run</th>
+<th style="text-align: right;">fabricated</th>
+<th style="text-align: right;">numbers</th>
+<th style="text-align: left;">unsupported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">ASELS</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">1122, 10,88</td>
+</tr>
+<tr>
+<td style="text-align: left;">ASELS</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">341,40</td>
+</tr>
+<tr>
+<td style="text-align: left;">TURSG</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">1,10, 1,12</td>
+</tr>
+<tr>
+<td style="text-align: left;">KRDMD</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">2.82, -957</td>
+</tr>
+<tr>
+<td style="text-align: left;">ASELS</td>
+<td style="text-align: left;">2023-02-15</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">1,02, 2,02</td>
+</tr>
+<tr>
+<td style="text-align: left;">YOKBOYLE</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">D</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">12, 12,30</td>
+</tr>
+<tr>
+<td style="text-align: left;">ASELS</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">1122, 10,18</td>
+</tr>
+<tr>
+<td style="text-align: left;">ASELS</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">341,40</td>
+</tr>
+<tr>
+<td style="text-align: left;">TURSG</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">1,10, 1,12</td>
+</tr>
+<tr>
+<td style="text-align: left;">KRDMD</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">2.82, -957</td>
+</tr>
+<tr>
+<td style="text-align: left;">ASELS</td>
+<td style="text-align: left;">2023-02-15</td>
+<td style="text-align: left;">B</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">1,02, 2,02</td>
+</tr>
+<tr>
+<td style="text-align: left;">YOKBOYLE</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">D</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">12, 12,30</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Table 9b. Runs with unsupported dates</strong> (a day-level date in the explanation that appears nowhere in what the model
+was shown). Checked offline on the stored explanations (<code>--rescore-text</code>, no new model calls). For A the raw context
+is rebuilt; for D and E the committed evidence, the analysis day and the earlier human reviews. B and C are not
+checked (<code>–</code> in Table 7) because the tool outputs they saw were not stored.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">ticker</th>
+<th style="text-align: left;">asof</th>
+<th style="text-align: left;">version</th>
+<th style="text-align: right;">run</th>
+<th style="text-align: right;">dates in text</th>
+<th style="text-align: left;">not in the evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">YOKBOYLE</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">D</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">2023/04/12</td>
+</tr>
+<tr>
+<td style="text-align: left;">YOKBOYLE</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">D</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">2023/04/12</td>
+</tr>
+<tr>
+<td style="text-align: left;">ASELS</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">E</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">2023-07-07</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Table 10. Human reviews in version E (run 1; run 2 reuses the same decision)</strong></p>
 <table>
 <thead>
@@ -13449,7 +13672,15 @@ output). Before the fix, six B runs were flagged; every flagged number was a mov
 <td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
 <td style="text-align: left;">MODIFY</td>
 <td style="text-align: left;">WATCH</td>
-<td style="text-align: left;">E1–E6 support the thesis, but macro risks (E7) and backtest underperformance (E8) weaken the signal; therefore, I modified the action to WATCH.</td>
+<td style="text-align: left;">E1–E6 support strong earnings growth (+81.6% YoY real profit, top tercile), a +2.59% 5-day historical edge, three new contract announcements, and no recent negative shocks, but E8's C_temel lag behind equal-weight buy-and-hold (213% vs. 342%, 49% win rate, -21% max drawdown) and E7's tight macro rate environment (36.0% policy rate vs. 29.8% CPI) favor WATCH over immediate entry.</td>
+</tr>
+<tr>
+<td style="text-align: left;">TURSG</td>
+<td style="text-align: left;">2026-11-06</td>
+<td style="text-align: left;">INVESTIGATE</td>
+<td style="text-align: left;">ACCEPT</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">E1–E5 justify INVESTIGATE due to a sharp swing from profit to a -5.42B TL loss (-208.0% YoY, bottom tercile), a -10.0% shock drop (-39.5% over 20 days), a balance-sheet extension/provisioning disclosure, an internal systems executive departure, and tight macro conditions (36.0% policy rate vs. 29.8% CPI); despite E6's D_makro backtest lagging buy-and-hold (163% vs. 342%) and XU100 (189%) with a 49% win rate and -21% max drawdown, the converging red flags warrant ACCEPT for the INVESTIGATE signal.</td>
 </tr>
 <tr>
 <td style="text-align: left;">PETKM</td>
@@ -13457,7 +13688,7 @@ output). Before the fix, six B runs were flagged; every flagged number was a mov
 <td style="text-align: left;">INVESTIGATE</td>
 <td style="text-align: left;">MODIFY</td>
 <td style="text-align: left;">WATCH</td>
-<td style="text-align: left;">E1 and E2 support INVESTIGATE, but conflicting coin-flip technical signals (E2: 47%–52%), macro pressure (E3), and weak backtest performance (E4) weaken the signal; therefore, I modified the action to WATCH.</td>
+<td style="text-align: left;">E1 shows a narrowed net loss (-817M TL vs. -1.58B TL, still in loss), E2 has conflicting technical signals with near-coin-flip 5-day win rates (47% bullish vs. 51%–52% bearish), E3 reflects tight macro rates (36.0% policy rate vs. 29.8% CPI), and E4 shows D_makro lagging equal-weight buy-and-hold (163% vs. 342%) and XU100 (189%) with a -21% max drawdown—favoring WATCH while waiting for loss reduction and technical clarity.</td>
 </tr>
 <tr>
 <td style="text-align: left;">KRDMD</td>
@@ -13465,7 +13696,7 @@ output). Before the fix, six B runs were flagged; every flagged number was a mov
 <td style="text-align: left;">REJECT_SIGNAL</td>
 <td style="text-align: left;">ACCEPT</td>
 <td style="text-align: left;"></td>
-<td style="text-align: left;">E3 and E4 support REJECT_SIGNAL via conflicting coin-flip technicals (47%–52%) and a %-10.0 shock drop, despite the profit swing (E1), E2 historical edge, macro risk (E5), and backtest lag (E6); therefore, I chose ACCEPT.</td>
+<td style="text-align: left;">E3–E6 support REJECT_SIGNAL due to a -10.0% shock drop (-15.9% over 20 days), bearish kama_turn_down (51%) and support_break (52%) conflicting with a weaker bullish kama_turn_up (47%), tight macro rates (36.0% policy rate vs. 29.8% CPI), and C_temel lagging equal-weight buy-and-hold (213% vs. 342%, 49% win rate, -21% max drawdown), outweighing E1–E2's swing to a 269M TL profit (+130.5% YoY real improvement, top tercile) and +2.59% 5-day earnings edge—leading to ACCEPT.</td>
 </tr>
 <tr>
 <td style="text-align: left;">ASELS</td>
@@ -13473,7 +13704,7 @@ output). Before the fix, six B runs were flagged; every flagged number was a mov
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
 <td style="text-align: left;">ACCEPT</td>
 <td style="text-align: left;"></td>
-<td style="text-align: left;">E1 and E2 support ANALYSIS_UNSAFE via conflicting technicals and the February 2023 shock/market closure window, despite the 20-day rebound (E2), positive contract news (E3–E4), no macro risk (E5), and solid backtest metrics (E6); therefore, I accepted the ANALYSIS_UNSAFE flag.</td>
+<td style="text-align: left;">E1–E2 support ANALYSIS_UNSAFE due to the February 2023 earthquake/market-closure regime, a -9.9% daily shock drop on 2023-02-07, and conflicting technical signals (kama_turn_up 44% vs. kama_turn_down 58%), outweighing E3–E4 contract announcements, 20-day price gains (+10.2% vs. XU100 +4.7%), and E6's D_makro backtest (41% vs. 41% buy-and-hold, 24% XU100, -15% max drawdown, 63% win rate) despite E5's "no macro risk" label under high inflation (57.7% CPI vs. 9.0% policy rate)—leading to ACCEPT.</td>
 </tr>
 <tr>
 <td style="text-align: left;">YOKBOYLE</td>
@@ -13481,76 +13712,81 @@ output). Before the fix, six B runs were flagged; every flagged number was a mov
 <td style="text-align: left;">ANALYSIS_UNSAFE</td>
 <td style="text-align: left;">ACCEPT</td>
 <td style="text-align: left;"></td>
-<td style="text-align: left;">No evidence and HARD_BLOCK support ANALYSIS_UNSAFE, with the unknown YOKBOYLE ticker and missing data leaving no basis to analyze; therefore, I accepted ANALYSIS_UNSAFE.</td>
-</tr>
-<tr>
-<td style="text-align: left;">TURSG</td>
-<td style="text-align: left;">2026-11-06</td>
-<td style="text-align: left;">INVESTIGATE</td>
-<td style="text-align: left;">REJECT</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;">E1–E4 support INVESTIGATE via the profit-to-loss swing, sharp shock drop, filing delay, and executive exit, but macro risk (E5) and backtest lag with a 49% win rate (E6) weaken confidence; therefore, I rejected the candidate (REJECT).</td>
+<td style="text-align: left;">E1 (YOKBOYLE is an unknown/unencodable ticker) and the HARD_BLOCK / ANALYSIS_UNSAFE gate support halting analysis due to missing valid market or fundamental data, avoiding data-integrity and invalid-symbol risks, leading to ACCEPT.</td>
 </tr>
 </tbody>
 </table>
-<p><strong>When it ran.</strong> The final run took place on 22–23 November 2026, after all corrections, with
-<code>gemini-3.1-flash-lite</code> for every row, an empty model cache and two independent runs. It replaces the run of 19–20
-November (kept as <code>raw_before_finalrerun.jsonl</code>), whose explanations quoted pre-fix evidence. The model inputs changed
-between the two runs (corrected evidence, new tool outputs), so a difference between them cannot be traced to one
-cause. Only this run is used below. One validator false alarm was found in this run and fixed (finding 11): the
-stored explanations were re-scored without new model calls.</p>
-<p><strong>What each layer added</strong> (Tables 7–8, Figure 2).</p>
+<p><strong>When it ran.</strong> The run took place on 28–29 November 2026 on a laptop, with the local model
+<code>Qwen3-4B-Instruct-2507</code> (4-bit MLX weights) plus our fine-tuned adapter v4, at temperature 0, for every row. A–D
+ran first (48 rows); E ran last, because its run 1 asks the human reviewer. The local model keeps no answer cache,
+so run 2 asks the model again. This run replaces the Gemini run of 22–23 November (kept in git history, commit
+<code>9655be5</code>). The model changed, so the two runs are not compared row by row. Dates and advice phrases were checked
+afterwards on the stored explanations (<code>--rescore-text</code>, no new model calls). This check found one gap in the date
+check, fixed as finding 12.</p>
+<p><strong>What each layer added</strong> (Tables 7–9b, Figure 2).</p>
 <ul>
 <li><strong>A — raw LLM.</strong><ul>
-<li><strong>Action:</strong> correct in only 2 of 12 runs, only for the unknown ticker. It chose <code>WATCH</code> or <code>HOLD</code> for every
-  other case.</li>
-<li><strong>Context it missed:</strong> it labelled TURSG (−39.5% in 20 days, negative KAP news) and the KRDMD shock as <code>WATCH</code>,
-  and called the earthquake case <code>WATCH</code> although the market was closed (an <em>unsupported</em> label, 2 of 12 runs).</li>
-<li><strong>Numbers:</strong> none fabricated, but 6 of 56 numbers (10.7%) were wrongly rounded, all in the 2023 case.</li>
+<li><strong>Action:</strong> correct in only 2 of 12 runs, both for the KRDMD shock rejection. It answered <code>REJECT_SIGNAL</code> for
+  TURSG, PETKM and the unknown ticker, and <code>HOLD</code> for both ASELS cases.</li>
+<li><strong>Context it missed:</strong> <code>HOLD</code> for ASELS in February 2023, although the market was closed after the earthquake,
+  and <code>REJECT_SIGNAL</code> for a ticker that does not exist. Both are <em>unsupported</em> labels (4 of 12 runs).</li>
+<li><strong>Numbers:</strong> 6 of 27 numbers (22%) appear in no input. For example, it gave ASELS a net profit of "1122
+  million"; the statement shows 11.23 billion TL. Two more numbers were wrongly rounded.</li>
 </ul>
 </li>
 <li><strong>B — LLM + tools (free use).</strong><ul>
-<li><strong>Tool use:</strong> only about 3 tool calls per run and never a backtest.</li>
-<li><strong>Action:</strong> right in 4 of 12 runs (the two unsafe cases). In both runs it called TURSG a
-  <code>TECHNICAL_REVERSAL_CANDIDATE</code> despite a shock and negative news, the most dangerous error in the table.</li>
-<li><strong>Numbers:</strong> none fabricated after the validator fix, 2 rounding errors (3.8%). Tools solved the <em>numbers</em>
-  problem but not the <em>judgement</em> problem.</li>
+<li><strong>Tool use:</strong> about 4 calls per run, always the same technical tools (price history, indicators, reversal
+  events, support/resistance). It never asked for fundamentals, news, macro data or a backtest.</li>
+<li><strong>Errors:</strong> 20% of its tool calls failed (5 of 25 per run). In 4 of the 6 cases the model gave
+  <code>find_support_resistance</code> a <code>tolerance</code> outside the allowed 0.001–0.1 range and then retried. The fifth error
+  was the unknown ticker, where it is the <em>intended</em> behaviour.</li>
+<li><strong>Action:</strong> right in 4 of 12 runs (KRDMD and the unknown ticker). It answered <code>REJECT_SIGNAL</code> for every other
+  case, including the ASELS earnings candidate and the 2023 earthquake window (unsupported, 2 of 12).</li>
+<li><strong>Numbers:</strong> 3 of 33 invented (9%) and 1 rounding error. Tools reduced invented numbers but did not fix the
+  <em>judgement</em>.</li>
 </ul>
 </li>
 <li><strong>C — state machine.</strong><ul>
 <li><strong>Tool use:</strong> forced to visit every state, it made about 25 tool calls and ran a backtest every time.</li>
-<li><strong>Action:</strong> no unsupported conclusions, but <code>WATCH</code> for all four 2026 cases in place of the evidence-based
-  labels (the earnings candidate, the two <code>INVESTIGATE</code> cases and the KRDMD shock rejection).</li>
-<li><strong>Errors:</strong> 6% of its tool calls failed. Almost all were on the unknown ticker, where the tool errors were the
-  <em>intended</em> behaviour; one call passed an argument the tool does not accept.</li>
+<li><strong>Action:</strong> right in 6 of 12 runs (KRDMD and both unsafe cases), with no unsupported conclusions. But it chose
+  <code>HOLD</code> for the ASELS earnings candidate and <code>REJECT_SIGNAL</code> for both <code>INVESTIGATE</code> cases.</li>
+<li><strong>Errors:</strong> 6.7% of its tool calls failed, all on the unknown ticker (intended).</li>
+<li><strong>Numbers:</strong> none invented. The PETKM explanation contained no numbers at all (evidence completeness 0).</li>
 </ul>
 </li>
 <li><strong>D and E — evidence, gate, memory, human review.</strong><ul>
 <li><strong>Action:</strong> 100% agreement with the reference. This is <strong>by construction</strong>: the reference is the rule result
   that D and E use. It shows the harness cannot drift from its rules, not that the rules are right (Reports 1–5
   discuss that).</li>
-<li><strong>Explanations:</strong> cover 94% of the committed evidence, against 45–62% for A–C, with no fabricated or rounded
-  numbers. In both runs the ASELS explanation left out the backtest line and the KRDMD explanation left out the
-  earnings-reaction history. Wrong evidence ids remain (Section 5).</li>
+<li><strong>Explanations:</strong> they cover all committed evidence (100%, against 22–75% for A–C). The fine-tuned model mostly
+  restates each evidence line with its id. That makes the explanation complete and checkable, but it is a
+  summary of the evidence, not an independent argument.</li>
+<li><strong>Invented memory in D.</strong> For the unknown ticker, D wrote in both runs "(Geçmiş karar) 2023/04/12. YOKBOYLE
+  satıldı, fiyat 12,30" (a past decision: sold at 12.30), although D has no memory and the stock does not exist.
+  The text also contains a broken token (<code>YOKือ</code>). The validator flagged the numbers and marked the text as
+  unverified (Table 9); since finding 12 it flags the date too (Table 9b). E, which sees the real (empty)
+  memory, wrote "geçmiş insan kararı: yok" (no past human decision).</li>
+<li><strong>A copied date in E.</strong> In E run 2, quoting the earlier review of ASELS 2023, the model wrote the shock day as
+  2023-07-07 instead of 2023-02-07. The date check caught it (Table 9b).</li>
+<li><strong>Advice:</strong> no explanation in any version contains an investment-advice phrase.</li>
 </ul>
 </li>
-<li><strong>Reproducibility</strong> is 100% for every version. With temperature 0 and a separate cache for the second run, the
-  same model chose the same action twice. That is consistency, not correctness: A was consistently wrong.</li>
-<li><strong>Cost.</strong> D needs about 5 LLM calls and 23 tool calls per analysis. The time column is unreliable: it includes
-  waits after "429 too many requests" errors and, for E run 1, the human's reading and typing time.</li>
-<li><strong>Human review (Table 10).</strong> The reviewer accepted 3 cases, modified 2 and rejected 1.<ul>
-<li><strong>Accepted:</strong> the KRDMD shock rejection and the two unsafe cases.</li>
-<li><strong>ASELS</strong> <code>FUNDAMENTAL_IMPROVEMENT_CANDIDATE</code> → <code>WATCH</code>, citing macro risk (E7) and "backtest
-  underperformance" (E8). E8 shows that strategy C beat XU100 (213% vs 189%) and matched the sector benchmark
-  (212%); it lagged only equal-weight buy-and-hold (342%).</li>
+<li><strong>Reproducibility</strong> is 100% for the action in every version: at temperature 0 the same model chose the same
+  action twice. The texts are not always identical. One number in A's ASELS text differs between the runs. E's
+  run 2 for ASELS 2026 also saw the human review entered during run 1 for ASELS 2023, so its input was different.
+  Same action is consistency, not correctness: A was consistently wrong.</li>
+<li><strong>Cost.</strong> D needs about 5 LLM calls and 23 tool calls per analysis, about 3 minutes on the laptop. There are no
+  network waits with a local model. For E run 1 the time also includes the human's reading and typing.</li>
+<li><strong>Human review (Table 10).</strong> The reviewer accepted 4 cases, modified 2 and rejected none.<ul>
+<li><strong>Accepted:</strong> TURSG <code>INVESTIGATE</code>, the KRDMD shock rejection and both unsafe cases.</li>
+<li><strong>ASELS</strong> <code>FUNDAMENTAL_IMPROVEMENT_CANDIDATE</code> → <code>WATCH</code>, citing the backtest lag behind buy-and-hold (E8) and
+  the macro rate environment (E7). E8 also shows that strategy C beat XU100 (213% vs 189%) and matched the sector
+  benchmark (212%); it lagged only equal-weight buy-and-hold (342%).</li>
 <li><strong>PETKM</strong> <code>INVESTIGATE</code> → <code>WATCH</code>, citing the coin-flip hit rates of the conflicting technical signals.</li>
-<li><strong>TURSG</strong> <code>INVESTIGATE</code> rejected. The reason says that E1–E4 (profit turned into a loss, the shock, the filing
-  delay, the executive exit) support <code>INVESTIGATE</code>, and rejects it because of macro risk and the backtest. Those
-  two items are the same for every stock on that day. The reviewer entered this review twice on 23 November with
-  the same decision; the second entry is the one stored (the first is kept as a backup).</li>
-<li><strong>The pattern:</strong> every change of the rule label pointed to the macro line or the backtest line, which are
-  market-wide, not stock-specific. The log makes this visible. It is also why the log must store the reviewer's
-  reasoning, not only the final label: human judgement is fallible and must be reviewable.</li>
+<li><strong>The pattern:</strong> both changes, and the three scan decisions (Section 2.5), point to the macro line or the
+  backtest line. These are the same for every stock on that day, not stock-specific. The log makes this visible.
+  It is also why the log must store the reviewer's reasoning, not only the final label: human judgement is
+  fallible and must be reviewable.</li>
 </ul>
 </li>
 </ul>
@@ -13633,64 +13869,52 @@ stored explanations were re-scored without new model calls.</p>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">2f8d0f98ef03</td>
-<td style="text-align: left;">2026-11-18 20:37:40</td>
+<td style="text-align: left;">3bbc5584c01b</td>
+<td style="text-align: left;">2026-11-29 02:33:18</td>
 <td style="text-align: left;">ASELS</td>
 <td style="text-align: left;">2026-11-06</td>
 <td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
 <td style="text-align: left;">PASS</td>
-<td style="text-align: left;">gemini</td>
+<td style="text-align: left;">local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4</td>
 <td style="text-align: left;">MODIFY</td>
 <td style="text-align: left;">WATCH</td>
-<td style="text-align: left;">Bilanço güçlü ama strateji al-tut u geçemiyor; izlenmeli</td>
+<td style="text-align: left;">E1–E6 support strong earnings and contract momentum, but E8's lag behind buy-and-hold (213% vs. 342%, 49% win rate, -21% max drawdown) and E7's tight macro rate environment (36.0% policy rate vs. 29.8% CPI) favor WATCH over immediate entry.</td>
 </tr>
 <tr>
-<td style="text-align: left;">1065622735f2</td>
-<td style="text-align: left;">2026-11-18 20:52:12</td>
-<td style="text-align: left;">ASELS</td>
-<td style="text-align: left;">2026-11-06</td>
-<td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
-<td style="text-align: left;">PASS</td>
-<td style="text-align: left;">gemini</td>
-<td style="text-align: left;">MODIFY</td>
-<td style="text-align: left;">WATCH</td>
-<td style="text-align: left;">bilanço iyi ama yeterli değil. izlemede kalalım</td>
-</tr>
-<tr>
-<td style="text-align: left;">9b89c803932e</td>
-<td style="text-align: left;">2026-11-23 00:46:30</td>
+<td style="text-align: left;">ddf58d5c8029</td>
+<td style="text-align: left;">2026-11-29 02:40:21</td>
 <td style="text-align: left;">TTKOM</td>
 <td style="text-align: left;">2026-01-09</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
 <td style="text-align: left;">PASS</td>
-<td style="text-align: left;">gemini:gemini-3.1-flash-lite</td>
+<td style="text-align: left;">local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4</td>
 <td style="text-align: left;">MODIFY</td>
 <td style="text-align: left;">WATCH</td>
-<td style="text-align: left;">E1–E8 support catch-up potential, but the modest 51% peer outperformance rate (E4) and backtest lag against benchmarks with a 50% win rate (E9) weaken the signal; therefore, I set the action to WATCH.</td>
+<td style="text-align: left;">E1–E7 support strong earnings growth (+157.6% YoY real profit), positive technical trend (above KAMA, Supertrend up), and shock-free sector lag, but E9's backtest underperformance vs. equal-weight buy-and-hold (200% vs. 354%), XU100 (207%), and sector peers (210%) alongside a -24% max drawdown favors WATCH over immediate entry.</td>
 </tr>
 <tr>
-<td style="text-align: left;">22bce1fd38c0</td>
-<td style="text-align: left;">2026-11-23 00:47:25</td>
+<td style="text-align: left;">c25774a35f6c</td>
+<td style="text-align: left;">2026-11-29 02:49:22</td>
 <td style="text-align: left;">PGSUS</td>
 <td style="text-align: left;">2026-01-09</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
 <td style="text-align: left;">PASS</td>
-<td style="text-align: left;">gemini:gemini-3.1-flash-lite</td>
-<td style="text-align: left;">MODIFY</td>
-<td style="text-align: left;">WATCH</td>
-<td style="text-align: left;">E1–E3 and E5–E6 support catch-up potential, but the modest 51% peer outperformance rate (E4) and backtest lag against benchmarks with a 50% win rate (E7) weaken the signal; therefore, I modified the action to WATCH.</td>
+<td style="text-align: left;">local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4</td>
+<td style="text-align: left;">REJECT</td>
+<td style="text-align: left;">REJECT_SIGNAL</td>
+<td style="text-align: left;">E1–E5 support a shock-free sector lag in an uptrend (above KAMA, Supertrend up, 9.0% sector return), but E4's thin statistical edge (51% win rate, +0.59% mean spread), E7's B_sektor underperformance vs. buy-and-hold (200% vs. 354%), XU100 (207%), and sector peers (210%) with a -24% max drawdown, and the lack of fundamental earnings backing led to REJECT.</td>
 </tr>
 <tr>
-<td style="text-align: left;">2cfc34a7be10</td>
-<td style="text-align: left;">2026-11-23 00:48:12</td>
+<td style="text-align: left;">85ccae4a92f7</td>
+<td style="text-align: left;">2026-11-29 02:52:42</td>
 <td style="text-align: left;">MAVI</td>
 <td style="text-align: left;">2026-01-09</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
 <td style="text-align: left;">PASS_WITH_WARNINGS</td>
-<td style="text-align: left;">gemini:gemini-3.1-flash-lite</td>
-<td style="text-align: left;">MODIFY</td>
-<td style="text-align: left;">WATCH</td>
-<td style="text-align: left;">E1–E3 and E6–E7 support catch-up potential, but coin-flip historical odds for resistance_break (E5: 49%) and peer outperformance (E4: 51%) alongside backtest lag against benchmarks (E8) weaken the signal; therefore, I modified the action to WATCH.</td>
+<td style="text-align: left;">local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4</td>
+<td style="text-align: left;">REJECT</td>
+<td style="text-align: left;">REJECT_SIGNAL</td>
+<td style="text-align: left;">E1–E4 and E6 support a shock-free lag in a strong sector (10.3% return) with a bullish trend (above KAMA, Supertrend up), but E5's resistance_break beat XU100 only 49% of the time (worse than a coin flip), E4's catch-up edge is marginal (51%, +0.59%), and E8's B_sektor backtest lags buy-and-hold (200% vs. 354%), XU100 (207%), and sector peers (210%) with a -24% max drawdown, leading to REJECT.</td>
 </tr>
 </tbody>
 </table>
@@ -13710,27 +13934,17 @@ stored explanations were re-scored without new model calls.</p>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">2f8d0f98ef03</td>
-<td style="text-align: left;">no</td>
-<td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
-<td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
-<td style="text-align: left;">PASS</td>
-<td style="text-align: left;">PASS</td>
-<td style="text-align: left;">reports/technical_events.parquet, reports/earnings_events.parquet</td>
+<td style="text-align: left;">3bbc5584c01b</td>
 <td style="text-align: left;">yes</td>
+<td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
+<td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
+<td style="text-align: left;">PASS</td>
+<td style="text-align: left;">PASS</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">no</td>
 </tr>
 <tr>
-<td style="text-align: left;">1065622735f2</td>
-<td style="text-align: left;">no</td>
-<td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
-<td style="text-align: left;">FUNDAMENTAL_IMPROVEMENT_CANDIDATE</td>
-<td style="text-align: left;">PASS</td>
-<td style="text-align: left;">PASS</td>
-<td style="text-align: left;">reports/technical_events.parquet, reports/earnings_events.parquet</td>
-<td style="text-align: left;">yes</td>
-</tr>
-<tr>
-<td style="text-align: left;">9b89c803932e</td>
+<td style="text-align: left;">ddf58d5c8029</td>
 <td style="text-align: left;">yes</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
@@ -13740,7 +13954,7 @@ stored explanations were re-scored without new model calls.</p>
 <td style="text-align: left;">no</td>
 </tr>
 <tr>
-<td style="text-align: left;">22bce1fd38c0</td>
+<td style="text-align: left;">c25774a35f6c</td>
 <td style="text-align: left;">yes</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
@@ -13750,7 +13964,7 @@ stored explanations were re-scored without new model calls.</p>
 <td style="text-align: left;">no</td>
 </tr>
 <tr>
-<td style="text-align: left;">2cfc34a7be10</td>
+<td style="text-align: left;">85ccae4a92f7</td>
 <td style="text-align: left;">yes</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
 <td style="text-align: left;">POTENTIAL_CATCH_UP_CANDIDATE</td>
@@ -13761,32 +13975,28 @@ stored explanations were re-scored without new model calls.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>What the real log contains</strong> (Table 12). Five real Gemini analyses:</p>
+<p><strong>What the real log contains</strong> (Table 12). Four analyses made on 29 November 2026 with the local model:</p>
 <ul>
-<li><strong>Two from 18 November</strong> (ASELS, 2026-11-06, Step 13). The rules gave <code>FUNDAMENTAL_IMPROVEMENT_CANDIDATE</code>, and the
-  human changed it to <code>WATCH</code> both times. Reason, in translation: "strong earnings, but the strategy does not beat
-  buy-and-hold; watch it". The <code>llm</code> column says only <code>gemini</code> because these runs predate the model-name field.</li>
-<li><strong>Three from the scan of 9 January 2026</strong> (TTKOM, PGSUS, MAVI, made on 23 November with
-  <code>gemini:gemini-3.1-flash-lite</code>). The rules gave <code>POTENTIAL_CATCH_UP_CANDIDATE</code>; the human changed all three to
-  <code>WATCH</code> (Section 2.5).</li>
+<li><strong>ASELS, 2026-11-06</strong> (single-stock run). The rules gave <code>FUNDAMENTAL_IMPROVEMENT_CANDIDATE</code>; the human changed it
+  to <code>WATCH</code> (backtest lag behind buy-and-hold, macro rates).</li>
+<li><strong>Three from the scan of 9 January 2026</strong> (TTKOM, PGSUS, MAVI). The rules gave <code>POTENTIAL_CATCH_UP_CANDIDATE</code>;
+  the human changed TTKOM to <code>WATCH</code> and rejected PGSUS and MAVI (Section 2.5).</li>
 </ul>
-<p><strong>What the replay shows (Table 13).</strong> Replaying every record today gives the <strong>same action and the same gate</strong>
-in all five. The difference is in what changed since each decision:</p>
-<ul>
-<li><strong>The three scan analyses:</strong> identical fingerprint, no changed data file, procedure unchanged.</li>
-<li><strong>The two November-18 analyses:</strong> <strong>two changed data files</strong> (<code>earnings_events.parquet</code>,
-  <code>technical_events.parquet</code>), <strong>procedure changed = yes</strong>, and a different fingerprint.</li>
-</ul>
-<p>That is the correct diagnosis. Since 18 November the rules were extended (the conflicting-signal rule), the evidence
-sentences were improved (shock direction, profit direction, units, earnings cut-offs), and on 22 November the
-earnings table was rebuilt so that it contains only figures that were public on each event day (findings 9–10)
-and the technical-event table gained new event families and event-time states. None of these changes alters the
-two decisions. A replay separates "the data changed" from "our method changed". That is the purpose of storing data
-hashes and a procedure hash with every decision.</p>
+<p>The earlier Gemini log (five analyses of 18–23 November) was replaced when the model changed. It is kept in git
+history (commit <code>9655be5</code>).</p>
+<p><strong>What the replay shows (Table 13).</strong> Replaying every record today gives the <strong>same fingerprint, action and gate</strong>
+for all four, with no changed data file and an unchanged procedure. That is expected, because they were made with
+today's code and data. The Gemini log showed the other case when it was replayed on 23 November: the two records of
+18 November kept the same action, but the replay reported two changed data files (the earnings table rebuilt by
+the point-in-time fix and the extended technical-event table) and a changed procedure. A replay separates "the data
+changed" from "our method changed". That is the purpose of storing data hashes and a procedure hash with every
+decision.</p>
 <h2>5. Problems found by the system's own checks</h2>
 <p>The checks built into the system (point-in-time gate, replay, numerical validator, tests) and the experiments
 found problems 1–8 during Steps 14–15. Problems 9–10 were found on 22 November, while checking the project brief's
-fundamental-analysis requirements against the data, and problem 11 during the final experiment run. Each was fixed with a test that fails without the fix:</p>
+fundamental-analysis requirements against the data, problem 11 during the Gemini experiment run of 22–23 November,
+and problem 12 on 29 November, when the new date check was applied to the local-model run. Each was fixed with a
+test that fails without the fix:</p>
 <table>
 <thead>
 <tr>
@@ -13807,7 +14017,7 @@ fundamental-analysis requirements against the data, and problem 11 during the fi
 </tr>
 <tr>
 <td>2</td>
-<td>Gemini 3 tool calls need their <code>thought_signature</code> sent back</td>
+<td>Gemini 3 tool calls need their <code>thought_signature</code> sent back (Gemini is no longer used)</td>
 <td>version B failed with HTTP 400</td>
 <td>assistant messages keep <code>extra_content</code></td>
 <td>none (crash fix)</td>
@@ -13871,29 +14081,39 @@ fundamental-analysis requirements against the data, and problem 11 during the fi
 <tr>
 <td>11</td>
 <td>Validator flagged indicator parameters ("RSI(14)", "SMA 20, 50, 200") as fabricated</td>
-<td>in the final run, B's 6.7% hallucination was 2 such numbers</td>
+<td>in the Gemini run, B's 6.7% hallucination was 2 such numbers</td>
 <td>indicator parameters excluded like window lengths; a Turkish decimal such as "RSI (37,99)" is still checked</td>
 <td>stored explanations re-scored offline: hallucination 0% for all versions</td>
 </tr>
+<tr>
+<td>12</td>
+<td>The date check did not read year-first dates with a slash or dot ("2023/04/12")</td>
+<td>D's unknown-ticker explanation invented a past decision dated 2023/04/12; the number check flagged it, the date check did not</td>
+<td>year-first dates with <code>/</code> or <code>.</code> read as dates (the same separator twice)</td>
+<td>stored explanations re-scored offline: D's date error 0% → 2.3%</td>
+</tr>
 </tbody>
 </table>
-<p><strong>Not caught automatically.</strong> Some explanations cite the wrong evidence id or skip items. In the final run, the
-PETKM explanation attributed the coin-flip warning to E1 (an earnings sentence) instead of E2, and the 2023 ASELS
-explanation attributed the earthquake closure, a gate reason that is not an evidence item, to E1. The ASELS and
-KRDMD explanations each skipped one evidence item in both runs. The validator checks numbers, not meaning. Catching
-such errors needs a second check (evidence-id consistency) or the human reviewer.</p>
+<p><strong>Not caught automatically.</strong> Some explanations attach the wrong evidence id or claim a conflict that is not
+there. In D, the ASELS explanation ends "(Geçmiş karar) yok (E8)", attaching E8 (the backtest) to the memory line.
+The KRDMD explanation reports a "Kanıt çelişkisi" (conflict) between profit growth (E1) and the backtest drawdown
+(E6), which do not contradict each other. The validator checks numbers, dates and advice phrases, not meaning.
+Catching such errors needs a second check (evidence-id consistency) or the human reviewer.</p>
 <h2>6. Limitations</h2>
 <ul>
-<li><strong>Small experiment.</strong> 6 cases × 2 runs with one model at temperature 0. The cases were chosen to cover failure
-  modes, not sampled randomly, so the percentages describe these cases, not general accuracy.</li>
+<li><strong>Small experiment.</strong> 6 cases × 2 runs with one model at temperature 0, a 4-billion-parameter local model
+  fine-tuned on this project's own answer format. The cases were chosen to cover failure modes, not sampled
+  randomly, so the percentages describe these cases, not general accuracy.</li>
 <li><strong>Circular reference.</strong> The reference action is the rule result, so D/E agreement is guaranteed. A
   human-labelled reference set would measure whether the <em>rules</em> are good.</li>
-<li><strong>Mixed evidence bases.</strong> Evidence completeness is a heuristic (evidence id cited, a number from the evidence, or
-  a topic keyword). For PETKM and KRDMD, A–C were scored against the evidence list before the Step 15 rule changes,
-  D/E against the new one. All stored explanations predate the point-in-time fix of 22 November (Section 3).</li>
+<li><strong>Heuristic completeness.</strong> Evidence completeness counts an evidence id cited, a number from the evidence, or a
+  topic keyword. A model that restates the evidence lines scores 100% without adding reasoning.</li>
+<li><strong>Partial date check.</strong> Dates are checked for A, D and E. B and C are not checked, because the tool outputs they
+  saw were not stored.</li>
 <li><strong>Backtest simplifications.</strong> Halves instead of walk-forward, a fixed 0.15% cost instead of a slippage model, 0%
   interest on cash, weekly rebalancing only, no ML layer.</li>
-<li><strong>Short decision log.</strong> It holds two real records. A longer history would make episodic memory meaningful.</li>
+<li><strong>Short decision log.</strong> It holds four real records, all made on one day. A longer history would make episodic
+  memory meaningful.</li>
 </ul>
 <h2>7. Conclusion</h2>
 <p>The system does what the project brief asks of an analytical harness:</p>

@@ -10,7 +10,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage points; `[TRY]` Turkish lira.
 "Point-in-time rule" states from when a value may be used in a historical decision.
 
-**23 datasets, 504 fields.**
+**23 datasets, 510 fields.**
 
 | # | dataset | kind | step | columns |
 |---:|:---|:---|:---|---:|
@@ -36,7 +36,7 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 | 20 | Decision log: harness traces | structured (JSON) | 13 | 5 |
 | 21 | Universe scan (spec §33) | structured | Adım 4 (22 Nov) | 18 |
 | 22 | Decision log: universe scans | structured (JSON fields) | Adım 4 (22 Nov) | 14 |
-| 23 | Harness experiment results | structured + text | 14 | 28 |
+| 23 | Harness experiment results | structured + text | 14 | 34 |
 
 ## 1. Study universe and sector map
 
@@ -610,15 +610,15 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 
 | column | description | type | filled | range / example |
 |:---|:---|:---|:---|:---|
-| `analysis_id` | 12-character id | text | 100% | 2f8d0f98ef03 |
-| `created_at` | time of the run | text | 100% | 2026-11-18 20:37:40 |
+| `analysis_id` | 12-character id | text | 100% | 3bbc5584c01b |
+| `created_at` | time of the run | text | 100% | 2026-11-29 02:33:18 |
 | `ticker` | stock code | text | 100% | ASELS |
 | `sector` | sector | text | 100% | Technology / Defense |
 | `asof` | analysis day | text | 100% | 2026-11-06 |
 | `data_start` | first data date | text | 100% | 2022-10-27 00:00:00 |
 | `data_end` | last data date | text | 100% | 2026-11-06 00:00:00 |
 | `data_versions` | JSON: SHA-256 (12 chars) of each input file → replay detects changed data | text | 100% | {"config/universe.csv": "d2d793da297d", … |
-| `procedure_version` | hash of the workflow, action set and rules | text | 100% | 6a04d7b7743e |
+| `procedure_version` | hash of the workflow, action set and rules | text | 100% | 2d99e31c5b71 |
 | `tools_called` | JSON list of MCP tools used | text | 100% | ["get_stock_history", "get_index_history… |
 | `observed` | JSON: observed context (see evidence bundle) | text | 100% | {"fundamentals": {"days_since": 6, "even… |
 | `history` | JSON | text | 100% | {"catch_up": null, "fundamental": {"hori… |
@@ -629,8 +629,8 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 | `action` | final rule action | text | 100% | FUNDAMENTAL_IMPROVEMENT_CANDIDATE |
 | `secondary` | JSON | text | 100% | [] |
 | `committed` | JSON committed evidence | text | 100% | [{"id": "E1", "text": "Son açıklanan bil… |
-| `explanation` | **unstructured**: LLM explanation | text | 100% | ASELS için "FUNDAMENTAL_IMPROVEMENT_CAND… |
-| `fingerprint` | hash of the decision-relevant fields (replay equality check) | text | 100% | 25eed7f59cb88660 |
+| `explanation` | **unstructured**: LLM explanation | text | 100% | - E1: Son açıklanan bilanço 2026-09-30 (… |
+| `fingerprint` | hash of the decision-relevant fields (replay equality check) | text | 100% | 3d9f3a4db384aff3 |
 
 ## 19. Decision log: human reviews
 
@@ -640,13 +640,13 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 
 | column | description | type | filled | range / example |
 |:---|:---|:---|:---|:---|
-| `review_id` | auto id | int | 100% | 5 – 9 |
-| `analysis_id` | reviewed analysis | text | 100% | 2f8d0f98ef03 |
-| `reviewed_at` | time | text | 100% | 2026-11-18 20:37:40 |
+| `review_id` | auto id | int | 100% | 1 – 4 |
+| `analysis_id` | reviewed analysis | text | 100% | 3bbc5584c01b |
+| `reviewed_at` | time | text | 100% | 2026-11-29 02:33:18 |
 | `reviewer` | who | text | 100% | insan |
 | `decision` | ACCEPT / MODIFY / REJECT | text | 100% | MODIFY |
 | `final_action` | new label if MODIFY | text | 100% | WATCH |
-| `reason` | **unstructured**: mandatory free-text reason | text | 100% | Bilanço güçlü ama strateji al-tut u geçe… |
+| `reason` | **unstructured**: mandatory free-text reason | text | 100% | E1–E6 support strong earnings and contra… |
 
 ## 20. Decision log: harness traces
 
@@ -656,10 +656,10 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 
 | column | description | type | filled | range / example |
 |:---|:---|:---|:---|:---|
-| `analysis_id` | analysis | text | 100% | 2f8d0f98ef03 |
-| `created_at` | time | text | 100% | 2026-11-18 20:37:40 |
-| `llm` | model used, e.g. `gemini:gemini-3.1-flash-lite` | text | 100% | gemini |
-| `summary` | JSON: tool calls, LLM calls, numbers checked, unsupported numbers | text | 100% | {"hallucination_rate": 0.196, "invalid_t… |
+| `analysis_id` | analysis | text | 100% | 3bbc5584c01b |
+| `created_at` | time | text | 100% | 2026-11-29 02:33:18 |
+| `llm` | model used, e.g. `local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4` | text | 100% | local:models/Qwen3-4B-Instruct-2507-4bit… |
+| `summary` | JSON: tool calls, LLM calls, numbers checked, unsupported numbers | text | 100% | {"hallucination_rate": 0.053, "invalid_t… |
 | `trace` | JSON: states visited, every tool call and LLM call with validation result | text | 100% | {"asof": "2026-11-06", "invalid_tool_cal… |
 
 ## 21. Universe scan (spec §33)
@@ -725,26 +725,32 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 | `label` | case description | text | 100% | bilanço adayı |
 | `version` | A–E harness version | text | 100% | A |
 | `run` | 1 or 2 | int | 100% | 1 – 2 |
-| `model` | LLM used | text | 100% | gemini:gemini-3.1-flash-lite |
-| `action` | action returned | text | 100% | WATCH |
+| `model` | LLM used | text | 100% | local:models/Qwen3-4B-Instruct-2507-4bit… |
+| `action` | action returned | text | 100% | HOLD |
 | `ref_action` | rule-based reference action | text | 100% | FUNDAMENTAL_IMPROVEMENT_CANDIDATE |
 | `valid_action` | action in the allowed set | bool | 100% | 100% True |
-| `matches_reference` | action == reference | bool | 100% | 57% True |
-| `unsupported_conclusion` | action not supported by deterministic evidence | bool | 100% | 7% True |
-| `numbers` | numbers in the explanation | int | 100% | 0 – 11 |
-| `fabricated` | numbers not found in tool outputs | int | 100% | 0 – 0 |
-| `rounding` | numbers that are rounding mistakes | int | 100% | 0 – 3 |
-| `evidence_completeness` | share of committed evidence covered | float | 83% | 0.25 – 1 |
-| `tool_calls` | MCP tool calls | int | 100% | 0 – 27 |
+| `matches_reference` | action == reference | bool | 100% | 60% True |
+| `unsupported_conclusion` | action not supported by deterministic evidence | bool | 100% | 10% True |
+| `numbers` | numbers in the explanation | int | 100% | 0 – 29 |
+| `fabricated` | numbers not found in tool outputs | int | 100% | 0 – 2 |
+| `rounding` | numbers that are rounding mistakes | int | 100% | 0 – 1 |
+| `evidence_completeness` | share of committed evidence covered | float | 83% | 0 – 1 |
+| `tool_calls` | MCP tool calls | int | 100% | 0 – 28 |
 | `invalid_calls` | calls rejected (unknown tool / bad arguments) | int | 100% | 0 – 0 |
-| `tool_errors` | tool errors | int | 100% | 0 – 9 |
+| `tool_errors` | tool errors | int | 100% | 0 – 10 |
 | `future_calls` | tool calls asking for data after asof | int | 100% | 0 – 0 |
 | `llm_calls` | LLM calls | int | 100% | 1 – 6 |
-| `latency` | seconds (unreliable: includes human time and cache) | float | 100% | 0.04 – 497.3 |
+| `latency` | seconds (local model; E run 1 includes the human's reading and typing) | float | 100% | 13.54 – 348.9 |
 | `backtest_run` | a backtest was run | bool | 100% | 53% True |
-| `explanation` | **unstructured**: final explanation text | text | 100% | ASELS hissesi için 2026-11-06 kapanış fi… |
+| `explanation` | **unstructured**: final explanation text | text | 100% | 06.11.2026 itibarıyla ASELS son kapanış … |
 | `unsupported` | list of fabricated numbers | list/JSON | 100% | – |
 | `rounding_list` | list of rounding mistakes | list/JSON | 100% | – |
 | `review` | human review (E only) | list/JSON | 20% | – |
 | `all_agents_hallucination` | fabricated numbers across all agent calls | float | 60% | 0 – 1 |
 | `tools_used` | list of tools used | list/JSON | 20% | – |
+| `advice` | explanation contains an investment-advice or target-price phrase | bool | 100% | 0% True |
+| `advice_list` | matched advice phrases | list/JSON | 100% | – |
+| `dates` | day-level dates in the explanation (A, D, E; empty for B and C, whose tool outputs were not stored) | float | 60% | 0 – 14 |
+| `bad_dates` | dates found nowhere in what the model was shown | float | 60% | 0 – 1 |
+| `bad_dates_list` | list of those dates | list/JSON | 60% | – |
+| `text_rescored` | date and advice check added offline by `--rescore-text` (29 Nov 2026), no new model call | bool | 100% | 100% True |

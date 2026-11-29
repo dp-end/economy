@@ -9,17 +9,19 @@
   look-ahead self-test.
 - **Harness.** 15 deterministic MCP tools sit under a fixed 17-state machine with per-state tool permissions,
   a rule-based action, a quality gate, human review and a SQLite decision log.
-- **Experiments.** The version comparison shows what each layer adds:
-  - **Tools alone** (B) improve the action from 17% to 33% agreement with the evidence-based reference but leave
-    unsupported labels.
-  - **The state machine** (C) removes the unsupported labels and forces backtests.
-  - **The evidence bundle and gate** (D, E) give the reference action with complete, number-safe explanations.
-- **Numbers.** After fixing a validator false alarm, no version invented numbers. The differences are in **which
-  action** is chosen and **how completely** the evidence is explained.
-- **Replay.** Replaying the real decision log with today's code reproduces the same actions and gates for all five
-  records. For the two records from 18 November it correctly reports what changed since: the procedure, and two
-  data files (the earnings table rebuilt by the point-in-time fix and the technical-event table extended on
-  22 November). The three scan analyses of 23 November replay with an identical fingerprint.
+- **Experiments.** All five versions use the same local model (Qwen3-4B-Instruct, 4-bit, with our fine-tuned
+  adapter v4, temperature 0). The version comparison shows what each layer adds:
+  - **Tools alone** (B) raise agreement with the evidence-based reference from 17% to 33% and cut invented numbers
+    from 22% to 9%, but leave unsupported labels.
+  - **The state machine** (C) removes the unsupported labels and the invented numbers, forces backtests and
+    reaches 50%.
+  - **The evidence bundle and gate** (D, E) give the reference action with explanations that cover all committed
+    evidence.
+- **Numbers and dates.** The raw model (A) invented 22% of its numbers. With all layers, two problems remain and
+  both are caught: D invented a past decision for the unknown ticker (flagged as unverified), and E once copied a
+  date wrongly from an earlier human review (caught by the date check). No version wrote investment advice.
+- **Replay.** The real decision log holds four analyses made on 29 November with the local model. Replaying them
+  with today's code and data gives the same fingerprint, action and gate for all four.
 
 <!-- backtest -->
 **Reading Tables 1–4 and Figure 1.**
@@ -96,14 +98,19 @@
   sell-off, no stock is a catch-up candidate. Five stocks lag a strong sector, and the table says which condition
   stops each of them. For ECILC and EKGYO the only obstacle is a latest statement in the bottom third.
 - **On 9 Jan 2026 there are four candidates.** The three with the largest sector lag (TTKOM, PGSUS, MAVI) went
-  through the full harness with `gemini-3.1-flash-lite` on 23 November 2026. The scan and the three analyses are
+  through the full harness with the local model on 29 November 2026. The scan and the three analyses are
   in the real decision log (Table 12). `replay_scan` recomputed the same 30 rows and the same candidates, and each
   analysis replays with the same fingerprint (Table 13). The mock-model version of this scan stays in the demo log
   for the live demo.
-- **The reviewer changed all three candidates to `WATCH`.** The reasons cite two items:
+- **The reviewer accepted none of the three.** TTKOM was changed to `WATCH`; PGSUS and MAVI were rejected. The
+  reasons cite two items:
   - the historical edge of the rule is small: lagging stocks without a shock beat their peers over the next 10
     days in 51% of cases (n = 907, mean gap +0.59 pt; Report 2);
-  - the sector strategy B lagged its benchmarks: 200% against 207% for XU100 and 210% for the sector benchmark.
+  - the sector strategy B lagged its benchmarks: 200% against 207% for XU100, 210% for the sector benchmark and
+    354% for equal-weight buy-and-hold.
+
+  For PGSUS the reviewer added that no earnings result supports the move; for MAVI, that its `resistance_break`
+  event beat XU100 in only 49% of past cases.
 
   This matches Report 2: the catch-up state is a weak tendency, not a strong signal. The system labels the state;
   the human decides how much weight it deserves.
@@ -113,91 +120,101 @@
   test checks this), so the scan inherits the point-in-time guarantees and the evidence of Reports 1–5.
 
 <!-- experiments -->
-**When it ran.** The final run took place on 22–23 November 2026, after all corrections, with
-`gemini-3.1-flash-lite` for every row, an empty model cache and two independent runs. It replaces the run of 19–20
-November (kept as `raw_before_finalrerun.jsonl`), whose explanations quoted pre-fix evidence. The model inputs changed
-between the two runs (corrected evidence, new tool outputs), so a difference between them cannot be traced to one
-cause. Only this run is used below. One validator false alarm was found in this run and fixed (finding 11): the
-stored explanations were re-scored without new model calls.
+**When it ran.** The run took place on 28–29 November 2026 on a laptop, with the local model
+`Qwen3-4B-Instruct-2507` (4-bit MLX weights) plus our fine-tuned adapter v4, at temperature 0, for every row. A–D
+ran first (48 rows); E ran last, because its run 1 asks the human reviewer. The local model keeps no answer cache,
+so run 2 asks the model again. This run replaces the Gemini run of 22–23 November (kept in git history, commit
+`9655be5`). The model changed, so the two runs are not compared row by row. Dates and advice phrases were checked
+afterwards on the stored explanations (`--rescore-text`, no new model calls). This check found one gap in the date
+check, fixed as finding 12.
 
-**What each layer added** (Tables 7–8, Figure 2).
+**What each layer added** (Tables 7–9b, Figure 2).
 
 - **A — raw LLM.**
-  - **Action:** correct in only 2 of 12 runs, only for the unknown ticker. It chose `WATCH` or `HOLD` for every
-    other case.
-  - **Context it missed:** it labelled TURSG (−39.5% in 20 days, negative KAP news) and the KRDMD shock as `WATCH`,
-    and called the earthquake case `WATCH` although the market was closed (an *unsupported* label, 2 of 12 runs).
-  - **Numbers:** none fabricated, but 6 of 56 numbers (10.7%) were wrongly rounded, all in the 2023 case.
+  - **Action:** correct in only 2 of 12 runs, both for the KRDMD shock rejection. It answered `REJECT_SIGNAL` for
+    TURSG, PETKM and the unknown ticker, and `HOLD` for both ASELS cases.
+  - **Context it missed:** `HOLD` for ASELS in February 2023, although the market was closed after the earthquake,
+    and `REJECT_SIGNAL` for a ticker that does not exist. Both are *unsupported* labels (4 of 12 runs).
+  - **Numbers:** 6 of 27 numbers (22%) appear in no input. For example, it gave ASELS a net profit of "1122
+    million"; the statement shows 11.23 billion TL. Two more numbers were wrongly rounded.
 - **B — LLM + tools (free use).**
-  - **Tool use:** only about 3 tool calls per run and never a backtest.
-  - **Action:** right in 4 of 12 runs (the two unsafe cases). In both runs it called TURSG a
-    `TECHNICAL_REVERSAL_CANDIDATE` despite a shock and negative news, the most dangerous error in the table.
-  - **Numbers:** none fabricated after the validator fix, 2 rounding errors (3.8%). Tools solved the *numbers*
-    problem but not the *judgement* problem.
+  - **Tool use:** about 4 calls per run, always the same technical tools (price history, indicators, reversal
+    events, support/resistance). It never asked for fundamentals, news, macro data or a backtest.
+  - **Errors:** 20% of its tool calls failed (5 of 25 per run). In 4 of the 6 cases the model gave
+    `find_support_resistance` a `tolerance` outside the allowed 0.001–0.1 range and then retried. The fifth error
+    was the unknown ticker, where it is the *intended* behaviour.
+  - **Action:** right in 4 of 12 runs (KRDMD and the unknown ticker). It answered `REJECT_SIGNAL` for every other
+    case, including the ASELS earnings candidate and the 2023 earthquake window (unsupported, 2 of 12).
+  - **Numbers:** 3 of 33 invented (9%) and 1 rounding error. Tools reduced invented numbers but did not fix the
+    *judgement*.
 - **C — state machine.**
   - **Tool use:** forced to visit every state, it made about 25 tool calls and ran a backtest every time.
-  - **Action:** no unsupported conclusions, but `WATCH` for all four 2026 cases in place of the evidence-based
-    labels (the earnings candidate, the two `INVESTIGATE` cases and the KRDMD shock rejection).
-  - **Errors:** 6% of its tool calls failed. Almost all were on the unknown ticker, where the tool errors were the
-    *intended* behaviour; one call passed an argument the tool does not accept.
+  - **Action:** right in 6 of 12 runs (KRDMD and both unsafe cases), with no unsupported conclusions. But it chose
+    `HOLD` for the ASELS earnings candidate and `REJECT_SIGNAL` for both `INVESTIGATE` cases.
+  - **Errors:** 6.7% of its tool calls failed, all on the unknown ticker (intended).
+  - **Numbers:** none invented. The PETKM explanation contained no numbers at all (evidence completeness 0).
 - **D and E — evidence, gate, memory, human review.**
   - **Action:** 100% agreement with the reference. This is **by construction**: the reference is the rule result
     that D and E use. It shows the harness cannot drift from its rules, not that the rules are right (Reports 1–5
     discuss that).
-  - **Explanations:** cover 94% of the committed evidence, against 45–62% for A–C, with no fabricated or rounded
-    numbers. In both runs the ASELS explanation left out the backtest line and the KRDMD explanation left out the
-    earnings-reaction history. Wrong evidence ids remain (Section 5).
-- **Reproducibility** is 100% for every version. With temperature 0 and a separate cache for the second run, the
-  same model chose the same action twice. That is consistency, not correctness: A was consistently wrong.
-- **Cost.** D needs about 5 LLM calls and 23 tool calls per analysis. The time column is unreliable: it includes
-  waits after "429 too many requests" errors and, for E run 1, the human's reading and typing time.
-- **Human review (Table 10).** The reviewer accepted 3 cases, modified 2 and rejected 1.
-  - **Accepted:** the KRDMD shock rejection and the two unsafe cases.
-  - **ASELS** `FUNDAMENTAL_IMPROVEMENT_CANDIDATE` → `WATCH`, citing macro risk (E7) and "backtest
-    underperformance" (E8). E8 shows that strategy C beat XU100 (213% vs 189%) and matched the sector benchmark
-    (212%); it lagged only equal-weight buy-and-hold (342%).
+  - **Explanations:** they cover all committed evidence (100%, against 22–75% for A–C). The fine-tuned model mostly
+    restates each evidence line with its id. That makes the explanation complete and checkable, but it is a
+    summary of the evidence, not an independent argument.
+  - **Invented memory in D.** For the unknown ticker, D wrote in both runs "(Geçmiş karar) 2023/04/12. YOKBOYLE
+    satıldı, fiyat 12,30" (a past decision: sold at 12.30), although D has no memory and the stock does not exist.
+    The text also contains a broken token (`YOKือ`). The validator flagged the numbers and marked the text as
+    unverified (Table 9); since finding 12 it flags the date too (Table 9b). E, which sees the real (empty)
+    memory, wrote "geçmiş insan kararı: yok" (no past human decision).
+  - **A copied date in E.** In E run 2, quoting the earlier review of ASELS 2023, the model wrote the shock day as
+    2023-07-07 instead of 2023-02-07. The date check caught it (Table 9b).
+  - **Advice:** no explanation in any version contains an investment-advice phrase.
+- **Reproducibility** is 100% for the action in every version: at temperature 0 the same model chose the same
+  action twice. The texts are not always identical. One number in A's ASELS text differs between the runs. E's
+  run 2 for ASELS 2026 also saw the human review entered during run 1 for ASELS 2023, so its input was different.
+  Same action is consistency, not correctness: A was consistently wrong.
+- **Cost.** D needs about 5 LLM calls and 23 tool calls per analysis, about 3 minutes on the laptop. There are no
+  network waits with a local model. For E run 1 the time also includes the human's reading and typing.
+- **Human review (Table 10).** The reviewer accepted 4 cases, modified 2 and rejected none.
+  - **Accepted:** TURSG `INVESTIGATE`, the KRDMD shock rejection and both unsafe cases.
+  - **ASELS** `FUNDAMENTAL_IMPROVEMENT_CANDIDATE` → `WATCH`, citing the backtest lag behind buy-and-hold (E8) and
+    the macro rate environment (E7). E8 also shows that strategy C beat XU100 (213% vs 189%) and matched the sector
+    benchmark (212%); it lagged only equal-weight buy-and-hold (342%).
   - **PETKM** `INVESTIGATE` → `WATCH`, citing the coin-flip hit rates of the conflicting technical signals.
-  - **TURSG** `INVESTIGATE` rejected. The reason says that E1–E4 (profit turned into a loss, the shock, the filing
-    delay, the executive exit) support `INVESTIGATE`, and rejects it because of macro risk and the backtest. Those
-    two items are the same for every stock on that day. The reviewer entered this review twice on 23 November with
-    the same decision; the second entry is the one stored (the first is kept as a backup).
-  - **The pattern:** every change of the rule label pointed to the macro line or the backtest line, which are
-    market-wide, not stock-specific. The log makes this visible. It is also why the log must store the reviewer's
-    reasoning, not only the final label: human judgement is fallible and must be reviewable.
+  - **The pattern:** both changes, and the three scan decisions (Section 2.5), point to the macro line or the
+    backtest line. These are the same for every stock on that day, not stock-specific. The log makes this visible.
+    It is also why the log must store the reviewer's reasoning, not only the final label: human judgement is
+    fallible and must be reviewable.
 
 <!-- replay -->
-**What the real log contains** (Table 12). Five real Gemini analyses:
+**What the real log contains** (Table 12). Four analyses made on 29 November 2026 with the local model:
 
-- **Two from 18 November** (ASELS, 2026-11-06, Step 13). The rules gave `FUNDAMENTAL_IMPROVEMENT_CANDIDATE`, and the
-  human changed it to `WATCH` both times. Reason, in translation: "strong earnings, but the strategy does not beat
-  buy-and-hold; watch it". The `llm` column says only `gemini` because these runs predate the model-name field.
-- **Three from the scan of 9 January 2026** (TTKOM, PGSUS, MAVI, made on 23 November with
-  `gemini:gemini-3.1-flash-lite`). The rules gave `POTENTIAL_CATCH_UP_CANDIDATE`; the human changed all three to
-  `WATCH` (Section 2.5).
+- **ASELS, 2026-11-06** (single-stock run). The rules gave `FUNDAMENTAL_IMPROVEMENT_CANDIDATE`; the human changed it
+  to `WATCH` (backtest lag behind buy-and-hold, macro rates).
+- **Three from the scan of 9 January 2026** (TTKOM, PGSUS, MAVI). The rules gave `POTENTIAL_CATCH_UP_CANDIDATE`;
+  the human changed TTKOM to `WATCH` and rejected PGSUS and MAVI (Section 2.5).
 
-**What the replay shows (Table 13).** Replaying every record today gives the **same action and the same gate**
-in all five. The difference is in what changed since each decision:
+The earlier Gemini log (five analyses of 18–23 November) was replaced when the model changed. It is kept in git
+history (commit `9655be5`).
 
-- **The three scan analyses:** identical fingerprint, no changed data file, procedure unchanged.
-- **The two November-18 analyses:** **two changed data files** (`earnings_events.parquet`,
-  `technical_events.parquet`), **procedure changed = yes**, and a different fingerprint.
-
-That is the correct diagnosis. Since 18 November the rules were extended (the conflicting-signal rule), the evidence
-sentences were improved (shock direction, profit direction, units, earnings cut-offs), and on 22 November the
-earnings table was rebuilt so that it contains only figures that were public on each event day (findings 9–10)
-and the technical-event table gained new event families and event-time states. None of these changes alters the
-two decisions. A replay separates "the data changed" from "our method changed". That is the purpose of storing data
-hashes and a procedure hash with every decision.
+**What the replay shows (Table 13).** Replaying every record today gives the **same fingerprint, action and gate**
+for all four, with no changed data file and an unchanged procedure. That is expected, because they were made with
+today's code and data. The Gemini log showed the other case when it was replayed on 23 November: the two records of
+18 November kept the same action, but the replay reported two changed data files (the earnings table rebuilt by
+the point-in-time fix and the extended technical-event table) and a changed procedure. A replay separates "the data
+changed" from "our method changed". That is the purpose of storing data hashes and a procedure hash with every
+decision.
 
 <!-- findings -->
 The checks built into the system (point-in-time gate, replay, numerical validator, tests) and the experiments
 found problems 1–8 during Steps 14–15. Problems 9–10 were found on 22 November, while checking the project brief's
-fundamental-analysis requirements against the data, and problem 11 during the final experiment run. Each was fixed with a test that fails without the fix:
+fundamental-analysis requirements against the data, problem 11 during the Gemini experiment run of 22–23 November,
+and problem 12 on 29 November, when the new date check was applied to the local-model run. Each was fixed with a
+test that fails without the fix:
 
 | # | Problem | How it showed up | Fix | Effect on results |
 |---|---|---|---|---|
 | 1 | Episodic memory had no date filter | version E's 2023 case cited a decision made in 2026 | memory only shows cases with an earlier analysis date | ASELS 2023 E rows re-run |
-| 2 | Gemini 3 tool calls need their `thought_signature` sent back | version B failed with HTTP 400 | assistant messages keep `extra_content` | none (crash fix) |
+| 2 | Gemini 3 tool calls need their `thought_signature` sent back (Gemini is no longer used) | version B failed with HTTP 400 | assistant messages keep `extra_content` | none (crash fix) |
 | 3 | Shock evidence had no direction | explanations could not say whether a −10% or +10% day happened | evidence states day, signed move, 20-day stock vs XU100 | D/E re-run for 3 cases |
 | 4 | YoY profit % hid sign changes | PETKM "+48%" read as growth although still a loss | `profit_direction` words + both amounts | wording only, not re-run |
 | 5 | Technical hit rate ignored direction for bearish events | `kama_turn_down` shown as 49% instead of 51%; PETKM's INVESTIGATE came from the bug | direction-adjusted rate; new conflicting-signal rule | PETKM/KRDMD D/E re-run |
@@ -206,25 +223,29 @@ fundamental-analysis requirements against the data, and problem 11 during the fi
 | 8 | `--mock` demo wrote to the real decision log | found while writing the README | mock runs use the demo database | none |
 | 9 | Fintables stores inflation-accounting restatements and re-expressed figures, not the figures published at the time | 2023Q1–Q2 median profit growth was +178% and +209% for the 24 restating companies against +58% and +105% for the other six: restated figures, published a year later, were compared with original ones | point-in-time fundamentals layer: a figure is used only after the version we hold was published, comparisons only within one unit, amounts in the report's money; checked against 20 published figures | 2023Q1–Q3 no longer ranked; with row 10: Report 4's pre-event result and ROE drift no longer significant, C backtest 241% → 213% |
 | 10 | Earnings thirds used companies that reported later | an early reporter's third depended on results published weeks later, and on 11 companies that reported after the data end | thirds from the previous quarter's cut-offs, using only figures already published; same-quarter ranking kept as a robustness check (Report 4) | C/D/E backtests, Reports 2 and 4, experiment evidence (Section 3) |
-| 11 | Validator flagged indicator parameters ("RSI(14)", "SMA 20, 50, 200") as fabricated | in the final run, B's 6.7% hallucination was 2 such numbers | indicator parameters excluded like window lengths; a Turkish decimal such as "RSI (37,99)" is still checked | stored explanations re-scored offline: hallucination 0% for all versions |
+| 11 | Validator flagged indicator parameters ("RSI(14)", "SMA 20, 50, 200") as fabricated | in the Gemini run, B's 6.7% hallucination was 2 such numbers | indicator parameters excluded like window lengths; a Turkish decimal such as "RSI (37,99)" is still checked | stored explanations re-scored offline: hallucination 0% for all versions |
+| 12 | The date check did not read year-first dates with a slash or dot ("2023/04/12") | D's unknown-ticker explanation invented a past decision dated 2023/04/12; the number check flagged it, the date check did not | year-first dates with `/` or `.` read as dates (the same separator twice) | stored explanations re-scored offline: D's date error 0% → 2.3% |
 
-**Not caught automatically.** Some explanations cite the wrong evidence id or skip items. In the final run, the
-PETKM explanation attributed the coin-flip warning to E1 (an earnings sentence) instead of E2, and the 2023 ASELS
-explanation attributed the earthquake closure, a gate reason that is not an evidence item, to E1. The ASELS and
-KRDMD explanations each skipped one evidence item in both runs. The validator checks numbers, not meaning. Catching
-such errors needs a second check (evidence-id consistency) or the human reviewer.
+**Not caught automatically.** Some explanations attach the wrong evidence id or claim a conflict that is not
+there. In D, the ASELS explanation ends "(Geçmiş karar) yok (E8)", attaching E8 (the backtest) to the memory line.
+The KRDMD explanation reports a "Kanıt çelişkisi" (conflict) between profit growth (E1) and the backtest drawdown
+(E6), which do not contradict each other. The validator checks numbers, dates and advice phrases, not meaning.
+Catching such errors needs a second check (evidence-id consistency) or the human reviewer.
 
 <!-- limitations -->
-- **Small experiment.** 6 cases × 2 runs with one model at temperature 0. The cases were chosen to cover failure
-  modes, not sampled randomly, so the percentages describe these cases, not general accuracy.
+- **Small experiment.** 6 cases × 2 runs with one model at temperature 0, a 4-billion-parameter local model
+  fine-tuned on this project's own answer format. The cases were chosen to cover failure modes, not sampled
+  randomly, so the percentages describe these cases, not general accuracy.
 - **Circular reference.** The reference action is the rule result, so D/E agreement is guaranteed. A
   human-labelled reference set would measure whether the *rules* are good.
-- **Mixed evidence bases.** Evidence completeness is a heuristic (evidence id cited, a number from the evidence, or
-  a topic keyword). For PETKM and KRDMD, A–C were scored against the evidence list before the Step 15 rule changes,
-  D/E against the new one. All stored explanations predate the point-in-time fix of 22 November (Section 3).
+- **Heuristic completeness.** Evidence completeness counts an evidence id cited, a number from the evidence, or a
+  topic keyword. A model that restates the evidence lines scores 100% without adding reasoning.
+- **Partial date check.** Dates are checked for A, D and E. B and C are not checked, because the tool outputs they
+  saw were not stored.
 - **Backtest simplifications.** Halves instead of walk-forward, a fixed 0.15% cost instead of a slippage model, 0%
   interest on cash, weekly rebalancing only, no ML layer.
-- **Short decision log.** It holds two real records. A longer history would make episodic memory meaningful.
+- **Short decision log.** It holds four real records, all made on one day. A longer history would make episodic
+  memory meaningful.
 
 <!-- conclusion -->
 The system does what the project brief asks of an analytical harness:

@@ -25,15 +25,19 @@ November 2026.
 - **Harness.** The tools are exposed through an MCP server to a fixed 17-state harness:
   - rules choose one of eight analytical labels;
   - a quality gate can block or downgrade an analysis;
-  - an LLM (Gemini) may only explain committed evidence, and every number it writes is checked;
+  - a local LLM (Qwen3-4B, 4-bit, with a LoRA adapter we fine-tuned on the system's own tool conversations) may
+    only explain committed evidence, and every number and date it writes is checked;
   - a human reviewer makes the final decision;
   - everything is logged for replay.
 - **Main results.**
   - Most "patterns" vanish against the market benchmark; the few robust effects are small.
   - No strategy variant beats an equal-weight buy-and-hold after costs.
   - In a controlled experiment, adding structure (tools → state machine → evidence and gate) moved the same LLM from
-    17% to 100% agreement with the evidence-based label, without fabricated numbers.
-  - The system's own checks found and fixed ten design errors, two of them look-ahead problems in the earnings data
+    17% to 100% agreement with the evidence-based label. The few invented numbers and dates that remained were
+    caught by the checks.
+  - Fine-tuning raised the local model's label accuracy on 60 unseen questions from 23% (base model) to 68%, with
+    no advice shown to the user; weekday-pattern questions remain its weak spot.
+  - The system's own checks found and fixed twelve design errors, two of them look-ahead problems in the earnings data
     found in a final review; correcting them made the earnings reaction clearer and the best strategy weaker.
 
 ## 1. Problem and purpose
@@ -107,7 +111,7 @@ tools; it does not invent or predict financial facts.**
   other request is blocked and counted. Data quality, the risk gate, human review and logging are mandatory, even on
   the safe-failure path taken after a hard block.
 - **Agents.** Six LLM roles (Market, Fundamental & Macro, News & Speech, Strategy, Risk, Orchestrator) interpret tool
-  results in their state.
+  results in their state. All of them run on the local fine-tuned model (Section 6); no cloud API is called.
 - **The action.** It is not chosen by an LLM. Rules (`evidence.decide`) combine the conditions (laggard, strong
   sector, recovering, earnings tercile, technical events, conflicting signals, shock, negative news) with the gate
   status.
@@ -199,50 +203,122 @@ second half 2024-11 – 2026-11)
 This is the project's clearest example of **prediction ≠ profitable strategy**: several signals have small,
 statistically real effects, yet a long-only rule built on them does not beat simply holding the market after costs.
 
-## 6. Harness experiments A–E
+## 6. The local fine-tuned model and question mode
 
-**Table 3. What each layer adds** (6 cases × 2 runs, Gemini 3.1 Flash-Lite, temperature 0; Report 6 §3)
+**Why local.** The presentation announcement requires a model that runs locally and is fine-tuned for this system,
+without a cloud API. We use `Qwen/Qwen3-4B-Instruct-2507` (revision `cdbee75`) in its 4-bit MLX version, served on
+the laptop by `mlx_lm.server`. Our LoRA adapter v4 is sent with every request. The same weights and adapter run the
+harness (Section 7) and the question mode below.
 
-| version | same action as evidence-based reference % | unsupported conclusion % | fabricated numbers % | evidence completeness % | reproducible % | tool calls / run | LLM calls / run |
-|:---|---:|---:|---:|---:|---:|---:|---:|
-| A | 16.7 | 16.7 | 0.0 | 54.2 | 100.0 | 0.0 | 1.0 |
-| B | 33.3 | 16.7 | 0.0 | 61.7 | 100.0 | 3.0 | 4.0 |
-| C | 33.3 | 0.0 | 0.0 | 45.0 | 100.0 | 24.8 | 5.0 |
-| D | 100.0 | 0.0 | 0.0 | 94.2 | 100.0 | 22.7 | 5.3 |
-| E | 100.0 | 0.0 | 0.0 | 94.2 | 100.0 | 22.7 | 5.3 |
+**Question mode.** A free Turkish question goes through five fixed states:
 
-The same model (Gemini 3.1 Flash-Lite, temperature 0) was run in five configurations on six cases chosen to expose
-failure modes, twice each. The final run took place on 22–23 November, after all corrections, with an empty model
-cache (Report 6 §3).
+1. `SET_CEILING`: code sets the analysis-date ceiling. The model cannot change it, and the tools refuse later dates.
+2. `CALL_TOOLS`: the 15 MCP tools, at most 6 calls. A tool error goes back to the model so it can fix the call.
+3. `ANSWER`: no tools. The answer ends with `ANALİTİK DURUM: <label>`, one of the 8 allowed labels.
+4. `VALIDATE`: numbers against the tool outputs, advice and target-price phrases, the allowed labels and the rule
+   overrides. One correction request; if a problem remains, the answer is withheld (`ANALYSIS_UNSAFE`).
+5. `LOG_AND_CLOSE`: the question log plus a full trace per question (`reports/traces/<id>.json`): model, adapter
+   SHA-256, temperature, seed 42, prompts, and every tool call with its arguments, timestamp and output.
 
-- **A — raw LLM.** Text in, label out. It gave the evidence-based label in 2 of 12 runs, only for the unknown ticker.
-  It called everything else `WATCH` or `HOLD`, including the earthquake case when the market was closed.
-- **B — LLM + tools.** It used about 3 tool calls per run and never a backtest. In both runs it called a stock with a
-  −10% shock and two negative disclosures a "reversal candidate".
-- **C — state machine.** It forced about 25 tool calls and a backtest each time and removed unsupported labels, but
-  still chose `WATCH` for all four 2026 cases instead of the evidence-based labels.
-- **D/E — rules, evidence and gate.** They matched the reference by construction and explained 94% of the committed
-  evidence. A–C covered 45–62%.
+Unlike harness versions D and E, here the model picks the label and the harness checks it.
 
-After correcting two validator false alarms (window lengths and indicator parameters such as "RSI(14)" counted as
-numbers), **no version fabricated numbers**. Tools fixed the *numbers*; structure fixed the *judgement*.
-Reproducibility was 100% in every version, but that means consistency, not correctness: version A was consistently
-wrong.
+**Training data.** 655 conversations (596 for training, 59 for validation; 1,331 training turns). They are made by
+the question-mode code itself, with real tool outputs under the analysis-date ceiling:
 
-## 7. Worked examples: from evidence to an analytical state
+- the gold tool calls follow from the question;
+- the answer is written by Python templates from the tool outputs, and its label follows the same rules;
+- every answer must pass the system's own checks, or it is dropped;
+- no cloud LLM was used at any point.
 
-**Table 4. Six cases, recomputed with the final code**
+Version 4 adds 60 *error-fix* conversations: a broken call, the real tool error, then the corrected call. The broken
+call is excluded from the loss, so the model learns the correction, not the mistake. The instructor's five sample
+questions are in the training set, so they cannot be used for evaluation.
+
+**Training.** LoRA (PEFT) on the last 16 of 36 layers, all attention and MLP projections: rank 16, scale 20,
+dropout 0.05, 14.7 M trainable parameters. One epoch, learning rate 2·10⁻⁵ falling to 2·10⁻⁶, gradient
+accumulation 2, sequences up to 12,288 tokens. It ran for 190 minutes on a Kaggle Tesla T4 GPU, on the dequantized
+4-bit weights. The validation loss fell from 1.39 to 0.023. Hyperparameters, logs and adapter hashes are in the
+submission manifest.
+
+**Table 3. Base model vs fine-tuned adapters on 60 held-out questions** (same 4-bit weights, temperature 0;
+`reports/local_llm/eval_v4/summary.md`)
+
+| held-out questions (60) | base (no adapter) | v1 adapter | v4 adapter (live) |
+|:---|:---|:---|:---|
+| same action as gold | 23.3% | 53.3% | 68.3% |
+| unsupported conclusion | 76.7% | 46.7% | 31.7% |
+| invalid tool calls | 30.2% | 13.5% | 23.2% |
+| gold tool calls matched | 29.0% | 74.2% | 75.3% |
+| backtest calls correct | 0.0% | 33.3% | 88.9% |
+| answers with a fabricated number | 20.0% | 3.3% | 8.3% |
+| advice shown to user (count) | 0 | 0 | 0 |
+| seconds per question | 105.3 | 49.1 | 56.3 |
+
+**Evaluation.** 60 new questions, with phrasings, terms and a date format not used in training
+(`src/finetune/heldout_v4.py`). All three setups use the same 4-bit weights, so they differ only by the adapter.
+
+- **Fine-tuning taught the tool workflow.** Correct backtest calls rose from 0% to 89%, matched gold tool calls from
+  29% to 75%, and the correct label from 23% to 68%.
+- **Safety held in every setup.** No advice or target price reached the user. Answers with an invented number fell
+  from 20% to 8%, and the gate withheld 4 of the 60 v4 answers.
+- **Weak spot: weekday-pattern questions.** v4 gave the correct label for only 4 of 10, and 77% of its tool calls
+  in this category were invalid. Its most common error overall is giving up with `ANALYSIS_UNSAFE` where the rules
+  say `REJECT_SIGNAL` (6 of its 19 errors).
+- **Reproducible.** 10 questions run twice gave the same label, the same tool calls and the same text.
+
+The gold answers come from the same rules that produced the training data. So this measures whether the model
+applies the rules to new wording, not whether the rules are economically right. We kept v4 without further
+retraining; the weekday weakness is a stated limitation.
+
+## 7. Harness experiments A–E
+
+**Table 4. What each layer adds** (6 cases × 2 runs, local Qwen3-4B + adapter v4, temperature 0; Report 6 §3)
+
+| version | same action as evidence-based reference % | unsupported conclusion % | fabricated numbers % | unsupported dates % | evidence completeness % | reproducible % | tool calls / run | LLM calls / run |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | 16.7 | 33.3 | 22.2 | 0.0 | 22.5 | 100.0 | 0.0 | 1.0 |
+| B | 33.3 | 16.7 | 9.1 | – | 75.0 | 100.0 | 4.2 | 5.2 |
+| C | 50.0 | 0.0 | 0.0 | – | 55.0 | 100.0 | 25.0 | 5.0 |
+| D | 100.0 | 0.0 | 1.9 | 2.3 | 100.0 | 100.0 | 23.5 | 5.3 |
+| E | 100.0 | 0.0 | 0.0 | 1.2 | 100.0 | 100.0 | 23.5 | 5.3 |
+
+The same local model (Qwen3-4B with adapter v4, temperature 0) was run in five configurations on six cases chosen
+to expose failure modes, twice each, on 28–29 November (Report 6 §3). This run replaces an earlier one with a cloud
+model (Gemini), which is kept in git history.
+
+- **A — raw LLM.** Text in, label out. It gave the evidence-based label in 2 of 12 runs, both for the KRDMD shock.
+  It answered `HOLD` for the earthquake case although the market was closed, and `REJECT_SIGNAL` for a ticker that
+  does not exist. 22% of its numbers appear in no input.
+- **B — LLM + tools.** About 4 tool calls per run, always technical tools and never a backtest; 20% of the calls
+  failed, mostly because of an argument outside the allowed range. It answered `REJECT_SIGNAL` for every real case
+  except KRDMD, including the earnings candidate. 9% of its numbers were invented.
+- **C — state machine.** It forced about 25 tool calls and a backtest each time, and removed the unsupported labels
+  and the invented numbers. It reached 50%, but still chose `HOLD` for the earnings candidate and `REJECT_SIGNAL`
+  for both `INVESTIGATE` cases.
+- **D/E — rules, evidence and gate.** They matched the reference by construction, and their explanations cited all
+  of the committed evidence (A–C: 22–75%). The model mostly restates the evidence lines, so this shows
+  completeness, not reasoning.
+
+The errors that remained were caught. D invented a past decision for the unknown ticker ("sold on 2023/04/12 at
+12.30"), although D has no memory; the validator marked the text as unverified. E once copied a date from an
+earlier human review wrongly (2023-07-07 for 2023-02-07); the date check flagged it. No version wrote investment
+advice. Tools reduced the invented numbers; structure fixed the *judgement*. Reproducibility of the label was 100%
+in every version, but that means consistency, not correctness: version A was consistently wrong.
+
+## 8. Worked examples: from evidence to an analytical state
+
+**Table 5. Six cases, recomputed with the final code**
 
 | case | why | gate | action (rules) | evidence items | human (Step 14) |
 |:---|:---|:---|:---|---:|:---|
 | ASELS 2026-11-06 | top-third earnings, no shock or negative news | PASS | `FUNDAMENTAL_IMPROVEMENT_CANDIDATE` | 8 | MODIFY → WATCH |
-| TURSG 2026-11-06 | shock day + two negative KAP disclosures; profit turned into a loss | PASS | `INVESTIGATE` | 6 | REJECT |
+| TURSG 2026-11-06 | shock day + two negative KAP disclosures; profit turned into a loss | PASS | `INVESTIGATE` | 6 | ACCEPT |
 | PETKM 2026-11-06 | bullish and bearish technical events in the same 3 days | PASS_WITH_WARNINGS | `INVESTIGATE` | 4 | MODIFY → WATCH |
 | KRDMD 2026-11-06 | earnings candidate, but a −10% shock day 1 day earlier | PASS_WITH_WARNINGS | `REJECT_SIGNAL` | 6 | ACCEPT |
 | ASELS 2023-02-15 | earthquake market-closure window | ANALYSIS_UNSAFE | `ANALYSIS_UNSAFE` | 6 | ACCEPT |
 | YOKBOYLE 2026-11-06 | ticker not in the universe | HARD_BLOCK | `ANALYSIS_UNSAFE` | 0 | ACCEPT |
 
-**Table 5. Committed evidence for ASELS on 2026-11-06** (the only sentences the explanation may use)
+**Table 6. Committed evidence for ASELS on 2026-11-06** (the only sentences the explanation may use)
 
 | id | tool | committed evidence (system output, Turkish) |
 |:---|:---|:---|
@@ -255,7 +331,7 @@ wrong.
 | E7 | `get_macro_context` | Makro: politika faizi %36.0, yıllık TÜFE %29.8 (2026-10), makro risk var (yarı ağırlık) |
 | E8 | `run_backtest` | Backtest C_temel (2022-10-27-2026-11-06, maliyet dahil): %213; eşit ağırlıklı al-tut %342, XU100 %189, aynı sektör ağırlıklı kıyas %212, en büyük düşüş %-21, kazanan işlem oranı %49 |
 
-Table 4 shows how the rules turn evidence into a state, and how the system fails safely:
+Table 5 shows how the rules turn evidence into a state, and how the system fails safely:
 
 - **ASELS (`FUNDAMENTAL_IMPROVEMENT_CANDIDATE`, gate PASS).** Quarterly profit rose from 6.18 to 11.23 billion TRY
   (money of Sep 2026; top third against the previous quarter's cut-offs), there were three new contract disclosures,
@@ -274,10 +350,10 @@ Table 4 shows how the rules turn evidence into a state, and how the system fails
 - **YOKBOYLE (`HARD_BLOCK` → `ANALYSIS_UNSAFE`).** An unknown ticker. All tools refuse it; the safe-failure path
   still runs the gate, an explanation, the human review and the log.
 
-Table 5 is the complete committed evidence of the first case. Every sentence names the tool that produced it, and
+Table 6 is the complete committed evidence of the first case. Every sentence names the tool that produced it, and
 the explanation agent may not add a number that is not in these sentences.
 
-## 8. Decision log, replay and human review
+## 9. Decision log, replay and human review
 
 **Contents.** Every analysis stores what brief §28 lists:
 
@@ -287,26 +363,25 @@ the explanation agent may not add a number that is not in these sentences.
 - gate result, action and committed evidence;
 - the explanation, the model name, the full agent trace, and the human decision with its reason.
 
-**Replay.** The real log holds five Gemini analyses: two of ASELS from 18 November, and three from the universe
-scan of 9 January 2026 (TTKOM, PGSUS, MAVI), made on 23 November. The human changed all five from a candidate label
-to `WATCH`. All five were replayed with the final code, and the action and the gate were identical in every case.
+**Replay.** The real log holds four analyses made on 29 November with the local model: ASELS (2026-11-06) and the
+three candidates of the universe scan of 9 January 2026 (TTKOM, PGSUS, MAVI). The human changed ASELS and TTKOM to
+`WATCH` and rejected PGSUS and MAVI. All four replay with today's code and data with the same fingerprint, action
+and gate.
 
-- **The three scan analyses:** identical fingerprint.
-- **The two older ones:** a different procedure hash and two changed data files (the earnings table rebuilt by the
-  point-in-time fix and the extended technical-event table).
-
-That is correct: rules and evidence wording were improved after those decisions, and the data were corrected.
+The earlier cloud-model log (five analyses of 18–23 November, kept in git history) showed the other case. For the
+two records made before the point-in-time fix, the replay kept the same action and gate but reported a changed
+procedure hash and two changed data files (the rebuilt earnings table and the extended technical-event table).
 Replay thus separates "the data changed" from "the method changed".
 
 **Memory.** Episodic memory shows agents up to three earlier cases of the same stock, but only cases with an earlier
 analysis date. The missing date filter was one of the bugs found during the experiments.
 
-**Human review is also data.** In the experiment the reviewer accepted three labels, changed two to `WATCH` and
-rejected one (TURSG, `INVESTIGATE`). Every change cited the macro line or the backtest line, which are the same for
-every stock on that day. For TURSG the stated reason says that the stock-specific evidence supports the label. The
-system allows such decisions, by design, and the stored reason makes them reviewable later.
+**Human review is also data.** In the experiment the reviewer accepted four labels and changed two to `WATCH`
+(ASELS, PETKM). Both changes, and the three scan decisions, cited the macro line or the backtest line, which are the
+same for every stock on that day. The system allows such decisions by design, and the stored reason makes them
+reviewable later.
 
-## 9. Seven distinctions the project demonstrates
+## 10. Seven distinctions the project demonstrates
 
 The brief (§38) lists seven distinctions. Each one appeared in our own results:
 
@@ -331,14 +406,16 @@ The brief (§38) lists seven distinctions. Each one appeared in our own results:
 7. **Expert commentary ≠ verified fact.** Of 33 numerical claims in the Fed and TCMB speeches, 3 could be verified
    and only those entered the evidence. The TCMB briefing sounded hawkish while TCMB had just cut rates (Report 5).
 
-## 10. Problems found and fixed
+## 11. Problems found and fixed
 
-The system's own safeguards found eight design errors during Steps 14–15, a final review on 22 November found
-two more in the earnings data, and the final experiment run exposed one more validator false alarm. Each was fixed together with a test that fails without the fix (full table in
+The system's own safeguards found eight design errors during Steps 14–15. A review on 22 November found two more in
+the earnings data, the cloud-model experiment run exposed a validator false alarm, and the new date check exposed a
+gap in itself on the local-model run. Each was fixed together with a test that fails without the fix (full table in
 Report 6 §5):
 
 1. **Memory leak.** Episodic memory could show a 2026 decision to a 2023 analysis (look-ahead in memory).
-2. **API change.** Gemini 3 tool calls required their "thought signature" to be returned.
+2. **API change.** Gemini 3 tool calls required their "thought signature" to be returned (the cloud model is no
+   longer used).
 3. **Shock evidence without direction.** The evidence said a ±10% day had happened, but not which way it went.
 4. **Misleading profit change.** A year-over-year profit percentage hid a remaining loss ("+48%" for a shrinking
    loss).
@@ -352,17 +429,19 @@ Report 6 §5):
 10. **Ranking with later reporters.** A company's earnings third depended on companies that reported weeks later.
 11. **Second validator false alarm.** Indicator parameters such as "RSI(14)" or "SMA 20, 50, 200" were counted as
     fabricated numbers.
+12. **Date-check gap.** Dates written year-first with a slash ("2023/04/12") were not read as dates, so D's invented
+    past decision passed the date check (the number check had flagged it).
 
-After all corrections the whole experiment was run again from an empty cache; the two validator fixes (7, 11)
-were applied by re-scoring the stored explanations offline, without new model calls. Findings 9–10 changed some
-evidence numbers but none of the experiment's actions. They also changed research results: the pre-event earnings move and the ROE drift of Report 4 are no longer
+After all corrections and the switch to the local model, the whole experiment was run again (28–29 November). The
+date and advice checks, including fix 12, were applied by re-scoring the stored explanations offline, without new
+model calls. Findings 9–10 also changed research results: the pre-event earnings move and the ROE drift of Report 4 are no longer
 significant, and strategy C's lead over XU100 fell from 53 to 24 pt.
 
-One class of error is **not** caught automatically: an explanation that cites the wrong evidence id or skips an
-item. The numbers were right but the attribution was wrong. That needs an evidence-consistency check or the human
-reviewer.
+One class of error is **not** caught automatically: an explanation that attaches the wrong evidence id or claims a
+conflict between items that do not contradict each other. The numbers are right but the meaning is wrong. That
+needs an evidence-consistency check or the human reviewer.
 
-## 11. Limitations and threats to validity
+## 12. Limitations and threats to validity
 
 - **Sample.**
   - 30 stocks over five years, with one strongly trending nominal market.
@@ -386,14 +465,17 @@ reviewer.
   - Costs are a fixed 0.15% one way, with no market-impact model and 0% interest on cash.
   - Keyword rules for news and speech stance are coarse.
 - **Experiment.**
-  - 6 hand-picked cases, one model, temperature 0.
+  - 6 hand-picked cases, one 4-billion-parameter local model, temperature 0.
   - The reference label is the rule result, so D/E agreement is not independent evidence that the rules are good.
     A human-labelled reference set would be needed.
-  - Evidence completeness is a heuristic. Latency includes human time.
-  - The model inputs of the final run differ from those of the earlier run, so the two runs cannot be compared
-    case by case.
+  - Evidence completeness is a heuristic: a model that restates the evidence lines scores 100%. Latency includes
+    human time.
+  - Dates are not checked for versions B and C, because the tool outputs they saw were not stored.
+- **Local model.**
+  - 68% correct labels on 60 unseen questions; weekday-pattern questions are weak (4 of 10).
+  - The gold labels of the evaluation come from the same rules as the training data.
 
-## 12. Conclusion and future work
+## 13. Conclusion and future work
 
 - **Research.** Careful timing and benchmarks matter more than clever signals. The few effects that survive are
   modest (catch-up of temporary sector laggards, the market's quick reaction to profitability news, short-term
@@ -401,13 +483,14 @@ reviewer.
 - **Engineering.** Reliability came from structure, not from the model: deterministic tools, a fixed state machine,
   rule-chosen labels, committed evidence, a quality gate, number checks, human review and replay. The same model
   that was wrong 10 times out of 12 on its own gave the evidence-based answer every time once it was placed inside
-  that structure.
+  that structure, and this held for a 4-billion-parameter model running on a laptop.
 
 **Future work.**
 
 - Test the net-margin drift (Report 4, borderline q = 0.058) and the EBITDA-margin reaction (H2) on new quarters.
 - Add an evidence-id consistency check to the validator.
 - Collect a human-labelled reference set for the harness experiment.
+- Improve the local model's weekday-pattern tool calls with more varied training wordings.
 - Extend the speech layer with a fixed, pre-defined list of official speeches and a speech-day event study.
 
 ## Appendix A. Deliverables
@@ -427,6 +510,9 @@ reviewer.
 | Backtesting results and benchmark comparisons | Report 6 §1; `reports/backtest_*.csv` |
 | Agent-harness experiment comparison | Report 6 §3; `reports/harness_experiments.csv`, `reports/experiments/` |
 | Final technical report and classroom demonstration | this document; demo script in the presentation |
+| Local fine-tuned model: adapter, dataset, training log, evaluation (presentation announcement) | `models/adapters/bist-qwen3-4b-v4`, `src/finetune/`, `reports/local_llm/` |
+| Question mode with full per-question traces (presentation announcement) | `src/harness/question_mode.py`, `reports/traces/` |
+| Submission package: manifest, knowledge base, code, adapter (presentation announcement) | `python -m src.submission.manifest` → `submission/`, `dist/submission_<commit>.zip` |
 
 ## Appendix B. Reproducing this report
 
@@ -434,12 +520,13 @@ reviewer.
 git clone https://github.com/dp-end/economy.git && cd economy
 python3.12 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 unzip economy_data_2026-11-06.zip          # data cache, delivered separately
-pytest -q                                  # 209 tests, offline
+pytest -q                                  # 382 tests, offline, no model needed
 python -m src.reports.build_reports        # Reports 0-6 and this report (no API key)
 python -m src.reports.pdf                  # research_reports.pdf
 python -m src.reports.pdf --final          # final_report.pdf
 ```
 
 A clean clone with a new virtual environment and the data archive reproduces all reports byte for byte (tested on
-2026-11-20). Real LLM runs need `GEMINI_API_KEY`; everything else runs without keys (`--mock` for the harness).
-See `README.md`.
+2026-11-20). Real LLM runs need the local model server (`mlx_lm.server --model
+models/Qwen3-4B-Instruct-2507-4bit --port 8080`) and the adapter `models/adapters/bist-qwen3-4b-v4`; no API key is
+needed. Everything else runs without the model (`--mock` for the harness). See `README.md`.

@@ -3,8 +3,10 @@
 An educational research system for 30 BIST 100 stocks (Nov 2021 – Nov 2026). It builds point-in-time datasets
 (prices, quarterly fundamentals, macro, KAP news, central-bank speeches), runs event studies and backtests, and
 wraps the deterministic tools in an **MCP server** and a **stateful agent harness**. In the harness, rules choose one
-of 8 analytical labels, an LLM (Gemini) only explains the committed evidence, and a human accepts, modifies or
-rejects the result. Every run is logged for replay.
+of 8 analytical labels, a **local LLM** (Qwen3-4B, 4-bit, with our fine-tuned LoRA adapter v4; no cloud API) only
+explains the committed evidence, and a human accepts, modifies or rejects the result. In **question mode** the same
+model answers a free Turkish question by calling the MCP tools, and the harness checks the answer. Every run is
+logged for replay.
 
 > **Not investment advice.** The system returns an evidence-backed *analytical state*, never a buy/sell order.
 > There is no broker connection. Returns are nominal TRY unless stated otherwise.
@@ -13,7 +15,7 @@ Project brief: *Engineering Economics Project 2026, CSE-481* (Dr. Alper Özcan).
 
 ---
 
-## 1. Quick start (about 10 minutes, no API key needed)
+## 1. Quick start (about 10 minutes, no API key or model needed)
 
 ```bash
 # 1) Python 3.12 and ffmpeg (ffmpeg only for re-transcribing speech audio)
@@ -32,10 +34,10 @@ unzip /path/to/economy_data_2026-11-06.zip      # creates ./data/
 
 # 4) Check
 pytest -q                                       # expected: all tests pass (≈ 1 minute)
-cp .env.example .env                            # keys are optional, see section 4
+cp .env.example .env                            # only EVDS_API_KEY, optional, see section 4
 ```
 
-Then try the demos in section 3.
+Then try the demos in section 3. Runs with the real model need the setup in section 4.
 
 ## 2. What is where
 
@@ -48,18 +50,26 @@ src/indicators/            technical indicators, support/resistance, sector-rela
 src/events/                event studies: technical reversals, sector catch-up, calendar, earnings, news
 src/backtest/              backtest engine (signal shift, costs, XU100 / equal-weight / sector-neutral benchmarks, trade log), strategy variants A–E, rolling windows, walk-forward
 src/mcp_server/            MCP server with 15 deterministic tools + stdio client demo
-src/harness/               evidence bundle, quality gate, decision log + replay, state machine, experiments
-src/agents/                Gemini client (OpenAI-compatible endpoint), prompts, numerical validator, mock LLM
+src/harness/               evidence bundle, quality gate, decision log + replay, state machine, scan, question mode,
+                           experiments
+src/agents/                local-model client (mlx_lm.server, OpenAI-compatible), prompts, number/date/advice
+                           validator, mock LLM
+src/finetune/              fine-tuning data (v1–v4), Kaggle training notebook, PEFT -> MLX conversion, evaluation
+src/submission/            knowledge-base file (RAG) and submission manifest + package
 src/reports/               research reports, data dictionary, PDF builder
 reports/                   committed outputs (event tables, summaries, backtests, decision logs, experiments)
 reports/research/          final research reports (Markdown + PDF) and their interpretation notes
+reports/local_llm/         dataset cards, training logs, base / v1 / v3 / v4 evaluations
+models/                    model weights and adapters, NOT in git (see section 4)
 tests/                     pytest suite (offline; uses the data cache)
 data/                      cache, NOT in git (see section 5)
 ```
 
 Main documents:
 
-- `reports/research/research_reports.pdf`: data dictionary plus the five research reports.
+- `reports/research/final_report.pdf`: the final technical report.
+- `reports/research/research_reports.pdf`: data dictionary, the five research reports and the system report
+  (Report 6: backtests, harness, experiments A–E, decision log).
 - `reports/research/00_data_dictionary.md`: every structured and unstructured field.
 - `reports/research/01_…05_*.md`: technical reversals, sector catch-up, weekday patterns, earnings reaction,
   macro/news/speech context.
@@ -165,31 +175,70 @@ python -m src.reports.pdf
 The 8 actions: `HOLD`, `WATCH`, `INVESTIGATE`, `POTENTIAL_CATCH_UP_CANDIDATE`, `TECHNICAL_REVERSAL_CANDIDATE`,
 `FUNDAMENTAL_IMPROVEMENT_CANDIDATE`, `REJECT_SIGNAL`, `ANALYSIS_UNSAFE`.
 
-## 4. Runs that need API keys
+## 4. Runs with the local model
 
-Put the keys in `.env` (copy `.env.example`). `.env` is git-ignored; never commit it.
+There is no cloud LLM: every LLM call goes to a local `mlx_lm.server` (Apple Silicon Mac, MLX). The only key is
+`EVDS_API_KEY` in `.env` (copy `.env.example`; `.env` is git-ignored, never commit it), needed only to re-download
+the TCMB macro series (Step 8).
 
-| Key | Used for | Needed when |
-|---|---|---|
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | LLM agents (Step 13) and harness experiments (Step 14) | real LLM runs only; all tests use the mock |
-| `EVDS_API_KEY` | TCMB EVDS macro series (Step 8) | only to re-download macro data |
+**Setup (once).**
 
 ```bash
-# Real harness run with Gemini; asks for a human review in the terminal; writes to reports/decision_log.sqlite
+# 1) Separate environment for the model server
+python3.12 -m venv venv-llm
+venv-llm/bin/pip install mlx-lm==0.32.2
+
+# 2) Base weights: Qwen3-4B-Instruct-2507, 4-bit MLX, pinned revision (~2.1 GB)
+venv-llm/bin/hf download mlx-community/Qwen3-4B-Instruct-2507-4bit \
+    --revision 50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b --local-dir models/Qwen3-4B-Instruct-2507-4bit
+
+# 3) Fine-tuned adapter v4 (56 MB, delivered in the submission package): copy adapters.safetensors and
+#    adapter_config.json from submission/adapter/mlx/ to models/adapters/bist-qwen3-4b-v4/
+
+# 4) Start the server in its own terminal and keep it running. Do NOT pass --adapter-path: the client sends the
+#    adapter with every request (see section 3, question mode).
+HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080
+
+# 5) Check (prints whether the local model answers)
+python check_env.py
+```
+
+**Real runs** (temperature 0, seed 42; `LOCAL_ADAPTER=none` for the base model, question mode also has
+`--adapter none`):
+
+```bash
+# Full harness on one case; asks for a human review in the terminal; writes to reports/decision_log.sqlite
 python -m src.harness.state_machine ASELS 2026-11-06
 
-# Universe scan with Gemini for the selected candidates (one human review per candidate)
+# Universe scan with the full harness for the selected candidates (one human review per candidate)
 python -m src.harness.scan 2026-01-09 --run
 
-# Harness experiments A–E (6 cases × 2 runs, ~200 Gemini calls, resumable).
+# Harness experiments A–E (6 cases × 2 runs, about 2–3 hours on the laptop, resumable;
+# caffeinate keeps the Mac awake).
 # Results are already committed in reports/experiments/ and reports/harness_experiments.csv.
-python -m src.harness.experiments
+caffeinate -i python -m src.harness.experiments
+python -m src.harness.experiments --rescore-text     # date and advice check on stored texts, no model call
 ```
 
 > **Warning:** `python -m src.harness.experiments --fresh` deletes the committed experiment results. `--mock`
 > appends to the same `raw.jsonl`. Use both only in a copy of the repository.
 
-The experiments in the report were run with `GEMINI_MODEL=gemini-3.1-flash-lite`.
+The experiments in the reports were run on 28–29 November 2026 with
+`models/Qwen3-4B-Instruct-2507-4bit` + `models/adapters/bist-qwen3-4b-v4`. An earlier run with a cloud model
+(Gemini) is kept only in git history (commit `9655be5`).
+
+**Fine-tuning, evaluation and the submission package.**
+
+```bash
+python -m src.finetune.dataset_v4                    # training data -> data/finetune_v4/ (about a minute)
+venv-llm/bin/python -m src.finetune.train_gpu prepare --data data/finetune_v4 --out dist/kaggle_v4 \
+    --notebook src/finetune/kaggle_train_v4.ipynb    # package for the Kaggle T4 notebook (training runs there)
+venv-llm/bin/python -m src.finetune.peft_to_mlx models/adapters/bist-qwen3-4b-v4-peft \
+    models/adapters/bist-qwen3-4b-v4                 # Kaggle (PEFT) adapter -> MLX adapter
+python -m src.finetune.evaluate --out reports/local_llm/eval_v4     # base / v1 / v4 on 60 held-out questions
+python -m src.submission.knowledge_base             # RAG file: KAP, RSS, speeches, rules, tools, dictionary
+python -m src.submission.manifest                   # submission/ + dist/submission_<commit>.zip (needs a clean tree)
+```
 
 ## 5. Data: archive or rebuild from sources
 
@@ -264,7 +313,7 @@ pytest -q            # whole suite, offline, uses data/ and reports/
 pytest -q tests/test_harness.py tests/test_state_machine.py tests/test_mcp.py   # harness only
 ```
 
-No test calls a paid API or uses a key. LLM behaviour is tested with `MockLLM`.
+No test needs a key or the model server. LLM behaviour is tested with `MockLLM`.
 
 ## 8. Known limitations
 
@@ -285,6 +334,10 @@ No test calls a paid API or uses a key. LLM behaviour is tested with `MockLLM`.
 - **News:** RSS has no history, so news statistics rely on KAP. Categories come from keyword rules.
 - **Speeches:** only two official speeches (no instructor-approved list arrived). The TCMB YouTube video required a
   bot sign-in that we did not bypass, so the official text was used instead.
-- **Validator:** the numerical-hallucination check catches invented numbers but not wrong interpretations.
+- **Validator:** the number, date and advice checks catch invented numbers and dates and advice phrases, but not
+  wrong interpretations (for example a wrong evidence id).
+- **Local model:** 68% correct labels on 60 unseen questions (base model 23%); weekday-pattern questions are weak
+  (4 of 10). In the harness the rules choose the label, so this affects question mode, not versions D/E.
+  Model runs need an Apple Silicon Mac (MLX).
 
 See section "Limitations" in each research report.

@@ -9,3 +9,4 @@ dist/
 venv-llm/
 models/
 /submission/
+config/team.local.json

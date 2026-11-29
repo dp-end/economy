@@ -31,6 +31,7 @@ OUT = Path("submission")
 DIST = Path("dist")
 VERSION = 1
 REPO_URL = "https://github.com/dp-end/economy"
+TEAM = Path("config/team.local.json")       # ad ve öğrenci no: git'e girmez, yalnızca üretilen submission.json'da
 MLX_ADAPTER = Path("models/adapters/bist-qwen3-4b-v4")
 PEFT_ADAPTER = Path("models/adapters/bist-qwen3-4b-v4-peft")     # ~/Downloads/adapter_v4/adapter_v4 kopyası
 FT_DATA = Path("data/finetune_v4")
@@ -203,7 +204,8 @@ def build(out: Path = OUT, allow_dirty: bool = False) -> dict:
     manifest = dict(
         manifest_version=VERSION, created_at=datetime.now().astimezone().isoformat(timespec="seconds"),
         project=dict(course="CSE-481 Engineering Economics", title="Integrated BIST 100 Agentic Financial Analytics "
-                                                                  "Harness", team=None),
+                                                                  "Harness",
+                     team=json.loads(TEAM.read_text()) if TEAM.exists() else None),
         code=dict(repository=REPO_URL, commit=commit, uncommitted_changes=dirty, archive=code.name,
                   python=platform.python_version(), server_software=info["server_software"],
                   entry_points={k: [dict(path=p, role=r) for p, r in v] for k, v in ENTRY_POINTS.items()},

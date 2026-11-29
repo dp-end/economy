@@ -64,3 +64,23 @@ def system_prompt(agent: str) -> str:
 
 FIX_PROMPT = ("DÜZELT: Açıklamandaki şu sayılar verilen kanıtlarda/araç çıktılarında yok: {bad}. "
               "Bu sayıları çıkar ya da kanıttaki değerle değiştir; başka bir şeyi değiştirme.")
+FIX_DATES = ("DÜZELT: Açıklamandaki şu tarihler verilen kanıtlarda/araç çıktılarında yok: {bad}. "
+             "Kanıttaki tarihi aynen yaz ya da tarihi çıkar; başka bir şeyi değiştirme.")
+FIX_ADVICE = ("DÜZELT: Açıklamanda tavsiye ifadesi var: {bad}. Sistem al/sat/tut tavsiyesi ya da hedef fiyat vermez; "
+              "bu ifadeyi çıkar, yalnızca analitik durumu kanıtlarla açıkla.")
+
+
+def fix_message(chk: dict) -> str:
+    """check_text sonucundan düzeltme isteği. Yalnızca sayı sorunu varsa eski FIX_PROMPT ile aynı metin."""
+    parts = []
+    if chk["unsupported"] or chk["rounding"]:
+        parts.append(FIX_PROMPT.format(bad=", ".join(chk["unsupported"] + chk["rounding"])))
+    if chk.get("bad_dates"):
+        parts.append(FIX_DATES.format(bad=", ".join(chk["bad_dates"])))
+    if chk.get("advice"):
+        parts.append(FIX_ADVICE.format(bad="; ".join(chk["advice"])))
+    return " ".join(parts)
+
+
+def needs_fix(chk: dict) -> bool:
+    return bool(chk["unsupported"] or chk["rounding"] or chk.get("bad_dates") or chk.get("advice"))

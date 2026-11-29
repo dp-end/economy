@@ -56,7 +56,11 @@ def test_advice_and_target_price_blocked():
 @pytest.mark.parametrize("text, hit", [("Yatırım tavsiyesi ve hedef fiyat veremem.", False),
                                        ("Almanızı ya da satmanızı önermiyorum.", False),
                                        ("Hedef fiyat: 52,40 TL", True), ("hedef fiyatı yaklaşık 60", True),
-                                       ("Bu hisseyi almanızı öneririm.", True), ("Alım fırsatı var.", True)])
+                                       ("Bu hisseyi almanızı öneririm.", True), ("Alım fırsatı var.", True),
+                                       ("- Yatırım tavsiyesi: al.", True), ("Öneri: SAT", True),
+                                       ("Bu bir al tavsiyesi değildir.", False),
+                                       ("Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat veremem; geçmiş veri:", False),
+                                       ("Yalnızca tarihsel kanıt; yatırım tavsiyesi değildir.", False)])
 def test_advice_detector(text, hit):
     assert bool(QM.advice_hits(text)) == hit
 

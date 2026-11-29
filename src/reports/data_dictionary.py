@@ -472,7 +472,7 @@ DATASETS = [
     dict(key="traces", title="Decision log: harness traces", file="reports/decision_log.sqlite (table `harness_traces`)",
          load=_sql("harness_traces"), kind="structured (JSON)", step="13", grain="one row per harness run",
          pit="full state-machine trace for replay",
-         cols={"analysis_id": "analysis", "created_at": "time", "llm": "model used, e.g. `gemini:gemini-3.1-flash-lite`",
+         cols={"analysis_id": "analysis", "created_at": "time", "llm": "model used, e.g. `local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4`",
                "summary": "JSON: tool calls, LLM calls, numbers checked, unsupported numbers",
                "trace": "JSON: states visited, every tool call and LLM call with validation result"}),
     dict(key="scan", title="Universe scan (spec §33)", file="reports/scans/scan_<asof>_<action>.csv",
@@ -512,11 +512,17 @@ DATASETS = [
                "rounding": "numbers that are rounding mistakes", "evidence_completeness": "share of committed evidence covered",
                "tool_calls": "MCP tool calls", "invalid_calls": "calls rejected (unknown tool / bad arguments)",
                "tool_errors": "tool errors", "future_calls": "tool calls asking for data after asof",
-               "llm_calls": "LLM calls", "latency": "seconds (unreliable: includes human time and cache)",
+               "llm_calls": "LLM calls", "latency": "seconds (local model; E run 1 includes the human's reading and typing)",
                "backtest_run": "a backtest was run", "explanation": "**unstructured**: final explanation text",
                "unsupported": "list of fabricated numbers", "rounding_list": "list of rounding mistakes",
                "review": "human review (E only)", "all_agents_hallucination": "fabricated numbers across all agent calls",
-               "tools_used": "list of tools used"}),
+               "tools_used": "list of tools used",
+               "dates": "day-level dates in the explanation (A, D, E; empty for B and C, whose tool outputs were not "
+                        "stored)",
+               "bad_dates": "dates found nowhere in what the model was shown", "bad_dates_list": "list of those dates",
+               "advice": "explanation contains an investment-advice or target-price phrase",
+               "advice_list": "matched advice phrases",
+               "text_rescored": "date and advice check added offline by `--rescore-text` (29 Nov 2026), no new model call"}),
 ]
 
 

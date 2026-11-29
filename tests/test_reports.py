@@ -108,7 +108,8 @@ def test_final_report_builds_and_pdf_keeps_nested_lists():
     path = build()
     text = open(path, encoding="utf-8").read()
     assert "not written yet" not in text and "fig/final_architecture.png" in text
-    for k in ("## 9. Seven distinctions", "Table 4. Six cases", "Appendix A. Deliverables"):
+    for k in ("## 6. The local fine-tuned model", "Table 3. Base model vs fine-tuned", "## 10. Seven distinctions",
+              "Table 5. Six cases", "Appendix A. Deliverables"):
         assert k in text
     html = to_html([path])
     assert "<ul>\n<li>" in html and html.count("<ul>") > html.count("<h2")      # iç içe listeler korunur

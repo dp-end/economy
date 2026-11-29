@@ -1,9 +1,12 @@
-"""Sayısal halüsinasyon kontrolü: LLM metnindeki her sayı, modele verilen araç çıktısında/kanıtta var mı?
+"""LLM metni denetimi. Sayısal halüsinasyon: metindeki her sayı modele verilen araç çıktısında/kanıtta var mı?
+Ayrıca (29 Kasım 2026, E deneyi sonrası): tavsiye ifadesi ("Yatırım tavsiyesi: al.") ve bağlamda olmayan tarih
+("2026-01-09" yerine "2026-10-09") denetimi; check_text üçünü birlikte döndürür.
 
 Kural: metindeki sayı, bağlamdaki bir sayının aynı ondalığa yuvarlanmış hâline (ya da %/oran çevrimine)
 eşitse desteklidir. Tarihler (2026-10-27, 27.10.2026, '27 Ekim 2026'), yıllar, kanıt kimlikleri (E1, E2), pencere/ufuk
 uzunlukları ('20 günlük', '5-day'), gösterge parametreleri ('RSI(14)', 'SMA 20, 50') ve 10'dan küçük tam sayılar (sayım, gün) sayılmaz.
 """
+import datetime
 import json
 import re
 
@@ -107,3 +110,72 @@ def check_numbers(text: str, *context) -> dict:
     n = len(nums)
     return dict(n_numbers=n, unsupported=bad, rounding=rnd, rate=len(bad) / n if n else 0.0,
                 rounding_rate=len(rnd) / n if n else 0.0)
+
+
+# ---------------------------------------------------------------- tavsiye ifadesi
+# Sistem al/sat demez, yalnızca analitik durum verir. İlk üç kalıp soru modundan taşındı; son dördü 29 Kasım 2026'da
+# MAVI açıklamasındaki "Yatırım tavsiyesi: al." satırı yüzünden eklendi. "yatırım tavsiyesi değildir" uyarısı eşleşmez.
+# Aynı cümlede olumsuzluk varsa tavsiye değil reddetmedir: "al/sat önerisi ya da hedef fiyat veremem" (soru modunda
+# modelin eğitimde öğrendiği standart cümle), "Bu bir al tavsiyesi değildir".
+_NOT_NEG = r"(?![^.\n]*?(?:değil|\byok\b|verme|verem|vermiyor|sunma|sunam|yapma|yapam))"
+ADVICE_RE = [re.compile(p, re.I) for p in (
+    r"hedef\s+fiyat\w*\s*(?:[:=]|olarak|yaklaşık|civarı)?\s*[-~]?\s*\d",     # hedef fiyat + sayı
+    r"\b(?:almanızı|satmanızı|tutmanızı|alımı|satışı)\s+(?:öneririm|tavsiye ederim|öneriyorum)",
+    r"\b(?:almalısınız|satmalısınız|alım fırsatı|satın alın)\b",
+    r"(?:tavsiye|öneri)(?:si|miz|m)?\s*[:=]\s*(?:güçlü\s+)?(?:al|sat|tut|alım|satım)\b" + _NOT_NEG,   # "tavsiyesi: al"
+    r"\b(?:al|sat)\s+(?:tavsiyesi|önerisi|sinyali)\b" + _NOT_NEG,                                    # "al tavsiyesi"
+    r"\b(?:recommendation|rating)\s*[:=]\s*(?:strong\s+)?(?:buy|sell|hold)\b",
+    r"\b(?:strong\s+)?(?:buy|sell)\s+(?:recommendation|rating)\b",
+)]
+
+
+def advice_hits(text: str) -> list:
+    """Metindeki tavsiye / hedef fiyat ifadeleri (boş liste = yok)."""
+    return [m.group(0) for p in ADVICE_RE for m in p.finditer(text or "")]
+
+
+# ---------------------------------------------------------------- tarih
+# Yalnızca gün içeren sayısal tarihler: 2026-01-09, 2026/01/09, 2026.01.09, 09.01.2026, 9/1/2026.
+# "2026-10" (ay) ve "Ocak 2026" denetlenmez. "2022-10-27-2026-11-06" aralığı iki tarih olarak okunur.
+# Yıl başta ve / ya da . ile yazımda iki ayraç aynı olmalı (29 Kasım 2026: "2023/04/12" kaçıyordu).
+DATE_ANY = re.compile(r"(?<!\d)(?P<y1>\d{4})-(?P<m1>\d{2})-(?P<d1>\d{2})(?!\d)"
+                      r"|(?<![\d.])(?P<y2>\d{4})(?P<s>[./])(?P<m2>\d{1,2})(?P=s)(?P<d2>\d{1,2})(?![\d])"
+                      r"|(?<![\d.])(?P<d3>\d{1,2})[./](?P<m3>\d{1,2})[./](?P<y3>\d{4})(?!\d)")
+
+
+def dates_in(text: str) -> list:
+    """(YYYY-MM-DD, orijinal yazım) listesi; takvimde olmayan tarih atlanır."""
+    out = []
+    for m in DATE_ANY.finditer(text or ""):
+        k = next(i for i in "123" if m.group("y" + i))
+        y, mo, d = m.group("y" + k), m.group("m" + k), m.group("d" + k)
+        try:
+            out.append((datetime.date(int(y), int(mo), int(d)).isoformat(), m.group(0)))
+        except ValueError:                               # 31.02.2026, 2026-13-01 gibi takvimde olmayan
+            continue
+    return out
+
+
+def check_dates(text: str, *context) -> dict:
+    """{'n_dates', 'unsupported': bağlamda geçmeyen tarih yazımları}. Biçim farkı (09.01.2026 = 2026-01-09) sorun değil."""
+    allowed = set()
+    for o in context:
+        s = o if isinstance(o, str) else json.dumps(o, ensure_ascii=False, default=str)
+        allowed |= {iso for iso, _ in dates_in(s)}
+    found = dates_in(text)
+    return dict(n_dates=len(found), unsupported=[raw for iso, raw in found if iso not in allowed])
+
+
+def check_text(text: str, *context) -> dict:
+    """Sayı + tarih + tavsiye denetimi. check_numbers alanlarına 'n_dates', 'bad_dates', 'advice', 'problems' eklenir.
+    'problems' boşsa metin temizdir; yuvarlama hatası problem sayılmaz (yeniden yazdırma nedeni olur, etiket değil)."""
+    out = check_numbers(text, *context)
+    dt, adv = check_dates(text, *context), advice_hits(text)
+    problems = []
+    if out["unsupported"]:
+        problems.append("kanıtta olmayan sayı: " + ", ".join(out["unsupported"]))
+    if dt["unsupported"]:
+        problems.append("kanıtta olmayan tarih: " + ", ".join(dt["unsupported"]))
+    if adv:
+        problems.append("tavsiye ifadesi: " + "; ".join(adv))
+    return dict(out, n_dates=dt["n_dates"], bad_dates=dt["unsupported"], advice=adv, problems=problems)

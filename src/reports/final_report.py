@@ -63,9 +63,9 @@ def fig_architecture() -> str:
         "MACRO → NEWS & SPEECH → BUILD_EVIDENCE →\nPREVIEW_STRATEGIES → RUN_BACKTEST → RISK_GATE →\n"
         "GENERATE_EXPLANATION → HUMAN_REVIEW → LOG_AND_CLOSE\n\nper-state tool permissions · safe-failure path\n"
         "on HARD_BLOCK / ANALYSIS_UNSAFE", orange, orange_e)
-    box(66, 24, 32, 24, "LLM agents (Gemini)",
+    box(66, 24, 32, 24, "LLM agents (local Qwen3-4B)",
         "Market · Fundamental & Macro\nNews & Speech · Strategy\nRisk · Orchestrator\n\n"
-        "interpret tool output only;\nevery number checked;\none correction retry", orange, orange_e)
+        "4-bit, LoRA v4, on the laptop;\ninterpret tool output only;\nnumbers/dates checked, 1 retry", orange, orange_e)
     box(2, 4, 44, 15, "Evidence + rules + gate",
         "observed context (100+ fields)\ncommitted evidence E1…En (code-written)\n"
         "rule action from 8 labels · gate:\nPASS … INVESTIGATE / UNSAFE / HARD_BLOCK", green, green_e)
@@ -163,10 +163,31 @@ def experiment_summary() -> pd.DataFrame:
     out = pd.DataFrame({"same action as evidence-based reference %": s["referansla_ayni"] * 100,
                         "unsupported conclusion %": s["desteksiz_sonuc"] * 100,
                         "fabricated numbers %": s["sayisal_halusinasyon"] * 100,
+                        "unsupported dates %": s["tarih_hatasi"] * 100,
                         "evidence completeness %": s["kanit_tamligi"] * 100,
                         "reproducible %": s["tekrarlanabilirlik"] * 100,
                         "tool calls / run": s["arac_cagrisi"], "LLM calls / run": s["llm_cagrisi"]})
     return out
+
+
+LOCAL_EVAL = "reports/local_llm/eval_v4/summary.md"
+LOCAL_ROWS = {"action accuracy": "same action as gold", "unsupported conclusion rate": "unsupported conclusion",
+              "invalid tool-call rate": "invalid tool calls",
+              "evidence completeness (gold calls matched)": "gold tool calls matched",
+              "backtest call correctness": "backtest calls correct",
+              "answers with a fabricated number (first answer)": "answers with a fabricated number",
+              "advice/target price shown to user": "advice shown to user (count)",
+              "latency mean (s)": "seconds per question"}
+
+
+def local_model_table() -> pd.DataFrame:
+    """Taban / v1 / v4 değerlendirmesi: src.finetune.evaluate'in yazdığı summary.md 'Results' tablosundan."""
+    lines = open(LOCAL_EVAL, encoding="utf-8").read().split("## Results", 1)[1].split("\n## ", 1)[0].splitlines()
+    rows = [[c.strip() for c in ln.strip("|").split("|")] for ln in lines if ln.startswith("|")]
+    head, body = rows[0], [r for r in rows[2:] if r[0] in LOCAL_ROWS]
+    out = pd.DataFrame([r[1:] for r in body], index=[LOCAL_ROWS[r[0]] for r in body], columns=head[1:])
+    out.columns = ["base (no adapter)", "v1 adapter", "v4 adapter (live)"]
+    return out.rename_axis("held-out questions (60)")
 
 
 def case_table() -> tuple:
@@ -203,6 +224,12 @@ def deliverables() -> pd.DataFrame:
         ("Backtesting results and benchmark comparisons", "Report 6 §1; `reports/backtest_*.csv`"),
         ("Agent-harness experiment comparison", "Report 6 §3; `reports/harness_experiments.csv`, `reports/experiments/`"),
         ("Final technical report and classroom demonstration", "this document; demo script in the presentation"),
+        ("Local fine-tuned model: adapter, dataset, training log, evaluation (presentation announcement)",
+         "`models/adapters/bist-qwen3-4b-v4`, `src/finetune/`, `reports/local_llm/`"),
+        ("Question mode with full per-question traces (presentation announcement)",
+         "`src/harness/question_mode.py`, `reports/traces/`"),
+        ("Submission package: manifest, knowledge base, code, adapter (presentation announcement)",
+         "`python -m src.submission.manifest` → `submission/`, `dist/submission_<commit>.zip`"),
     ]
     return pd.DataFrame(rows, columns=["deliverable (brief §36)", "where"])
 
@@ -210,7 +237,7 @@ def deliverables() -> pd.DataFrame:
 def build() -> str:
     notes = load_notes(NOTES_FILE)
     arch = fig_architecture()
-    rs, bt, ex = research_summary(), backtest_summary(), experiment_summary()
+    rs, bt, ex, lm = research_summary(), backtest_summary(), experiment_summary(), local_model_table()
     cases, asels_ev = case_table()
     cover = notes.get("cover", "")
 
@@ -254,43 +281,54 @@ second half 2024-11 – 2026-11)
 
 {note(notes, "backtest")}
 
-## 6. Harness experiments A–E
+## 6. The local fine-tuned model and question mode
 
-**Table 3. What each layer adds** (6 cases × 2 runs, Gemini 3.1 Flash-Lite, temperature 0; Report 6 §3)
+{note(notes, "local_model")}
+
+**Table 3. Base model vs fine-tuned adapters on 60 held-out questions** (same 4-bit weights, temperature 0;
+`{LOCAL_EVAL}`)
+
+{md_table(lm, index=True)}
+
+{note(notes, "local_model_results")}
+
+## 7. Harness experiments A–E
+
+**Table 4. What each layer adds** (6 cases × 2 runs, local Qwen3-4B + adapter v4, temperature 0; Report 6 §3)
 
 {md_table(ex, default="{:.1f}")}
 
 {note(notes, "experiments")}
 
-## 7. Worked examples: from evidence to an analytical state
+## 8. Worked examples: from evidence to an analytical state
 
-**Table 4. Six cases, recomputed with the final code**
+**Table 5. Six cases, recomputed with the final code**
 
 {md_table(cases, index=False)}
 
-**Table 5. Committed evidence for ASELS on 2026-11-06** (the only sentences the explanation may use)
+**Table 6. Committed evidence for ASELS on 2026-11-06** (the only sentences the explanation may use)
 
 {md_table(asels_ev, index=False)}
 
 {note(notes, "examples")}
 
-## 8. Decision log, replay and human review
+## 9. Decision log, replay and human review
 
 {note(notes, "log")}
 
-## 9. Seven distinctions the project demonstrates
+## 10. Seven distinctions the project demonstrates
 
 {note(notes, "distinctions")}
 
-## 10. Problems found and fixed
+## 11. Problems found and fixed
 
 {note(notes, "findings")}
 
-## 11. Limitations and threats to validity
+## 12. Limitations and threats to validity
 
 {note(notes, "limitations")}
 
-## 12. Conclusion and future work
+## 13. Conclusion and future work
 
 {note(notes, "conclusion")}
 

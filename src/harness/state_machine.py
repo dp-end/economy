@@ -9,7 +9,7 @@
 
 Çalıştırma:
   python -m src.harness.state_machine ASELS 2026-11-06 --mock                 # anahtarsız, sahte model
-  python -m src.harness.state_machine ASELS 2026-11-06                        # Gemini (kullanıcı çalıştırır)
+  python -m src.harness.state_machine ASELS 2026-11-06                        # yerel model (önce mlx_lm.server)
   ... --review ACCEPT --reason "gerekçe"   |  --review MODIFY --final WATCH --reason "..."
 """
 import argparse
@@ -21,8 +21,8 @@ import pandas as pd
 from mcp import Client
 
 from src.agents.llm import MockLLM, assistant_message, tool_schemas
-from src.agents.prompts import FIX_PROMPT, system_prompt
-from src.agents.validate import check_numbers
+from src.agents.prompts import fix_message, needs_fix, system_prompt
+from src.agents.validate import check_numbers, check_text
 from src.data.universe import index_membership, load_universe
 from src.harness.decision_log import (DEMO_DB, REVIEW_DECISIONS, log_decision, log_trace, past_cases, record_review)
 from src.harness.evidence import ACTIONS, VARIANT_FOR, DEFAULT_VARIANT, run_analysis
@@ -102,15 +102,20 @@ def reason_hint(rec: dict) -> str:
 
 
 def parse_answer(text: str) -> tuple:
-    """LLM'in {"action": ..., "explanation": ...} yanıtı. Geçersizse eylem 'GECERSIZ' olur (sayılır, düzeltilmez)."""
+    """LLM'in {"action": ..., "explanation": ...} yanıtı. JSON yoksa son 'ANALİTİK DURUM: <eylem>' satırı okunur
+    (yerel model bu biçimle eğitildi, 28 Kasım 2026). İkisi de yoksa eylem 'GECERSIZ' olur (sayılır, düzeltilmez)."""
     import re as _re
+    from src.harness.question_mode import parse_action
     m = _re.search(r"\{.*\}", text or "", _re.S)
     try:
         obj = json.loads(m.group()) if m else {}
     except json.JSONDecodeError:
         obj = {}
-    action = str(obj.get("action", "")).strip().upper()
-    return (action if action in ACTIONS else "GECERSIZ"), str(obj.get("explanation") or text or "")
+    action = str(obj.get("action", "") if isinstance(obj, dict) else "").strip().upper()
+    if action not in ACTIONS:
+        action = parse_action(text) or ""
+    expl = obj.get("explanation") if isinstance(obj, dict) else None
+    return (action if action in ACTIONS else "GECERSIZ"), str(expl or text or "")
 
 
 def describe_history(history) -> dict:
@@ -139,6 +144,12 @@ def describe_history(history) -> dict:
 def _short(x, n=4000) -> str:
     s = json.dumps(x, ensure_ascii=False, default=str)
     return s if len(s) <= n else s[:n] + " …(kesildi)"
+
+
+def _text_fields(chk: dict, chk2: dict) -> dict:
+    """İz kaydına tarih ve tavsiye denetimi: ilk yanıtta ve (varsa) düzeltme sonrası."""
+    return dict(dates=chk["n_dates"], bad_dates=chk["bad_dates"], advice=chk["advice"],
+                bad_dates_after_retry=chk2["bad_dates"], advice_after_retry=chk2["advice"])
 
 
 class Harness:
@@ -332,24 +343,23 @@ class Harness:
                 dict(role="user", content=f"{task}\n\nVERİ:\n{_short(data, 9000)}")]
         t0 = time.time()
         r = self.llm.chat(msgs)
-        text, chk, retried = r["content"], check_numbers(r["content"], data), False
-        if chk["unsupported"] or chk["rounding"]:
+        text, chk, retried = r["content"], check_text(r["content"], data), False
+        if needs_fix(chk):
             retried = True
-            msgs += [dict(role="assistant", content=text),
-                     dict(role="user", content=FIX_PROMPT.format(bad=", ".join(chk["unsupported"] + chk["rounding"])))]
+            msgs += [dict(role="assistant", content=text), dict(role="user", content=fix_message(chk))]
             r = self.llm.chat(msgs)
-            text, chk2 = r["content"], check_numbers(r["content"], data)
+            text, chk2 = r["content"], check_text(r["content"], data)
         else:
             chk2 = chk
-        verified = not chk2["unsupported"]
+        verified = not chk2["problems"]                  # sayı, tarih ve tavsiye denetimi (yuvarlama etiket değil)
         self.trace["llm"].append(dict(state="GENERATE_EXPLANATION", agent="orchestrator", tool_rounds=0,
                                       cached=r.get("cached", False), latency=round(time.time() - t0, 2),
                                       numbers=chk["n_numbers"], unsupported=chk["unsupported"],
                                       rounding=chk["rounding"], retried=retried,
                                       unsupported_after_retry=chk2["unsupported"],
-                                      rounding_after_retry=chk2["rounding"]))
+                                      rounding_after_retry=chk2["rounding"], **_text_fields(chk, chk2)))
         if not verified:
-            text = "[DOĞRULANMAMIŞ AÇIKLAMA: kanıtta olmayan sayı içeriyor: " + ", ".join(chk2["unsupported"]) + "]\n" + text
+            text = "[DOĞRULANMAMIŞ AÇIKLAMA: " + "; ".join(chk2["problems"]) + "]\n" + text
         ctx["explanation"], ctx["explanation_verified"] = text, verified
         self.trace["notes"]["orchestrator"] = text
 
@@ -364,23 +374,22 @@ class Harness:
         t0 = time.time()
         r = self.llm.chat(msgs)
         action, text = parse_answer(r["content"])
-        chk, retried = check_numbers(text, data), False
-        if chk["unsupported"] or chk["rounding"]:
+        chk, retried = check_text(text, data), False
+        if needs_fix(chk):
             retried = True
             msgs += [dict(role="assistant", content=r["content"]),
-                     dict(role="user", content=FIX_PROMPT.format(bad=", ".join(chk["unsupported"] + chk["rounding"]))
-                          + " Yanıtı yine aynı JSON biçiminde ver.")]
+                     dict(role="user", content=fix_message(chk) + " Yanıtı yine aynı JSON biçiminde ver.")]
             r = self.llm.chat(msgs)
             action, text = parse_answer(r["content"])
-        chk2 = check_numbers(text, data)
+        chk2 = check_text(text, data)
         self.trace["llm"].append(dict(state="GENERATE_EXPLANATION", agent="orchestrator", tool_rounds=0,
                                       cached=r.get("cached", False), latency=round(time.time() - t0, 2),
                                       numbers=chk["n_numbers"], unsupported=chk["unsupported"],
                                       rounding=chk["rounding"], retried=retried,
                                       unsupported_after_retry=chk2["unsupported"],
-                                      rounding_after_retry=chk2["rounding"]))
+                                      rounding_after_retry=chk2["rounding"], **_text_fields(chk, chk2)))
         ctx["action"], ctx["explanation"] = action, text
-        ctx["explanation_verified"] = not chk2["unsupported"]
+        ctx["explanation_verified"] = not chk2["problems"]
         self.trace["notes"]["orchestrator"] = text
 
     # ---------- insan ----------
@@ -441,7 +450,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="BIST harness: durum makinesi + ajanlar")
     ap.add_argument("ticker")
     ap.add_argument("asof")
-    ap.add_argument("--mock", action="store_true", help="Gemini yerine sahte model (anahtar kullanılmaz)")
+    ap.add_argument("--mock", action="store_true", help="yerel model yerine sahte model (sunucu gerekmez)")
+    ap.add_argument("--adapter", default=None, help="LoRA adaptörü (varsayılan v4); 'none' = taban model")
     ap.add_argument("--review", choices=REVIEW_DECISIONS)
     ap.add_argument("--reason", default="")
     ap.add_argument("--final", choices=ACTIONS)
@@ -449,8 +459,8 @@ if __name__ == "__main__":
     if a.mock:
         llm = MockLLM()
     else:
-        from src.agents.llm import GeminiLLM
-        llm = GeminiLLM()
+        from src.agents.llm import LocalLLM
+        llm = LocalLLM(adapter=a.adapter)
     review = dict(decision=a.review, reason=a.reason, final_action=a.final) if a.review else None
     db = DEMO_DB if a.mock else None              # sahte model sonuçları gerçek karar günlüğüne yazılmaz
     ctx, trace = run_harness(a.ticker, a.asof, llm, review, db=db)

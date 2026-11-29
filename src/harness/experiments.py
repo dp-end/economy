@@ -8,11 +8,16 @@
 
 Referans: deterministik kural motorunun (evidence.run_analysis) sonucu. Metrikler otomatik hesaplanır (elle değil).
 Her (vaka, sürüm, tekrar) sonucu reports/experiments/raw.jsonl'e yazılır; komut yarıda kalırsa kaldığı yerden sürer.
-2. tekrar ayrı önbellekle çalışır (önbellekten okumaz) -> tekrarlanabilirlik ölçülür.
+Model yerel (LocalLLM, sıcaklık 0, önbellek yok): 2. tekrar her cevabı modelden yeniden alır -> tekrarlanabilirlik.
 
 Çalıştırma:
   python -m src.harness.experiments --mock          # anahtarsız deneme (sahte model)
-  python -m src.harness.experiments                 # Gemini; E sürümünün 1. tekrarında karar sorulur
+  python -m src.harness.experiments                 # yerel model; E sürümünün 1. tekrarında karar sorulur
+  python -m src.harness.experiments --rescore-text  # model çalıştırmadan eski satırlara tarih/tavsiye denetimi
+
+Tarih ve tavsiye denetimi 29 Kasım 2026'da eklendi (validate.check_text). Daha önceki satırlar --rescore-text ile
+geriye dönük denetlenir: tavsiye tüm sürümlerde; tarih A (ham bağlam yeniden kurulur), D ve E'de (referans kanıt +
+analiz günü + geçmiş insan kararları). B ve C'nin modele giden araç çıktıları saklanmadığından onlarda tarih boş kalır.
 """
 import argparse
 import asyncio
@@ -25,9 +30,9 @@ import pandas as pd
 from mcp import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
-from src.agents.llm import CACHE, MockLLM, assistant_message, tool_schemas
-from src.agents.prompts import FIX_PROMPT, system_prompt
-from src.agents.validate import check_numbers, classify, numbers_in
+from src.agents.llm import LocalLLM, MockLLM, assistant_message, tool_schemas
+from src.agents.prompts import system_prompt
+from src.agents.validate import advice_hits, check_dates, check_text, classify, numbers_in
 from src.harness.evidence import ACTIONS, CANDIDATES, run_analysis
 from src.harness.state_machine import Harness, _short, parse_answer
 from src.mcp_server import tools as T
@@ -83,7 +88,7 @@ def run_A(llm, t: str, d: str) -> dict:
     t0 = time.time()
     r = llm.chat(msgs)
     action, text = parse_answer(r["content"])
-    return dict(action=action, explanation=text, check=check_numbers(text, ctx), tool_calls=0, invalid_calls=0,
+    return dict(action=action, explanation=text, check=check_text(text, ctx, question(t, d)), tool_calls=0, invalid_calls=0,
                 tool_errors=0, future_calls=0, llm_calls=1, latency=round(time.time() - t0, 2), backtest_run=False)
 
 
@@ -140,7 +145,7 @@ async def run_B(llm, t: str, d: str) -> dict:
             r = llm.chat(msgs)
             n_llm += 1
     action, text = parse_answer(r["content"])
-    return dict(action=action, explanation=text, check=check_numbers(text, *outputs), tool_calls=len(calls),
+    return dict(action=action, explanation=text, check=check_text(text, question(t, d), *outputs), tool_calls=len(calls),
                 invalid_calls=invalid, tool_errors=errors, future_calls=future, llm_calls=n_llm,
                 latency=round(time.time() - t0, 2), backtest_run=any(x["tool"] == "run_backtest" for x in calls),
                 tools_used=[x["tool"] for x in calls])
@@ -153,7 +158,8 @@ def run_harness_version(llm, t: str, d: str, version: str, review: dict = None) 
     tr = h.trace
     o = [x for x in tr["llm"] if x["agent"] == "orchestrator"][-1]
     final = dict(n_numbers=o["numbers"], unsupported=o.get("unsupported_after_retry", o["unsupported"]),
-                 rounding=o.get("rounding_after_retry", o.get("rounding", [])))
+                 rounding=o.get("rounding_after_retry", o.get("rounding", [])), n_dates=o.get("dates"),
+                 bad_dates=o.get("bad_dates_after_retry", []), advice=o.get("advice_after_retry", []))
     n = final["n_numbers"]
     final["rate"] = len(final["unsupported"]) / n if n else 0.0
     final["rounding_rate"] = len(final["rounding"]) / n if n else 0.0
@@ -218,7 +224,8 @@ def score(res: dict, ref: dict) -> dict:
                 evidence_completeness=evidence_completeness(res["explanation"], ref),
                 tool_calls=res["tool_calls"], invalid_calls=res["invalid_calls"], tool_errors=res["tool_errors"],
                 future_calls=res["future_calls"], llm_calls=res["llm_calls"], latency=res["latency"],
-                backtest_run=res["backtest_run"])
+                backtest_run=res["backtest_run"], dates=ch.get("n_dates"), bad_dates=len(ch.get("bad_dates") or []),
+                advice=bool(ch.get("advice")))
 
 
 # ---------- akış ----------
@@ -240,8 +247,7 @@ def stored_review(t: str, d: str):
 def make_llm(mock: bool, run: int):
     if mock:
         return MockLLM()
-    from src.agents.llm import GeminiLLM
-    return GeminiLLM(cache=CACHE / f"exp_run{run}")         # 2. tekrar 1.'nin önbelleğini görmez
+    return LocalLLM()                                       # önbellek yok: 2. tekrar modelden yeniden alır
 
 
 def run_all(mock: bool = False, versions=VERSIONS, runs=(1, 2), cases=CASES) -> pd.DataFrame:
@@ -267,7 +273,8 @@ def run_all(mock: bool = False, versions=VERSIONS, runs=(1, 2), cases=CASES) -> 
                     res = run_harness_version(llm, t, d, v, review)
                 row = dict(ticker=t, asof=d, label=label, version=v, run=run, model=llm.name, **score(res, ref),
                            explanation=res["explanation"], unsupported=res["check"]["unsupported"],
-                           rounding_list=res["check"]["rounding"], review=res.get("review"),
+                           rounding_list=res["check"]["rounding"], bad_dates_list=res["check"].get("bad_dates", []),
+                           advice_list=res["check"].get("advice", []), review=res.get("review"),
                            all_agents_hallucination=res.get("all_agents_hallucination"),
                            tools_used=res.get("tools_used"))
                 with RAW.open("a") as f:
@@ -300,11 +307,54 @@ def summarize() -> pd.DataFrame:
         llm_cagrisi=g["llm_calls"].mean(),
         sure_sn=g["latency"].mean(),
     ))
+    if "advice" in rows:                                     # 29 Kasım 2026 denetimi (--rescore-text ile eski satırlar)
+        out.insert(out.columns.get_loc("yuvarlama_hatasi") + 1, "tarih_hatasi",
+                   g.apply(lambda x: x["bad_dates"].sum() / x["dates"].sum() if x["dates"].notna().any()
+                           and x["dates"].sum() > 0 else (0.0 if x["dates"].notna().any() else np.nan)))
+        out.insert(out.columns.get_loc("tarih_hatasi") + 1, "tavsiye_ifadesi", g["advice"].mean())
     if repro is not None:
         out.insert(4, "tekrarlanabilirlik", repro)
     out.to_csv("reports/harness_experiments.csv")
     rows.drop(columns=["explanation"]).to_csv(OUT / "per_case.csv", index=False)
     return out
+
+
+def past_review_context(t: str, d: str) -> list:
+    """E/D açıklamasının görebileceği geçmiş insan kararları (aynı hisse, analiz gününden önce): tarih + gerekçe."""
+    import sqlite3
+    if not EXP_DB.exists():
+        return []
+    db = sqlite3.connect(f"file:{EXP_DB}?mode=ro", uri=True)
+    q = ("select a.asof, h.decision, h.reason from human_reviews h join analyses a using(analysis_id) "
+         "where a.ticker = ? and a.asof < ?")
+    return [dict(asof=a, decision=dec, reason=r) for a, dec, r in db.execute(q, (t, d))]
+
+
+def rescore_text() -> pd.DataFrame:
+    """Model çalıştırmadan raw.jsonl satırlarına tarih ve tavsiye denetimi ekler (yedek: raw_before_textcheck.jsonl)."""
+    rows = list(map(json.loads, RAW.read_text().splitlines()))
+    backup = OUT / "raw_before_textcheck.jsonl"
+    if not backup.exists():
+        backup.write_text(RAW.read_text())
+    refs = {}
+    for r in rows:
+        text, t, d, v = r.get("explanation") or "", r["ticker"], r["asof"], r["version"]
+        adv = advice_hits(text)
+        if v == "A":
+            ctx = [raw_context(t, d), question(t, d)]
+        elif v in ("D", "E"):
+            if (t, d) not in refs:
+                refs[(t, d)] = reference(t, d)
+            ref = refs[(t, d)]
+            ctx = [d, ref["committed"], ref["gate"], past_review_context(t, d)]
+        else:
+            ctx = None                                       # B, C: modele giden bağlam saklanmadı
+        dt = check_dates(text, *ctx) if ctx is not None else None
+        r.update(advice=bool(adv), advice_list=adv, dates=dt["n_dates"] if dt else None,
+                 bad_dates=len(dt["unsupported"]) if dt else None, bad_dates_list=dt["unsupported"] if dt else None,
+                 text_rescored=True)
+    RAW.write_text("".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in rows))
+    return summarize()
 
 
 if __name__ == "__main__":
@@ -313,7 +363,12 @@ if __name__ == "__main__":
     ap.add_argument("--versions", default=",".join(VERSIONS))
     ap.add_argument("--runs", default="1,2")
     ap.add_argument("--fresh", action="store_true", help="önceki deney sonuçlarını sil ve baştan başla")
+    ap.add_argument("--rescore-text", action="store_true", help="model çalıştırmadan tarih/tavsiye denetimi ekle")
     a = ap.parse_args()
+    if a.rescore_text:
+        pd.set_option("display.width", 250)
+        print(rescore_text().round(3).to_string())
+        raise SystemExit
     if a.fresh:
         for f in (RAW, EXP_DB):
             f.unlink(missing_ok=True)

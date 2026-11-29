@@ -1,7 +1,8 @@
+import json
 import pytest
 
 from src.agents.llm import MockLLM
-from src.agents.validate import check_numbers
+from src.agents.validate import check_dates, check_numbers, check_text
 from src.harness.decision_log import load_analysis, load_trace, past_cases
 from src.harness.state_machine import MANDATORY, STATE_TOOLS, STATES, allowed_next, run_harness
 
@@ -104,49 +105,16 @@ def test_history_described_with_explicit_names():
     assert h["bilanco_ucte_bir_tepkisi"]["ust_ucte_bir_ortalama_fazla_getiri"] == 0.0074
 
 
-def test_thought_signature_is_sent_back():
-    """Gemini 3: araç çağrısındaki thought_signature bir sonraki istekte assistant mesajında geri gitmeli."""
+def test_tool_call_is_sent_back_in_history():
+    """Ajanın araç isteği bir sonraki istekte assistant mesajı olarak (OpenAI biçimi) geri gitmeli."""
     llm = MockLLM(request_tool=("detect_reversal_events", {"ticker": "ASELS", "start": "2026-10-01",
                                                            "end": "2026-11-06"}))
     run_harness("ASELS", "2026-11-06", llm, REVIEW, log=False)
     second = llm.log[1]["messages"]
     asst = [m for m in second if m["role"] == "assistant"][0]
-    assert asst["tool_calls"][0]["extra_content"] == {"google": {"thought_signature": "MOCK_SIG"}}
-
-
-@pytest.mark.parametrize("code,retried", [("503", True), ("500", True), ("429", True), ("401", False),
-                                          ("conn", True), ("timeout", True)])
-def test_gemini_retries_only_transient_errors(tmp_path, monkeypatch, code, retried):
-    """503/500/429 beklenip yeniden denenir (bekleme gecikmeye sayılmaz); 401 gibi kalıcı hata hemen yükselir."""
-    from types import SimpleNamespace
-    import src.agents.llm as L
-    monkeypatch.setattr(L.time, "sleep", lambda s: None)
-    calls = []
-
-    def create(**kw):
-        calls.append(1)
-        if len(calls) == 1:
-            import openai
-            import httpx2
-            req = httpx2.Request("POST", "https://x")
-            if code == "conn":
-                raise openai.APIConnectionError(request=req)          # "Server disconnected" durumu
-            if code == "timeout":
-                raise openai.APITimeoutError(request=req)
-            raise RuntimeError(f"Error code: {code}")
-        msg = SimpleNamespace(content="tamam", tool_calls=None)
-        return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
-
-    llm = object.__new__(L.GeminiLLM)                       # anahtar okumadan kur
-    llm.model, llm.temperature, llm.cache, llm.calls, llm.cache_hits = "test", 0.0, tmp_path, 0, 0
-    llm.client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
-    if retried:
-        r = llm.chat([dict(role="user", content="x")])
-        assert r["content"] == "tamam" and len(calls) == 2 and r["latency"] < 5
-    else:
-        with pytest.raises(RuntimeError):
-            llm.chat([dict(role="user", content="x")])
-        assert len(calls) == 1
+    call = asst["tool_calls"][0]
+    assert set(call) == {"id", "type", "function"} and call["function"]["name"] == "detect_reversal_events"
+    assert json.loads(call["function"]["arguments"])["ticker"] == "ASELS"
 
 
 def test_memory_never_shows_future_decisions(tmp_path):
@@ -184,3 +152,47 @@ def test_validator_skips_indicator_parameters_but_not_values():
     assert raw("RSI 33,88 ile, 20 günlük EMA 4,10 TL") == ["33,88", "4,10"]       # değerler korunur
     assert raw("RSI 26, MACD negatif") == ["26"]                                   # parantezsiz RSI = değer
     assert raw("RSI (37,99) ve MACD(12,26,9)") == ["37,99"]                         # Türkçe ondalık = değer
+
+
+def test_parse_answer_reads_json_or_action_line():
+    from src.harness.state_machine import parse_answer
+    assert parse_answer('{"action": "watch", "explanation": "x"}') == ("WATCH", "x")
+    a, t = parse_answer("- bulgu\nANALİTİK DURUM: REJECT_SIGNAL")              # yerel modelin eğitildiği biçim
+    assert a == "REJECT_SIGNAL" and t.startswith("- bulgu")
+    assert parse_answer("cevap yok")[0] == "GECERSIZ" and parse_answer('{"action": "AL"}')[0] == "GECERSIZ"
+
+
+# 29 Kasım 2026: E deneyi sonrası eklenen tarih ve tavsiye denetimi (MAVI "Yatırım tavsiyesi: al.", PGSUS yanlış tarih)
+@pytest.mark.parametrize("fix", [True, False])
+@pytest.mark.parametrize("extra, field", [("Yatırım tavsiyesi: al.", "advice"),
+                                          ("Backtest 2026-10-09 tarihine kadar.", "bad_dates")])
+def test_advice_and_wrong_date_are_caught(extra, field, fix):
+    ctx, tr = run_harness("ASELS", "2026-11-06", MockLLM(extra=extra, fix_on_retry=fix), REVIEW, log=False)
+    o = [x for x in tr["llm"] if x["agent"] == "orchestrator"][0]
+    assert o["retried"] and o[field]                                          # ilk yanıtta yakalandı
+    assert bool(o[field + "_after_retry"]) is (not fix)
+    assert ctx["explanation_verified"] is fix
+    assert ctx["explanation"].startswith("[DOĞRULANMAMIŞ") is (not fix)
+
+
+def test_date_check_accepts_context_dates_in_any_format():
+    ctx = {"E8": "Backtest C_temel (2022-10-27-2026-11-06, maliyet dahil)", "asof": "2026-01-09"}
+    assert check_dates("2022-10-27 ile 06.11.2026 arası; analiz 9/1/2026", ctx)["unsupported"] == []
+    assert check_dates("(2022-10-27-2026-10-09)", ctx)["unsupported"] == ["2026-10-09"]
+    assert check_dates("TÜFE (2026-10) ve 31.02.2026", ctx)["n_dates"] == 0     # ay tek başına / geçersiz gün sayılmaz
+
+
+def test_date_check_reads_year_first_with_slash_or_dot():
+    # 29 Kasım 2026: D'nin YOKBOYLE açıklamasındaki uydurma "2023/04/12" tarih sayılmıyordu
+    ctx = {"asof": "2026-01-09"}
+    assert check_dates("(Geçmiş karar) 2023/04/12. YOKBOYLE satıldı", ctx)["unsupported"] == ["2023/04/12"]
+    assert check_dates("analiz 2026/01/09 ve 2026.1.9", ctx)["unsupported"] == []
+    assert check_dates("2026/01.09 ve 1.2026.01.09", ctx)["n_dates"] == 0      # karışık ayraç / sayı içinde değil
+
+
+def test_check_text_problems():
+    ctx = ["E1 net kâr %81.6 (2026-10-28 görünür)"]
+    assert check_text("Net kâr %81,6 (E1), 28.10.2026. Yalnızca tarihsel kanıt; yatırım tavsiyesi değildir.",
+                      *ctx)["problems"] == []
+    p = check_text("Net kâr %90 (2026-10-29). Yatırım tavsiyesi: al.", *ctx)["problems"]
+    assert len(p) == 3 and p[0].startswith("kanıtta olmayan sayı") and "tarih" in p[1] and "tavsiye" in p[2]

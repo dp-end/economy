@@ -12,7 +12,7 @@ Akış (Adım 4 kararları, 22 Kasım 2026):
   python -m src.harness.scan 2026-11-06                                   # yalnız tarama (LLM yok, anahtar yok)
   python -m src.harness.scan 2026-11-06 --action TECHNICAL_REVERSAL_CANDIDATE
   python -m src.harness.scan 2026-11-06 --run --mock --review ACCEPT --reason "demo"   # adaylar sahte modelle
-  python -m src.harness.scan 2026-11-06 --run                             # adaylar Gemini ile (kullanıcı çalıştırır)
+  python -m src.harness.scan 2026-11-06 --run                             # adaylar yerel modelle (insan karar verir)
   python -m src.harness.scan --replay <scan_id>
 """
 import argparse
@@ -216,7 +216,7 @@ if __name__ == "__main__":
     ap.add_argument("--action", default=CATCH_UP, choices=CANDIDATES)
     ap.add_argument("--top", type=int, default=TOP_N)
     ap.add_argument("--run", action="store_true", help="seçilen adayları tam harness'tan geçir")
-    ap.add_argument("--mock", action="store_true", help="Gemini yerine sahte model (anahtar kullanılmaz)")
+    ap.add_argument("--mock", action="store_true", help="yerel model yerine sahte model (sunucu gerekmez)")
     ap.add_argument("--review", choices=REVIEW_DECISIONS)
     ap.add_argument("--reason", default="")
     ap.add_argument("--final", choices=ACTIONS)
@@ -241,8 +241,8 @@ if __name__ == "__main__":
         if a.mock:
             llm = MockLLM()
         else:
-            from src.agents.llm import GeminiLLM
-            llm = GeminiLLM()
+            from src.agents.llm import LocalLLM
+            llm = LocalLLM()
         review = dict(decision=a.review, reason=a.reason, final_action=a.final) if a.review else None
         ids = []
         for t in sel:

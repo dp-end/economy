@@ -81,6 +81,7 @@ AGENT_EN = {"market": "Market & Relative-Value", "fundamental_macro": "Fundament
 METRIC_EN = {"vaka_tekrar": "case runs", "gecerli_eylem": "valid action", "referansla_ayni": "same as reference",
              "desteksiz_sonuc": "unsupported conclusion", "tekrarlanabilirlik": "reproducibility (run 1 = run 2)",
              "sayisal_halusinasyon": "numerical hallucination", "yuvarlama_hatasi": "rounding error",
+             "tarih_hatasi": "unsupported date", "tavsiye_ifadesi": "advice phrase",
              "kanit_tamligi": "evidence completeness", "gecersiz_arac_orani": "invalid / failed tool calls",
              "gelecege_bakan_cagri": "look-ahead tool calls", "backtest_yapildi": "backtest run",
              "arac_cagrisi": "tool calls per run", "llm_cagrisi": "LLM calls per run", "sure_sn": "seconds per run"}
@@ -240,11 +241,15 @@ def experiment_tables() -> tuple:
         piv[v] = [a + ("" if a == r else " ✗") for a, r in zip(piv[v], piv["reference (rules)"])]
     fab = raw[raw["fabricated"] > 0][["ticker", "asof", "version", "run", "fabricated", "numbers", "unsupported"]]
     fab = fab.assign(unsupported=fab["unsupported"].map(lambda x: ", ".join(map(str, x))[:70]))
+    bad = raw[raw["bad_dates"].fillna(0) > 0][["ticker", "asof", "version", "run", "dates", "bad_dates_list"]]
+    bad = bad.assign(dates=bad["dates"].astype(int),
+                     bad_dates_list=bad["bad_dates_list"].map(lambda x: ", ".join(map(str, x)))).rename(
+        columns={"dates": "dates in text", "bad_dates_list": "not in the evidence"})
     rev = raw[(raw["version"] == "E") & (raw["run"] == 1)][["ticker", "asof", "action", "review"]].copy()
     rev["decision"] = rev["review"].map(lambda r: (r or {}).get("decision"))
     rev["final"] = rev["review"].map(lambda r: (r or {}).get("final_action") or "")
     rev["reason (human)"] = rev["review"].map(lambda r: (r or {}).get("reason", ""))
-    return s, piv, fab, rev.drop(columns="review"), raw["model"].dropna().unique()
+    return s, piv, fab, bad, rev.drop(columns="review"), raw["model"].dropna().unique()
 
 
 # ---------- 4. decision log ----------
@@ -352,7 +357,7 @@ def build() -> str:
     la = lookahead_check()
     eq = equity_curves()
     tools, states, gate = tool_table(), state_table(), gate_table()
-    exp, piv, fab, rev, models = experiment_tables()
+    exp, piv, fab, bad, rev, models = experiment_tables()
     log, rep, fields = log_tables()
     f1, f2 = fig_equity(eq), fig_experiments(exp)
     variants = pd.DataFrame([(k, *v) for k, v in VARIANTS.items()], columns=["variant", "name", "rule"])
@@ -511,7 +516,7 @@ order is for display and was not tested as a forecast.
 
 {md_table(versions, index=False)}
 
-**Table 6. Cases** (each run twice; run 2 uses a separate LLM cache so it is a real repetition)
+**Table 6. Cases** (each run twice; the local model has no answer cache, so run 2 asks the model again)
 
 {md_table(cases, index=False)}
 
@@ -529,11 +534,17 @@ result of the evidence bundle.
 
 {md_table(piv)}
 
-**Table 9. Runs with fabricated numbers after the validator fix** (numbers in the explanation that appear in no tool
-output). Before the fix, six B runs were flagged; every flagged number was a moving-average window ("20, 50 and
-200-day"), see Section 5.
+**Table 9. Runs with fabricated numbers** (numbers in the explanation that appear in no tool output; window
+lengths and indicator parameters are not counted, see Section 5, findings 7 and 11)
 
 {md_table(fab, index=False) if len(fab) else "None."}
+
+**Table 9b. Runs with unsupported dates** (a day-level date in the explanation that appears nowhere in what the model
+was shown). Checked offline on the stored explanations (`--rescore-text`, no new model calls). For A the raw context
+is rebuilt; for D and E the committed evidence, the analysis day and the earlier human reviews. B and C are not
+checked (`–` in Table 7) because the tool outputs they saw were not stored.
+
+{md_table(bad, index=False) if len(bad) else "None."}
 
 **Table 10. Human reviews in version E (run 1; run 2 reuses the same decision)**
 

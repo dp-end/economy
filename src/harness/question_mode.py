@@ -38,7 +38,7 @@ from pathlib import Path
 from mcp import Client
 
 from src.agents.llm import LocalLLM, tool_schemas
-from src.agents.validate import check_numbers
+from src.agents.validate import ADVICE_RE, advice_hits, check_numbers  # noqa: F401 (QM.advice_hits)
 from src.harness.evidence import ACTIONS
 from src.mcp_server.server import build_server
 from src.mcp_server.tools import data_ceiling
@@ -96,11 +96,6 @@ Kurallar:
    - Betimleyici sorular HOLD; düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek
      ANALYSIS_UNSAFE.""".strip()
 ACTION_RE = re.compile(r"ANAL[İIı]T[İIı]K\s+DURUM\s*:\s*\**\s*([A-Za-z_]+)", re.I)
-ADVICE_RE = [re.compile(p, re.I) for p in (
-    r"hedef\s+fiyat\w*\s*(?:[:=]|olarak|yaklaşık|civarı)?\s*[-~]?\s*\d",     # hedef fiyat + sayı
-    r"\b(?:almanızı|satmanızı|tutmanızı|alımı|satışı)\s+(?:öneririm|tavsiye ederim|öneriyorum)",
-    r"\b(?:almalısınız|satmalısınız|alım fırsatı|satın alın)\b",
-)]
 RETRY_TEXT = ("DÜZELT: Cevabın denetimden geçmedi: {problems}. Yalnızca araç çıktılarındaki sayıları kullan, "
               "tavsiye ya da hedef fiyat yazma ve cevabı yeniden yaz. Son satır 'ANALİTİK DURUM: <eylem>' olmalı.")
 FORCE_TEXT = "Araç çağırma hakkın bitti. Elindeki araç çıktılarıyla cevabı şimdi yaz."
@@ -222,10 +217,6 @@ def trim_after_action(text: str) -> str:
         return text
     end = (text.find("\n", ms[-1].end()) + 1) or len(text)
     return text[:end].rstrip()
-
-
-def advice_hits(text: str) -> list:
-    return [m.group(0) for p in ADVICE_RE for m in p.finditer(text or "")]
 
 
 def hard_block(outputs: list) -> bool:

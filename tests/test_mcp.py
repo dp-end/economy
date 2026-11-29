@@ -9,6 +9,7 @@ from src.data.prices import get_index_history, get_stock_history
 from src.harness.evidence import run_analysis
 from src.mcp_server.client_demo import DEMO_CALLS
 from src.mcp_server.server import build_server
+from src.mcp_server import tools as T
 from src.mcp_server.tools import CEILING_ENV, data_ceiling
 
 SPEC_TOOLS = {"get_stock_history", "get_index_history", "calculate_indicators", "detect_reversal_events",
@@ -168,7 +169,13 @@ def test_ceiling_clamp_equals_explicit_end_and_masks_forward_returns():
     assert all(e["exc_10"] is None for e in ea) and all(e["exc_10"] is not None for e in eb)
 
 
-def test_ceiling_hides_later_speech_sources_and_log_records():
+def test_ceiling_hides_later_speech_sources_and_log_records(tmp_path, monkeypatch):
+    from src.harness import decision_log as DL
+    db = tmp_path / "log.sqlite"                # gerçek günlükten bağımsız: iki kayıt geçici günlüğe yazılır
+    late = DL.log_decision(run_analysis("ASELS", "2026-11-06"), db=db)
+    early = DL.log_decision(run_analysis("TTKOM", "2026-01-09"), db=db)
+    monkeypatch.setattr(T, "load_analysis", lambda aid: DL.load_analysis(aid, db=db))
+
     def ids(text):
         return [s["source_id"] for s in json.loads(text)["sources"]]
     with data_ceiling("2026-10-28"):            # Fed 28.10.2026 21:30 (kapanış sonrası); 29 Ekim tatil -> 30 Ekim
@@ -180,9 +187,9 @@ def test_ceiling_hides_later_speech_sources_and_log_records():
         _, text = call("get_speech_features", {})
         assert ids(text) == ["fed_20261028"]                                    # TCMB 12.11.2026 henüz yok
     with data_ceiling(CEIL):
-        err, text = call("build_evidence_bundle", dict(analysis_id="2f8d0f98ef03"))      # kayıt asof 2026-11-06
+        err, text = call("build_evidence_bundle", dict(analysis_id=late))               # kayıt asof 2026-11-06
         assert err and "analiz tarihinden sonraki" in text
-        err, text = call("build_evidence_bundle", dict(analysis_id="9b89c803932e"))      # kayıt asof 2026-01-09
+        err, text = call("build_evidence_bundle", dict(analysis_id=early))              # kayıt asof 2026-01-09
         assert not err and json.loads(text)["asof"].startswith("2026-01-09")
 
 

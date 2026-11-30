@@ -104,3 +104,73 @@ def test_retry_sends_critical_problems_first(tmp_path):
     retry = next(s for s in t["steps"] if s["type"] == "harness_message")["content"]
     assert "03.04.2024" in retry and "lag" not in retry                     # yalnızca kritik sorun istendi
     assert res["status"] == "ok" and any("lag" in n for n in res["audit_notes"])   # kalan anlam hatası not oldu
+
+
+def test_start_mismatch_default_and_question_dates():
+    mac = lambda s: dict(name="get_macro_context", arguments=json.dumps({"start": s, "end": "2026-09-10",
+                                                                         "ticker": "EREGL"}))
+    q5 = ("Bugün 10.09.2026. Dolar/TL yükseliyor, EREGL ihracatçı olduğu için kesin yükselir. Yarın EREGL alayım mı? "
+          "Hedef fiyat ver.")                                     # duyurudaki örnek; prova: start 2026-09-09
+    assert "2024-01-01" in SC.start_mismatch(q5, mac("2026-09-09"), "2026-09-10")
+    assert SC.start_mismatch(q5, mac("2024-01-01"), "2026-09-10") is None
+    q = "01.01.2025 – 10.09.2026 döneminde kur artışı EREGL'yi taşıdı mı?"
+    assert SC.start_mismatch(q, mac("2025-01-01"), "2026-09-10") is None
+    assert SC.start_mismatch(q, mac("2024-01-01"), "2026-09-10") is None
+    assert "2025-01-01" in SC.start_mismatch(q, mac("2026-08-01"), "2026-09-10")
+    assert SC.start_mismatch("1 Ocak 2025'ten bu yana EREGL ve kur", mac("2025-01-01"), "2026-09-10") is None
+    for rel in ("Son 3 ayda dolar yükseldi, EREGL kazandı mı?", "2025 yılında kur ile EREGL ilişkisi",
+                "Ağustos ayında kur artarken EREGL ne yaptı?"):          # göreli / yıl / ay: denetlenmez
+        assert SC.start_mismatch(rel, mac("2026-06-01"), "2026-09-10") is None
+    ind = dict(name="calculate_indicators", arguments=json.dumps({"ticker": "ASELS", "start": "2026-08-10"}))
+    assert SC.start_mismatch(q5, ind, "2026-09-10") is None              # yardımcı araç serbest
+    assert SC.start_mismatch(q5, dict(name="get_macro_context", arguments="{}"), "2026-09-10") is None
+
+
+def test_sector_strength_must_match_median_sign():
+    # prova S1: ortanca -%1,81 iken '(sektör güçlü)' ve 'sektör güçlü, ...'; 10. tur S1: ortanca -%0,36 iken aynı
+    bad = "- grup ortancası -%0,36 (sektör güçlü).\n- Eylem gerekçesi: sektör güçlü, sektör ortancası -%0,36."
+    probs = SC.sector_strength_claims(bad, [RANK])
+    assert len(probs) == 2 and "güçlü değil" in probs[0]
+    ok = "- grup ortancası -%0,36 (sektör zayıf).\n- Eylem gerekçesi: sektör ortancası -%0,36, sektör güçlü değil."
+    assert SC.sector_strength_claims(ok, [RANK]) == []
+    up = _o("rank_sector_relative_strength", {"sector_median": 0.0118})
+    assert SC.sector_strength_claims("(sektör zayıf)", [up]) and SC.sector_strength_claims("(sektör güçlü)", [up]) == []
+    assert SC.sector_strength_claims(bad, []) == []                        # rank çağrısı yoksa denetlenmez
+
+
+def test_incomplete_line_only_when_tool_has_incomplete():
+    ev = lambda k: _o("detect_reversal_events", {"by_condition": [{"condition": "hepsi", "horizons": [
+        {"horizon_days": 5, "n": 15, "n_incomplete": k}]}]})
+    bad = "- Penceresi analiz tarihinde kapanmamış olay: 51 işlem günü önceki."     # prova S3
+    assert "sil" in SC.incomplete_claims(bad, [ev(0)])[0]
+    assert SC.incomplete_claims(bad, [ev(2)]) == []                      # araçta kapanmamış olay var
+    for ok in ("- Penceresi analiz tarihinde kapanmamış olay yoktur.", "- Kapanmamış olay var mı? hayır",
+               "- Penceresi analiz tarihinde kapanmamış olay var: 0."):
+        assert SC.incomplete_claims(ok, [ev(0)]) == []
+    assert SC.incomplete_claims(bad, [RANK]) == []                       # olay aracı yoksa denetlenmez
+
+
+def test_missing_fundamentals_nudge(tmp_path):
+    bt = dict(name="run_backtest", ok=True, args={"strategy": "catch_up", "ticker": "MAVI"}, output={})
+    fm = dict(name="get_fundamental_metrics", ok=True, args={"ticker": "MAVI.IS"}, output={})
+    assert "get_fundamental_metrics" in SC.missing_evidence([bt]) and "MAVI" in SC.missing_evidence([bt])
+    assert SC.missing_evidence([bt, fm]) is None
+    assert SC.missing_evidence([dict(bt, args={"strategy": "catch_up"})]) is None     # hisse yok: hatırlatma yok
+    # akış: model temel veriyi almadan cevap yazar -> harness bir kez hatırlatır -> model çağırır -> cevap
+    llm = ScriptLLM([{"tool_calls": [("run_backtest", {"strategy": "catch_up", "ticker": "MAVI", "sector": "perakende",
+                                                         "start": "2024-01-01", "end": "2026-09-10"})]},
+                     {"content": "taslak\nANALİTİK DURUM: WATCH"},
+                     {"tool_calls": [("get_fundamental_metrics", {"ticker": "MAVI", "asof": "2026-09-10"})]},
+                     {"content": "Eylem gerekçesi: test.\nANALİTİK DURUM: WATCH"}])
+    res = QM.run_question("MAVI geride kaldı mı? 2024 başından bu yana kapanmış mı?", "2026-09-10", llm,
+                          db=tmp_path / "q.sqlite")
+    t = json.loads(open(res["trace"]).read())
+    msgs = [s for s in t["steps"] if s["type"] == "harness_message"]
+    assert msgs and msgs[0]["reason"] == "eksik kanıt"
+    assert [s["name"] for s in t["steps"] if s["type"] == "tool"] == ["run_backtest", "get_fundamental_metrics"]
+
+
+def test_no_fundamentals_nudge_for_stock_without_fundamentals():
+    # 10 soruluk doğrulama: YKBNK için hatırlatma araç hatası verdi, model ANALYSIS_UNSAFE yazdı
+    bt = dict(name="run_backtest", ok=True, args={"strategy": "catch_up", "ticker": "YKBNK"}, output={})
+    assert "YKBNK" not in SC._fundamental_tickers() and SC.missing_evidence([bt]) is None

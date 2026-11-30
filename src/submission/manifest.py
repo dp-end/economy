@@ -235,9 +235,14 @@ def build(out: Path = OUT, allow_dirty: bool = False) -> dict:
                            blocking=["araç çıktısında olmayan sayı", "araç çıktısında olmayan tarih (düzeltme isteği "
                                      "yakın tablo tarihlerini gösterir)", "işareti ters sayı", "tavsiye / hedef fiyat",
                                      "izinli olmayan eylem", "kurala uymayan eylem (src/harness/action_rules)",
-                                     "soruyla çelişen takvim tarifi ya da teknik koşul (araç çalıştırılmaz)"],
+                                     "soruyla çelişen takvim tarifi, teknik koşul ya da dönem başlangıcı "
+                                     "(araç çalıştırılmaz)"],
                            audit_note=["kural satırı evet/hayır maddeleri", "değeri olan alan için 'bilinmiyor'",
-                                       "bozulmuş uyarı kopyası", "etiket-değer uyuşmazlığı"],
+                                       "bozulmuş uyarı kopyası", "etiket-değer uyuşmazlığı",
+                                       "sektör ortancasının işaretine ters 'sektör güçlü/zayıf'",
+                                       "araçta kapanmamış olay yokken 'kapanmamış olay' satırı"],
+                           reminder="catch-up cevabında geride kalan hissenin temel verisi yoksa (hissenin verisi "
+                                    "varsa) araç aşamasında bir kez hatırlatma",
                            note="engelleyen sorun düzeltilemezse cevap gösterilmez (ANALYSIS_UNSAFE); denetim notu "
                                 "cevabın altında, 'harness tarafından eklendi, modelin cevabı değil' başlığıyla")),
         rag=dict(file=rag, n_documents=kb["n_documents"], groups=kb["groups"], retrieval=kb["retrieval"]),

@@ -275,7 +275,8 @@ def validate_answer(text: str, question: str, outputs: list) -> dict:
     # Kural satırı önce engelleyendi; 8. turda tarih + kural satırı aynı istekte gidince model tarihi düzeltmedi ve S1
     # gösterilmedi (kullanıcı kararı B: eylemin kendisi rule_action ile yine engellenir, satırdaki hata not olur).
     soft = ((SC.rule_line_problems(text, outputs, action) if action in ACTIONS else []) + SC.unknown_claims(text, outputs)
-            + SC.warning_copies(text, outputs) + SC.label_values(text, outputs))
+            + SC.warning_copies(text, outputs) + SC.label_values(text, outputs)
+            + SC.sector_strength_claims(text, outputs) + SC.incomplete_claims(text, outputs))
     return dict(numbers=nums, dates=dates, advice=adv, action=action, action_valid=action in ACTIONS,
                 rule_action=rule[0] if rule else None, rule_reason=rule[1] if rule else None, problems=problems,
                 soft=soft)
@@ -385,9 +386,17 @@ async def _converse(question: str, asof: str, llm, outputs: list, trace: dict) -
         async with Client(build_server()) as client:
             tools, names = await list_tools(client)
             trace["tools"] = tools
+            nudged = False
             for _ in range(MAX_CALLS + 2):                             # CALL_TOOLS: model araç çağırabilir
                 r = _chat(llm, messages, tools, steps, "call_tools")
                 if not r["tool_calls"]:
+                    # Eksik kanıt (prova, 30 Kasım 2026): bir kez hatırlatılır, araç aşaması sürer. Taslak cevap
+                    # konuşmaya eklenmez (izde llm adımı olarak kalır): eklenince model hatırlatmadan sonra yalnızca
+                    # yeni araç çıktısı için ayrı bir cevap yazdı (S1: bilanço şablonu, HOLD).
+                    if not nudged and len(outputs) < MAX_CALLS and (need := SC.missing_evidence(outputs)):
+                        nudged = True
+                        _harness_message(messages, steps, need, "eksik kanıt")
+                        continue
                     answer = r["content"]
                     break
                 messages.append(_assistant(r))
@@ -397,7 +406,8 @@ async def _converse(question: str, asof: str, llm, outputs: list, trace: dict) -
                         content = f"HATA: en fazla {MAX_CALLS} araç çağrısı yapılabilir; bu çağrı yapılmadı."
                         rec = dict(name=c["name"], arguments=c["arguments"], ok=False, output=None,
                                    error=BUDGET_ERROR, over_budget=True)
-                    elif (why := pattern_mismatch(question, c) or SC.condition_mismatch(question, c)):  # soruyla çelişen
+                    elif (why := pattern_mismatch(question, c) or SC.condition_mismatch(question, c)
+                          or SC.start_mismatch(question, c, asof)):                      # soruyla çelişen
                         rec = dict(name=c["name"], arguments=c["arguments"], ok=False, output=None, error=why)
                         content = f"HATA: {why}"
                     else:

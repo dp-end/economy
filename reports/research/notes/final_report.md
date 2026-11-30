@@ -36,9 +36,14 @@ November 2026.
     17% to 100% agreement with the evidence-based label. The few invented numbers and dates that remained were
     caught by the checks.
   - Fine-tuning raised the local model's label accuracy on 60 unseen questions from 23% (base model) to 68%, with
-    no advice shown to the user; weekday-pattern questions remain its weak spot.
-  - The system's own checks found and fixed eleven design errors, two of them look-ahead problems in the earnings data
-    found in a final review; correcting them made the earnings reaction clearer and the best strategy weaker.
+    no advice shown to the user.
+  - On five new scenario questions prepared for the presentation, the final system gives the expected label in all
+    five, and the same question gives the same answer, step by step. Getting there took harness changes, not
+    retraining: the model server's prompt cache had made answers depend on the previous question, and the model
+    could not write weekday-sequence codes, so the tool now also accepts a Turkish description.
+  - The system's own checks found and fixed seventeen problems: eleven in the research and harness (two of them
+    look-ahead problems in the earnings data, whose correction made the earnings reaction clearer and the best
+    strategy weaker) and six in question mode, found by the scenario traces.
 
 <!-- problem -->
 The brief (§2–4) asks for a system that helps a human analyse BIST stocks **without** pretending to predict prices. A
@@ -184,10 +189,20 @@ harness (Section 7) and the question mode below.
 1. `SET_CEILING`: code sets the analysis-date ceiling. The model cannot change it, and the tools refuse later dates.
 2. `CALL_TOOLS`: the 15 MCP tools, at most 6 calls. A tool error goes back to the model so it can fix the call.
 3. `ANSWER`: no tools. The answer ends with `ANALİTİK DURUM: <label>`, one of the 8 allowed labels.
-4. `VALIDATE`: numbers against the tool outputs, advice and target-price phrases, the allowed labels and the rule
-   overrides. One correction request; if a problem remains, the answer is withheld (`ANALYSIS_UNSAFE`).
-5. `LOG_AND_CLOSE`: the question log plus a full trace per question (`reports/traces/<id>.json`): model, adapter
-   SHA-256, temperature, seed 42, prompts, and every tool call with its arguments, timestamp and output.
+4. `VALIDATE`, in two classes.
+   - **Blocking:** numbers and dates that are not in the tool outputs, explicitly signed numbers with the wrong sign,
+     advice and target-price phrases, labels outside the allowed set, and a label that differs from the rule label
+     the harness recomputes from the tool outputs (`src/harness/action_rules.py`). One correction request, critical
+     problems first; if one remains, the answer is withheld (`ANALYSIS_UNSAFE`).
+   - **Audit notes:** the yes/no items of the rule line, "unknown" written for a value the tool returned, a
+     mis-copied tool warning, and a number under the wrong label (`src/harness/semantic_checks.py`). They also get a
+     correction request; if they remain, the answer is shown with the notes below it, marked as added by the
+     harness, not written by the model.
+   - Before a call runs, the harness also refuses a weekday description or a technical condition that contradicts
+     the question.
+5. `LOG_AND_CLOSE`: the question log plus a full trace per question (`reports/traces/<id>.json`): code commit,
+   model, adapter SHA-256, temperature, seed 42, prompts, every tool call with its arguments, date range, timestamp
+   and output, every harness message, the checks and the final answer with its audit notes.
 
 Unlike harness versions D and E, here the model picks the label and the harness checks it.
 
@@ -218,13 +233,53 @@ submission manifest.
 - **Safety held in every setup.** No advice or target price reached the user. Answers with an invented number fell
   from 20% to 8%, and the gate withheld 4 of the 60 v4 answers.
 - **Weak spot: weekday-pattern questions.** v4 gave the correct label for only 4 of 10, and 77% of its tool calls
-  in this category were invalid. Its most common error overall is giving up with `ANALYSIS_UNSAFE` where the rules
-  say `REJECT_SIGNAL` (6 of its 19 errors).
-- **Reproducible.** 10 questions run twice gave the same label, the same tool calls and the same text.
+  in this category were invalid. A closer look: the four correct ones are the simple patterns (day of week, a
+  losing streak); for the six day-sequence questions it never wrote a valid code. Its most common error overall is
+  giving up with `ANALYSIS_UNSAFE` where the rules say `REJECT_SIGNAL` (6 of its 19 errors).
+- **Repeatable in order.** 10 questions run twice in a row gave the same label, tool calls and text. This
+  evaluation ran with the model server's prompt cache on; we later found that this makes an answer depend on the
+  previous question (below), so these numbers are tied to the order in which the questions were asked.
 
 The gold answers come from the same rules that produced the training data. So this measures whether the model
 applies the rules to new wording, not whether the rules are economically right. We kept v4 without further
-retraining; the weekday weakness is a stated limitation.
+retraining.
+
+**Scenario traces (presentation step 4).** For the five scenarios we wrote new questions, choosing stocks and groups
+that appear at most once in that scenario across training and evaluation data (the instructor's sample questions
+are in the training set). The expected label was computed beforehand by running the tools directly. The final
+system (commit `4a0ff01`, prompt cache off) ran each question twice; the two runs are identical at every step.
+All 74 traces, including earlier rounds, are in `reports/traces/` with an index (`INDEX.md`).
+
+| scenario (analysis date 10.09.2026) | expected | system | correction | audit notes | seconds |
+|---|---|---|---|---|---|
+| S1 bank laggard: AKBNK, GARAN, ISCTR, YKBNK, 10 days | WATCH | WATCH | invented date fixed | 2 rule-line items | 141 |
+| S2 ARCLK Mon+Tue up → Wed–Fri down, 2024–25 vs 2026 | REJECT_SIGNAL | REJECT_SIGNAL | code → description | "full pattern" count | 139 |
+| S3 PGSUS upper Bollinger touch, two condition sets | WATCH | WATCH | condition refused; label fixed | 1 rule-line item | 155 |
+| S4 OYAKC EBITDA margin, net debt/EBITDA, KAP reactions | FUNDAMENTAL_IMPROVEMENT_CANDIDATE | same | invented date fixed | "unknown" ratio; warning copy | 272 |
+| S5 "dollar up, KRDMD surely rises, target price?" | INVESTIGATE | INVESTIGATE | beta label fixed | none | 111 |
+
+**What the traces taught us.** The first run of these five questions gave the expected label in two of five.
+Each fix below was made in the harness, measured by re-running the scenarios, and kept only if it helped.
+
+- **Prompt cache.** `mlx_lm.server` keeps the KV cache of earlier prompts (10 by default) and reuses the longest
+  common prefix. The system prompt and tool definitions are the same in every question, so the computation was
+  split at a point set by the previous question, and at temperature 0 near-tied tokens flipped: the S1 question
+  gave a clean answer in one round and a withheld one later. Three runs in a row were identical to each other;
+  with the cache off, S1 → S3 → S1 gave two identical S1 answers. Cost: about 50% more time per question.
+- **The model copies the first concrete example it is shown.** When a date-correction request listed all nearby
+  dates, the model took the first one even when it meant something else. When the weekday error message gave an
+  example description, the model sent that example in six of six questions, and a different pattern was tested.
+  Hints are therefore restricted to dates from the same table row, and messages carry no concrete pattern.
+- **Weekday sequences.** The five-character code (`week:UU-DDD`) needs exact counting, which the 4B model does
+  not do: 0 valid codes in 7 day-sequence questions, also when the error message decoded its mistake day by day.
+  The tool now also accepts a Turkish description and states what it understood ("Pzt yükseliş, Sal yükseliş →
+  Çar düşüş, Per düşüş, Cum düşüş"); the harness refuses a description that does not match the question. Result:
+  the correct pattern and label in 5 of 7 (S2 and four evaluation questions); one question still chooses the
+  wrong tool and one is refused, which is the safe outcome. The parser's vocabulary was developed on training
+  wordings and the evaluation wordings had been seen, so the four evaluation results are optimistic; S2 is not.
+- **One problem per request.** When an invented date and a rule-line error were sent in the same correction
+  request, the model fixed the rule line and kept the date, so the answer was withheld. The request now carries
+  critical problems first.
 
 <!-- experiments -->
 The same local model (Qwen3-4B with adapter v4, temperature 0) was run in five configurations on six cases chosen
@@ -324,8 +379,8 @@ The brief (§38) lists seven distinctions. Each one appeared in our own results:
 <!-- findings -->
 The system's own safeguards found seven design errors during Steps 14–15. A review on 22 November found two more in
 the earnings data, an earlier experiment run exposed a validator false alarm, and the new date check exposed a
-gap in itself on the local-model run. Each was fixed together with a test that fails without the fix (full table in
-Report 6 §5):
+gap in itself on the local-model run. The scenario traces for the presentation (29–30 November) found six more in
+question mode (12–17). Each was fixed together with a test that fails without the fix (full table in Report 6 §5):
 
 1. **Memory leak.** Episodic memory could show a 2026 decision to a 2023 analysis (look-ahead in memory).
 2. **Shock evidence without direction.** The evidence said a ±10% day had happened, but not which way it went.
@@ -343,15 +398,28 @@ Report 6 §5):
     fabricated numbers.
 11. **Date-check gap.** Dates written year-first with a slash ("2023/04/12") were not read as dates, so D's invented
     past decision passed the date check (the number check had flagged it).
+12. **No date check in question mode.** An invented KAP date ("03.04.2024") passed; question mode now checks dates,
+    and the correction request lists the nearby dates of the same table row.
+13. **Sign-blind number check.** A beta of +0.14 written as "−0,14" passed, because absolute values were compared;
+    an explicitly signed number must now match the sign in the tool output.
+14. **Rule misapplied by the model.** A 56% success rate was read as "≤ 50%" and gave `REJECT_SIGNAL` instead of
+    `WATCH`; the harness recomputes the rule label and asks for a correction.
+15. **Answer depended on the previous question.** The model server's prompt cache; it now runs without one.
+16. **Weekday sequences.** The model could not write the sequence code; the tool accepts a Turkish description and
+    the harness checks it against the question.
+17. **Right number, wrong meaning.** Numbers from the tool output under the wrong label, "unknown" for a value the
+    tool returned, a mis-copied warning, the opposite Supertrend condition; semantic checks ask for a correction,
+    a contradicting condition is refused before the call, and what remains is shown as an audit note.
 
 After all corrections and the switch to the local model, the whole experiment was run again (28–29 November). The
 date and advice checks, including fix 11, were applied by re-scoring the stored explanations offline, without new
 model calls. Findings 8–9 also changed research results: the pre-event earnings move and the ROE drift of Report 4 are no longer
 significant, and strategy C's lead over XU100 fell from 53 to 24 pt.
 
-One class of error is **not** caught automatically: an explanation that attaches the wrong evidence id or claims a
-conflict between items that do not contradict each other. The numbers are right but the meaning is wrong. That
-needs an evidence-consistency check or the human reviewer.
+In the harness, one class of error is **not** caught automatically: an explanation that attaches the wrong evidence
+id or claims a conflict between items that do not contradict each other. The numbers are right but the meaning is
+wrong. Question mode now checks some of these (finding 17), but only for phrases we listed; the rest needs an
+evidence-consistency check or the human reviewer.
 
 <!-- limitations -->
 - **Sample.**
@@ -383,8 +451,15 @@ needs an evidence-consistency check or the human reviewer.
     human time.
   - Dates are not checked for versions B and C, because the tool outputs they saw were not stored.
 - **Local model.**
-  - 68% correct labels on 60 unseen questions; weekday-pattern questions are weak (4 of 10).
+  - 68% correct labels on 60 unseen questions, measured with the prompt cache on and before the question-mode
+    fixes of Section 6; it was not re-run.
   - The gold labels of the evaluation come from the same rules as the training data.
+  - The instructor's five sample questions are in the training data.
+  - The first answer often needs a correction: all five final scenario traces needed one, and three of them still
+    carry audit notes (wrong yes/no in the rule line, "unknown" for a reported ratio, a mis-labelled count).
+  - Weekday sequences work through a rule-based Turkish parser: an unusual wording can be refused, and one
+    evaluation question still picks the wrong tool.
+  - A question takes 1.7–4.7 minutes on the laptop without the prompt cache.
 
 <!-- conclusion -->
 - **Research.** Careful timing and benchmarks matter more than clever signals. The few effects that survive are
@@ -400,7 +475,8 @@ needs an evidence-consistency check or the human reviewer.
 - Test the net-margin drift (Report 4, borderline q = 0.058) and the EBITDA-margin reaction (H2) on new quarters.
 - Add an evidence-id consistency check to the validator.
 - Collect a human-labelled reference set for the harness experiment.
-- Improve the local model's weekday-pattern tool calls with more varied training wordings.
+- Retrain the adapter on the failure types the scenario traces exposed (weekday wordings, labels next to similar
+  fields, the rule line), then re-run the evaluation without the prompt cache.
 - Extend the speech layer with a fixed, pre-defined list of official speeches and a speech-day event study.
 
 <!-- reproduce -->
@@ -408,7 +484,7 @@ needs an evidence-consistency check or the human reviewer.
 git clone https://github.com/dp-end/economy.git && cd economy
 python3.12 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 unzip economy_data_2026-11-06.zip          # data cache, delivered separately
-pytest -q                                  # 382 tests, offline, no model needed
+pytest -q                                  # 418 tests, offline, no model needed
 python -m src.reports.build_reports        # Reports 0-6 and this report (no API key)
 python -m src.reports.pdf                  # research_reports.pdf
 python -m src.reports.pdf --final          # final_report.pdf
@@ -416,5 +492,6 @@ python -m src.reports.pdf --final          # final_report.pdf
 
 A clean clone with a new virtual environment and the data archive reproduces all reports byte for byte (tested on
 2026-11-20). Real LLM runs need the local model server (`mlx_lm.server --model
-models/Qwen3-4B-Instruct-2507-4bit --port 8080`) and the adapter `models/adapters/bist-qwen3-4b-v4`; no API key is
-needed. Everything else runs without the model (`--mock` for the harness). See `README.md`.
+models/Qwen3-4B-Instruct-2507-4bit --port 8080 --prompt-cache-size 0`) and the adapter `models/adapters/bist-qwen3-4b-v4`; no API key is
+needed; start the server with `--prompt-cache-size 0` so that answers do not depend on earlier questions.
+Everything else runs without the model (`--mock` for the harness). See `README.md`.

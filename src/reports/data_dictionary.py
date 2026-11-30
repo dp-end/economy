@@ -90,6 +90,18 @@ def _sql(table):
     return f
 
 
+def _qlog():
+    with sqlite3.connect("reports/question_log.sqlite") as con:
+        return pd.read_sql_query("SELECT * FROM questions", con)
+
+
+def _qtrace():
+    """Ana izlerden biri (S1, 10. tur); iç içe alanlar JSON metni olarak."""
+    t = json.loads(Path("reports/traces/d861b6fc8b8d.json").read_text())
+    return pd.DataFrame([{k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v)
+                          for k, v in t.items()}])
+
+
 def _scan_schema():
     """`scans` tablosunun sütunları (gerçek günlükte tablo ilk taramada oluşur; şema bellekte okunur)."""
     from src.harness.scan import SCAN_SCHEMA
@@ -523,6 +535,36 @@ DATASETS = [
                "advice": "explanation contains an investment-advice or target-price phrase",
                "advice_list": "matched advice phrases",
                "text_rescored": "date and advice check added offline by `--rescore-text` (29 Nov 2026), no new model call"}),
+    dict(key="questions", title="Question mode: question log", file="reports/question_log.sqlite (table `questions`)",
+         load=_qlog, kind="structured + text", step="presentation (24–30 Nov)", grain="one row per question asked",
+         pit="every tool runs under the analysis-date ceiling (`asof`); nothing after it is visible",
+         cols={"qid": "question id (= trace file name)", "created_at": "time", "question": "**unstructured**: question",
+               "asof": "analysis date (data ceiling)", "model": "model + adapter used",
+               "action": "final label (one of 8)", "action_source": "`model` or the rule that set it (`kural: ...`)",
+               "status": "`ok` shown / `withheld` failed the checks after one correction / `no_evidence` / `llm_error`",
+               "answer": "**unstructured**: answer shown to the user", "answer_raw": "**unstructured**: first answer",
+               "tool_calls": "JSON: tool calls with arguments, ok/error", "outputs": "JSON: model-seen tool outputs",
+               "validation": "JSON: checks of the final answer (numbers, dates, advice, rule label, audit notes)",
+               "retries": "correction requests (0 or 1)", "llm_calls": "model calls", "latency": "seconds"}),
+    dict(key="qtrace", title="Question mode: full trace (one JSON file per question)",
+         file="reports/traces/<qid>.json (index: reports/traces/INDEX.md)", load=_qtrace, kind="structured (JSON)",
+         step="presentation (28–30 Nov)", grain="one file per question; nested values shown as JSON text",
+         pit="`data_ceiling` = analysis date; tool outputs are exactly what the model saw (`output_model`) and the full "
+             "tool result (`output_full`)",
+         cols={"trace_version": "format version", "qid": "question id", "started_at": "start (ms)", "ended_at": "end (ms)",
+               "latency_seconds": "seconds", "model": "name, base model + revision, weights source + SHA-256, adapter "
+               "path + SHA-256, server software", "generation": "temperature, seed, max tokens, max tool calls, "
+               "correction rounds", "analysis_date": "asof", "data_ceiling": "data ceiling used by every tool",
+               "code": "git commit + uncommitted changes (question log and traces excluded)",
+               "prompts": "system and user prompt", "question": "**unstructured**: question",
+               "tools_offered": "the 15 MCP tool definitions given to the model",
+               "steps": "every step with timestamps: `llm` (content, tool calls, tokens), `tool` (name, arguments, "
+                        "args, date range, ok/error, model-seen and full output, message to model), `harness_message` "
+                        "(correction request), `validate` (problems, soft = audit-note checks, unsupported numbers "
+                        "and dates, rule label)",
+               "final": "answer, audit_notes (added by the harness, not the model), action, action_source, status, "
+                        "retries, counts, validation",
+               "first_answer": "**unstructured**: answer before any correction", "states": "states visited"}),
 ]
 
 

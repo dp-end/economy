@@ -22,7 +22,8 @@ def test_groups_match_sources(kb):
     assert c["kap_disclosure"] == (ne.source == "KAP").sum() and c["rss_headline"] == (ne.source != "KAP").sum()
     assert c["speech_segment"] == len(pd.read_parquet(K.SPEECH)) and c["speech_source"] == 2
     assert c["action_rule"] == 7 and c["action_definition"] == len(QM.ACTION_HELP) == 8 and c["tool_definition"] == 15
-    assert c["data_dictionary"] == 23 and kb["n_documents"] == sum(c.values()) == len(kb["documents"])
+    from src.reports.data_dictionary import DATASETS                    # 25 (30 Kasım: soru günlüğü + iz kaydı)
+    assert c["data_dictionary"] == len(DATASETS) and kb["n_documents"] == sum(c.values()) == len(kb["documents"])
 
 
 def test_every_document_has_common_fields_and_hash(kb):

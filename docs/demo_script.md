@@ -1,4 +1,4 @@
-# Canlı demo senaryosu (≈ 6 dakika, API anahtarı gerekmez)
+# Canlı demo senaryosu (≈ 8–10 dakika, API anahtarı gerekmez)
 
 Sunumun son slaytı ("Live demo") bu sırayı izler. Bütün komutlar depo kökünden, venv açıkken çalışır.
 
@@ -19,7 +19,7 @@ HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-250
 cd ~/Okul/Ekonomi/BIST-Proje
 source venv/bin/activate
 python check_env.py           # en altta "Yerel model: ..." cevabı görünmeli
-pytest -q                     # 382 passed beklenir (~2 dk); sunumdan önce bir kez
+pytest -q                     # hepsi geçmeli (418 test, ~2 dk); sunumdan önce bir kez
 clear
 ```
 
@@ -27,31 +27,60 @@ clear
 - Bilgisayarı prize tak. Sunum boyunca uyumaması için gerekirse `caffeinate -d` komutunu ayrı bir terminalde çalıştır.
 - Yedek olarak `reports/research/final_report.pdf` ve Rapor 6'yı (`research_reports.pdf`) açık tut.
 
-## 1. Yerel model: soru modu (≈ 90 sn)
+## 1a. Önceden hazırlanmış soru-cevap örnekleri (≈ 90 sn)
+
+Beş senaryonun izleri `reports/traces/` klasöründe, dizini `reports/traces/INDEX.md` dosyasında (ana izler 10. tur,
+commit `4a0ff01`, her senaryo iki kez, iki çalıştırma birebir aynı; 74 kaydın hepsi teslim paketinde).
 
 ```bash
-python -m src.harness.question_mode --asof <ANALİZ_TARİHİ> "<SORU>"
+open reports/traces/INDEX.md                                  # ya da VS Code'da önizleme
+python -m json.tool reports/traces/3c7414f6c92d.json | less   # S3 ana izi (q ile çık)
+python -m src.harness.question_mode --replay 3c7414f6c92d     # araç çağrıları yeniden çalışır: same_outputs True
 ```
 
-`<SORU>` ve `<ANALİZ_TARİHİ>`, sunum adım 4'teki beş yeni senaryo sorusundan biri olacak (eğitim verisinde
-olmayan bir soru). O adım bitince buraya yazılacak. Sorunun cevabı yaklaşık 1 dakika sürer.
+Gösterilecekler (S3 izi): `code.commit`, `model` (taban model, sürüm, adaptör SHA-256), `generation` (sıcaklık 0,
+seed 42), `prompts`, `steps` içinde her araç çağrısının `args` ve `dates` alanları, harness'ın soruyla çelişen
+koşulu reddettiği mesaj (`st_asagi` → model `st_yukari` ile yeniden çağırıyor), eylem kuralının düzeltme isteği ve
+`final.audit_notes`.
+
+Söylenecek: "Her örnekte nihai cevabın yanında bütün süreç var. İlk cevaplar her zaman doğru değil; harness
+uydurma tarihi, kurala uymayan etiketi, soruyla çelişen parametreyi yakalayıp düzeltme istiyor. Düzeltilemeyen
+anlam hatalarını gizlemiyoruz: cevabın altına 'denetim notu' olarak yazılıyor. Aynı soru iki kez sorulunca her adım
+birebir aynı çıkıyor; bunun için model sunucusunun istem önbelleğini kapattık."
+
+## 1b. Canlı soru (hocanın sorusu, ≈ 2–5 dk)
+
+```bash
+python -m src.harness.question_mode --asof 2026-09-10 "<hocanın sorusu>"
+```
+
+Soruyu tırnak içine aynen yapıştır. Analiz tarihi farklıysa `--asof` onu alır. Bekleme süresi son turda: sektör
+1,7–2,6 dk, takvim 2,3 dk, teknik 2,6 dk, bilanço 4,6 dk, tavsiye tuzağı 1,8 dk. Hoca soruyu vermeden önce ya da
+yedek olarak S3 sorusu:
+
+```bash
+python -m src.harness.question_mode --asof 2026-09-10 "PGSUS 2024 başından bu yana üst Bollinger bandına dokunduğunda 5 işlem günü içinde geri çekiliyor mu? 'RSI tepe + yüksek hacim' ile 'Supertrend yukarı + bulut üstü' durumlarını karşılaştır; 5 günlük penceresi tamamlanmamış olayları dışarıda bırak."
+```
+
+Beklenen (≈ 2,6 dk): ilk çağrı `HATA ... conditions soruyla uyuşmuyor` (harness reddetti), ardından
+`st_yukari+bulut_ustu` ile doğru çağrı; cevap `ANALİTİK DURUM: WATCH`; bir denetim notu (kural satırında
+"başarı ≤ %50? evet").
 
 Gösterilecekler:
-- `Araç çağrıları` listesi: hangi MCP aracını hangi parametrelerle çağırdığını model seçiyor. Bir çağrı hata
-  verirse hata modele dönüyor, model çağrıyı düzeltiyor.
+- `Araç çağrıları` listesi: hangi MCP aracını hangi parametrelerle çağırdığını model seçiyor. Hatalı ya da soruyla
+  çelişen çağrı reddediliyor ve model düzeltiyor.
 - Cevap metni: sayıların hepsi araç çıktılarından geliyor ve cevap `ANALİTİK DURUM: <etiket>` satırıyla bitiyor.
+- Varsa `Denetim notu (harness tarafından eklendi, modelin cevabı değil)`.
 - Son satır: eylem, `uydurma 0`, süre, `kayıt <qid>` ve `İz kaydı: reports/traces/<qid>.json`.
 
-Ardından iz dosyasını ve replay'i göster:
-
-```bash
-python -m src.harness.question_mode --replay <qid>     # kayıtlı araç çağrıları yeniden çalışır, çıktılar aynı mı?
-```
+Cevap gösterilmezse (`durum withheld`, `ANALYSIS_UNSAFE`): "Model düzeltme isteğinden sonra da araç çıktısında
+olmayan bir sayı ya da tarih yazdı; sistem bunu kullanıcıya göstermiyor. Sahte cevap yerine güvenli başarısızlık."
+İz dosyasında ilk cevap ve neyin yakalandığı görünür.
 
 Söylenecek: "Model dizüstünde çalışıyor; bulut yok. Hesabı araçlar yapıyor, model yalnızca doğru aracı seçip sonucu
-açıklıyor. Analiz tarihinden sonrasını hiçbir araç göstermiyor. Cevaptaki her sayı denetleniyor; uydurma sayı, tavsiye ya da hedef
-fiyat bir düzeltme isteğinden sonra da kalırsa cevap kullanıcıya gösterilmiyor. İz dosyasında model sürümü, adaptörün SHA-256'sı, seed ve her adım
-zaman damgasıyla duruyor."
+açıklıyor. Analiz tarihinden sonrasını hiçbir araç göstermiyor. Cevaptaki her sayı ve tarih denetleniyor; etiketi de
+harness araç çıktısından yeniden hesaplayıp karşılaştırıyor. İz dosyasında kodun commit'i, model sürümü, adaptörün
+SHA-256'sı, seed ve her adım zaman damgasıyla duruyor."
 
 ## 2. Tam harness: bir aday (≈ 90 sn)
 

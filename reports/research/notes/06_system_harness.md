@@ -202,8 +202,11 @@ decision.
 The checks built into the system (point-in-time gate, replay, numerical validator, tests) and the experiments
 found problems 1–7 during Steps 14–15. Problems 8–9 were found on 22 November, while checking the project brief's
 fundamental-analysis requirements against the data, problem 10 during an earlier experiment run of 22–23 November,
-and problem 11 on 29 November, when the new date check was applied to the local-model run. Each was fixed with a
-test that fails without the fix:
+and problem 11 on 29 November, when the new date check was applied to the local-model run. Problems 12–17 were
+found on 29–30 November by the five scenario traces prepared for the presentation; they are in question mode (the
+local model answering free questions with the MCP tools), and each was fixed in the harness and checked by re-running
+the five scenarios (final report §6; `reports/traces/INDEX.md`). Each was fixed with a test that fails without the
+fix:
 
 | # | Problem | How it showed up | Fix | Effect on results |
 |---|---|---|---|---|
@@ -218,6 +221,12 @@ test that fails without the fix:
 | 9 | Earnings thirds used companies that reported later | an early reporter's third depended on results published weeks later, and on 11 companies that reported after the data end | thirds from the previous quarter's cut-offs, using only figures already published; same-quarter ranking kept as a robustness check (Report 4) | C/D/E backtests, Reports 2 and 4, experiment evidence (Section 3) |
 | 10 | Validator flagged indicator parameters ("RSI(14)", "SMA 20, 50, 200") as fabricated | in an earlier experiment run, B's 6.7% hallucination was 2 such numbers | indicator parameters excluded like window lengths; a Turkish decimal such as "RSI (37,99)" is still checked | stored explanations re-scored offline: hallucination 0% for all versions |
 | 11 | The date check did not read year-first dates with a slash or dot ("2023/04/12") | D's unknown-ticker explanation invented a past decision dated 2023/04/12; the number check flagged it, the date check did not | year-first dates with `/` or `.` read as dates (the same separator twice) | stored explanations re-scored offline: D's date error 0% → 2.3% |
+| 12 | Question mode had no date check (only the harness had one) | S4 OYAKC: an invented KAP date "03.04.2024" passed | dates checked against the tool outputs; the correction request lists the nearby dates of the same table row ("04.03.2024 = event_day, row 2023-12-31") | S4 shown with the correct label |
+| 13 | The number check compared absolute values | S5 KRDMD: beta +0.14 written as "−0,14" passed | an explicitly signed number ("−0,14", "−%1,58") must match the sign in the tool output; unsigned numbers unchanged | no false alarm on 655 training answers or 36 experiment texts |
+| 14 | The model applied the label rule wrongly | S3 PGSUS: success 56% read as "≤ 50%", `REJECT_SIGNAL` instead of `WATCH` | the harness recomputes the rule label from the tool outputs (`action_rules.py`) and asks for a correction | agrees with the training labels in 508 of 508 conversations |
+| 15 | The same question gave different answers | S1 gave a clean answer in one round and a withheld one later, at temperature 0 and seed 42 | `mlx_lm.server` reused the KV cache of the previous prompt; the server now runs with `--prompt-cache-size 0` | each scenario run twice is identical at every step; ~50% slower |
+| 16 | The model could not write weekday-sequence codes | 0 valid codes in 7 day-sequence questions; a diagnostic error message did not help; an example in the message was copied verbatim | the tool also accepts a Turkish description and states what it understood; the harness refuses a description that does not match the question | correct pattern and label in 5 of 7 |
+| 17 | Right number, wrong meaning | raw beta labelled as excess beta, "Net Borç/FAVÖK bilinmiyor" with values present, a warning copied with "6" for "4", wrong yes/no in the rule line, the opposite Supertrend condition | semantic checks (`semantic_checks.py`): correction request; a contradicting condition is refused before the call; what remains is shown as a harness audit note | no false alarm on 655 training answers |
 
 **Not caught automatically.** Some explanations attach the wrong evidence id or claim a conflict that is not
 there. In D, the ASELS explanation ends "(Geçmiş karar) yok (E8)", attaching E8 (the backtest) to the memory line.
@@ -239,6 +248,9 @@ Catching such errors needs a second check (evidence-id consistency) or the human
   interest on cash, weekly rebalancing only, no ML layer.
 - **Short decision log.** It holds four real records, all made on one day. A longer history would make episodic
   memory meaningful.
+- **Question-mode checks are phrase lists.** The semantic checks of finding 17 cover the phrases and fields we
+  listed from the scenario traces; another mislabel can pass. The weekday parser of finding 16 is rule-based, and
+  its vocabulary was developed on training wordings.
 
 <!-- conclusion -->
 The system does what the project brief asks of an analytical harness:

@@ -227,7 +227,9 @@ def deliverables() -> pd.DataFrame:
         ("Local fine-tuned model: adapter, dataset, training log, evaluation (presentation announcement)",
          "`models/adapters/bist-qwen3-4b-v4`, `src/finetune/`, `reports/local_llm/`"),
         ("Question mode with full per-question traces (presentation announcement)",
-         "`src/harness/question_mode.py`, `reports/traces/`"),
+         "`src/harness/question_mode.py`, `src/harness/action_rules.py`, `src/harness/semantic_checks.py`"),
+        ("Pre-run question-answer traces for the five scenarios (presentation step 4)",
+         "`reports/traces/` (all 74 runs; `INDEX.md`, main = round 10, each scenario twice)"),
         ("Submission package: manifest, knowledge base, code, adapter (presentation announcement)",
          "`python -m src.submission.manifest` → `submission/`, `dist/submission_<commit>.zip`"),
     ]

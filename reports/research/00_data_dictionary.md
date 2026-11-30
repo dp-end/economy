@@ -10,7 +10,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage points; `[TRY]` Turkish lira.
 "Point-in-time rule" states from when a value may be used in a historical decision.
 
-**23 datasets, 510 fields.**
+**25 datasets, 543 fields.**
 
 | # | dataset | kind | step | columns |
 |---:|:---|:---|:---|---:|
@@ -37,6 +37,8 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 | 21 | Universe scan (spec §33) | structured | Adım 4 (22 Nov) | 18 |
 | 22 | Decision log: universe scans | structured (JSON fields) | Adım 4 (22 Nov) | 14 |
 | 23 | Harness experiment results | structured + text | 14 | 34 |
+| 24 | Question mode: question log | structured + text | presentation (24–30 Nov) | 16 |
+| 25 | Question mode: full trace (one JSON file per question) | structured (JSON) | presentation (28–30 Nov) | 17 |
 
 ## 1. Study universe and sector map
 
@@ -754,3 +756,54 @@ Units: `[fraction]` 0.05 = 5%; `[%]` already in percent; `[pt]` percentage point
 | `bad_dates` | dates found nowhere in what the model was shown | float | 60% | 0 – 1 |
 | `bad_dates_list` | list of those dates | list/JSON | 60% | – |
 | `text_rescored` | date and advice check added offline by `--rescore-text` (29 Nov 2026), no new model call | bool | 100% | 100% True |
+
+## 24. Question mode: question log
+
+- **File:** `reports/question_log.sqlite (table `questions`)`
+- **Type:** structured + text · **Built in step:** presentation (24–30 Nov) · **Grain:** one row per question asked
+- **Point-in-time rule:** every tool runs under the analysis-date ceiling (`asof`); nothing after it is visible
+
+| column | description | type | filled | range / example |
+|:---|:---|:---|:---|:---|
+| `qid` | question id (= trace file name) | text | 100% | 34ecdd24e040 |
+| `created_at` | time | text | 100% | 2026-11-29T21:19:11 |
+| `question` | **unstructured**: question | text | 100% | AKBNK, GARAN, ISCTR ve YKBNK arasında so… |
+| `asof` | analysis date (data ceiling) | text | 100% | 2026-09-10 |
+| `model` | model + adapter used | text | 100% | local:models/Qwen3-4B-Instruct-2507-4bit… |
+| `action` | final label (one of 8) | text | 100% | WATCH |
+| `action_source` | `model` or the rule that set it (`kural: ...`) | text | 100% | model |
+| `status` | `ok` shown / `withheld` failed the checks after one correction / `no_evidence` / `llm_error` | text | 100% | ok |
+| `answer` | **unstructured**: answer shown to the user | text | 100% | - 10.09.2026 itibarıyla son 10 işlem gün… |
+| `answer_raw` | **unstructured**: first answer | text | 100% | - 10.09.2026 itibarıyla son 10 işlem gün… |
+| `tool_calls` | JSON: tool calls with arguments, ok/error | text | 100% | [{"name": "rank_sector_relative_strength… |
+| `outputs` | JSON: model-seen tool outputs | text | 100% | [{"date": "2026-09-10", "horizon": 10, "… |
+| `validation` | JSON: checks of the final answer (numbers, dates, advice, rule label, audit notes) | text | 100% | {"numbers": {"n_numbers": 33, "unsupport… |
+| `retries` | correction requests (0 or 1) | int | 100% | 0 – 1 |
+| `llm_calls` | model calls | int | 100% | 2 – 5 |
+| `latency` | seconds | float | 100% | 17.5 – 287.1 |
+
+## 25. Question mode: full trace (one JSON file per question)
+
+- **File:** `reports/traces/<qid>.json (index: reports/traces/INDEX.md)`
+- **Type:** structured (JSON) · **Built in step:** presentation (28–30 Nov) · **Grain:** one file per question; nested values shown as JSON text
+- **Point-in-time rule:** `data_ceiling` = analysis date; tool outputs are exactly what the model saw (`output_model`) and the full tool result (`output_full`)
+
+| column | description | type | filled | range / example |
+|:---|:---|:---|:---|:---|
+| `trace_version` | format version | int | – | 1 |
+| `qid` | question id | text | – | d861b6fc8b8d |
+| `started_at` | start (ms) | text | – | 2026-11-30T14:12:41.110+03:00 |
+| `ended_at` | end (ms) | text | – | 2026-11-30T14:15:02.387+03:00 |
+| `latency_seconds` | seconds | float | – | 141.3 |
+| `model` | name, base model + revision, weights source + SHA-256, adapter path + SHA-256, server software | text | – | {"name": "local:models/Qwen3-4B-Instruct… |
+| `generation` | temperature, seed, max tokens, max tool calls, correction rounds | text | – | {"temperature": 0.0, "seed": 42, "max_to… |
+| `analysis_date` | asof | text | – | 2026-09-10 |
+| `data_ceiling` | data ceiling used by every tool | text | – | 2026-09-10 |
+| `code` | git commit + uncommitted changes (question log and traces excluded) | text | – | {"commit": "4a0ff01fd36188d6a35bf2b0b2da… |
+| `prompts` | system and user prompt | text | – | {"system": "Sen BIST 100 hisseleri için … |
+| `question` | **unstructured**: question | text | – | AKBNK, GARAN, ISCTR ve YKBNK arasında so… |
+| `tools_offered` | the 15 MCP tool definitions given to the model | text | – | [{"type": "function", "function": {"name… |
+| `steps` | every step with timestamps: `llm` (content, tool calls, tokens), `tool` (name, arguments, args, date range, ok/error, model-seen and full output, message to model), `harness_message` (correction request), `validate` (problems, soft = audit-note checks, unsupported numbers and dates, rule label) | text | – | [{"step": 1, "type": "llm", "phase": "ca… |
+| `final` | answer, audit_notes (added by the harness, not the model), action, action_source, status, retries, counts, validation | text | – | {"answer": "- 10.09.2026 itibarıyla son … |
+| `first_answer` | **unstructured**: answer before any correction | text | – | - 10.01.2024 – 10.09.2026 döneminde en g… |
+| `states` | states visited | text | – | ["START", "SET_CEILING", "CALL_TOOLS", "… |

@@ -33,7 +33,7 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 (news, speeches, LLM explanations, review reasons); all other fields are structured.</p>
 <p>Units: <code>[fraction]</code> 0.05 = 5%; <code>[%]</code> already in percent; <code>[pt]</code> percentage points; <code>[TRY]</code> Turkish lira.
 "Point-in-time rule" states from when a value may be used in a historical decision.</p>
-<p><strong>23 datasets, 510 fields.</strong></p>
+<p><strong>25 datasets, 543 fields.</strong></p>
 <table>
 <thead>
 <tr>
@@ -205,6 +205,20 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">structured + text</td>
 <td style="text-align: left;">14</td>
 <td style="text-align: right;">34</td>
+</tr>
+<tr>
+<td style="text-align: right;">24</td>
+<td style="text-align: left;">Question mode: question log</td>
+<td style="text-align: left;">structured + text</td>
+<td style="text-align: left;">presentation (24–30 Nov)</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr>
+<td style="text-align: right;">25</td>
+<td style="text-align: left;">Question mode: full trace (one JSON file per question)</td>
+<td style="text-align: left;">structured (JSON)</td>
+<td style="text-align: left;">presentation (28–30 Nov)</td>
+<td style="text-align: right;">17</td>
 </tr>
 </tbody>
 </table>
@@ -4212,6 +4226,275 @@ column lacks a description, so this dictionary cannot drift from the code. "Unst
 <td style="text-align: left;">bool</td>
 <td style="text-align: left;">100%</td>
 <td style="text-align: left;">100% True</td>
+</tr>
+</tbody>
+</table>
+<h2>24. Question mode: question log</h2>
+<ul>
+<li><strong>File:</strong> <code>reports/question_log.sqlite (table</code>questions<code>)</code></li>
+<li><strong>Type:</strong> structured + text · <strong>Built in step:</strong> presentation (24–30 Nov) · <strong>Grain:</strong> one row per question asked</li>
+<li><strong>Point-in-time rule:</strong> every tool runs under the analysis-date ceiling (<code>asof</code>); nothing after it is visible</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">column</th>
+<th style="text-align: left;">description</th>
+<th style="text-align: left;">type</th>
+<th style="text-align: left;">filled</th>
+<th style="text-align: left;">range / example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>qid</code></td>
+<td style="text-align: left;">question id (= trace file name)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">34ecdd24e040</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>created_at</code></td>
+<td style="text-align: left;">time</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">2026-11-29T21:19:11</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>question</code></td>
+<td style="text-align: left;"><strong>unstructured</strong>: question</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">AKBNK, GARAN, ISCTR ve YKBNK arasında so…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>asof</code></td>
+<td style="text-align: left;">analysis date (data ceiling)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">2026-09-10</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;">model + adapter used</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">local:models/Qwen3-4B-Instruct-2507-4bit…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>action</code></td>
+<td style="text-align: left;">final label (one of 8)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">WATCH</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>action_source</code></td>
+<td style="text-align: left;"><code>model</code> or the rule that set it (<code>kural: ...</code>)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">model</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>status</code></td>
+<td style="text-align: left;"><code>ok</code> shown / <code>withheld</code> failed the checks after one correction / <code>no_evidence</code> / <code>llm_error</code></td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">ok</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>answer</code></td>
+<td style="text-align: left;"><strong>unstructured</strong>: answer shown to the user</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">- 10.09.2026 itibarıyla son 10 işlem gün…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>answer_raw</code></td>
+<td style="text-align: left;"><strong>unstructured</strong>: first answer</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">- 10.09.2026 itibarıyla son 10 işlem gün…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>tool_calls</code></td>
+<td style="text-align: left;">JSON: tool calls with arguments, ok/error</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">[{"name": "rank_sector_relative_strength…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>outputs</code></td>
+<td style="text-align: left;">JSON: model-seen tool outputs</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">[{"date": "2026-09-10", "horizon": 10, "…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>validation</code></td>
+<td style="text-align: left;">JSON: checks of the final answer (numbers, dates, advice, rule label, audit notes)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">{"numbers": {"n_numbers": 33, "unsupport…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>retries</code></td>
+<td style="text-align: left;">correction requests (0 or 1)</td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">0 – 1</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llm_calls</code></td>
+<td style="text-align: left;">model calls</td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">2 – 5</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>latency</code></td>
+<td style="text-align: left;">seconds</td>
+<td style="text-align: left;">float</td>
+<td style="text-align: left;">100%</td>
+<td style="text-align: left;">17.5 – 287.1</td>
+</tr>
+</tbody>
+</table>
+<h2>25. Question mode: full trace (one JSON file per question)</h2>
+<ul>
+<li><strong>File:</strong> <code>reports/traces/&lt;qid&gt;.json (index: reports/traces/INDEX.md)</code></li>
+<li><strong>Type:</strong> structured (JSON) · <strong>Built in step:</strong> presentation (28–30 Nov) · <strong>Grain:</strong> one file per question; nested values shown as JSON text</li>
+<li><strong>Point-in-time rule:</strong> <code>data_ceiling</code> = analysis date; tool outputs are exactly what the model saw (<code>output_model</code>) and the full tool result (<code>output_full</code>)</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">column</th>
+<th style="text-align: left;">description</th>
+<th style="text-align: left;">type</th>
+<th style="text-align: left;">filled</th>
+<th style="text-align: left;">range / example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>trace_version</code></td>
+<td style="text-align: left;">format version</td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">1</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>qid</code></td>
+<td style="text-align: left;">question id</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">d861b6fc8b8d</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>started_at</code></td>
+<td style="text-align: left;">start (ms)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">2026-11-30T14:12:41.110+03:00</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ended_at</code></td>
+<td style="text-align: left;">end (ms)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">2026-11-30T14:15:02.387+03:00</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>latency_seconds</code></td>
+<td style="text-align: left;">seconds</td>
+<td style="text-align: left;">float</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">141.3</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>model</code></td>
+<td style="text-align: left;">name, base model + revision, weights source + SHA-256, adapter path + SHA-256, server software</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">{"name": "local:models/Qwen3-4B-Instruct…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>generation</code></td>
+<td style="text-align: left;">temperature, seed, max tokens, max tool calls, correction rounds</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">{"temperature": 0.0, "seed": 42, "max_to…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>analysis_date</code></td>
+<td style="text-align: left;">asof</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">2026-09-10</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data_ceiling</code></td>
+<td style="text-align: left;">data ceiling used by every tool</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">2026-09-10</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>code</code></td>
+<td style="text-align: left;">git commit + uncommitted changes (question log and traces excluded)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">{"commit": "4a0ff01fd36188d6a35bf2b0b2da…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prompts</code></td>
+<td style="text-align: left;">system and user prompt</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">{"system": "Sen BIST 100 hisseleri için …</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>question</code></td>
+<td style="text-align: left;"><strong>unstructured</strong>: question</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">AKBNK, GARAN, ISCTR ve YKBNK arasında so…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>tools_offered</code></td>
+<td style="text-align: left;">the 15 MCP tool definitions given to the model</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">[{"type": "function", "function": {"name…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>steps</code></td>
+<td style="text-align: left;">every step with timestamps: <code>llm</code> (content, tool calls, tokens), <code>tool</code> (name, arguments, args, date range, ok/error, model-seen and full output, message to model), <code>harness_message</code> (correction request), <code>validate</code> (problems, soft = audit-note checks, unsupported numbers and dates, rule label)</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">[{"step": 1, "type": "llm", "phase": "ca…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>final</code></td>
+<td style="text-align: left;">answer, audit_notes (added by the harness, not the model), action, action_source, status, retries, counts, validation</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">{"answer": "- 10.09.2026 itibarıyla son …</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>first_answer</code></td>
+<td style="text-align: left;"><strong>unstructured</strong>: answer before any correction</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">- 10.01.2024 – 10.09.2026 döneminde en g…</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>states</code></td>
+<td style="text-align: left;">states visited</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;">–</td>
+<td style="text-align: left;">["START", "SET_CEILING", "CALL_TOOLS", "…</td>
 </tr>
 </tbody>
 </table></section><section class="report"><h1>Report 1 — Technical Reversal Events on 30 BIST 100 Stocks</h1>
@@ -13990,8 +14273,11 @@ decision.</p>
 <p>The checks built into the system (point-in-time gate, replay, numerical validator, tests) and the experiments
 found problems 1–7 during Steps 14–15. Problems 8–9 were found on 22 November, while checking the project brief's
 fundamental-analysis requirements against the data, problem 10 during an earlier experiment run of 22–23 November,
-and problem 11 on 29 November, when the new date check was applied to the local-model run. Each was fixed with a
-test that fails without the fix:</p>
+and problem 11 on 29 November, when the new date check was applied to the local-model run. Problems 12–17 were
+found on 29–30 November by the five scenario traces prepared for the presentation; they are in question mode (the
+local model answering free questions with the MCP tools), and each was fixed in the harness and checked by re-running
+the five scenarios (final report §6; <code>reports/traces/INDEX.md</code>). Each was fixed with a test that fails without the
+fix:</p>
 <table>
 <thead>
 <tr>
@@ -14080,6 +14366,48 @@ test that fails without the fix:</p>
 <td>year-first dates with <code>/</code> or <code>.</code> read as dates (the same separator twice)</td>
 <td>stored explanations re-scored offline: D's date error 0% → 2.3%</td>
 </tr>
+<tr>
+<td>12</td>
+<td>Question mode had no date check (only the harness had one)</td>
+<td>S4 OYAKC: an invented KAP date "03.04.2024" passed</td>
+<td>dates checked against the tool outputs; the correction request lists the nearby dates of the same table row ("04.03.2024 = event_day, row 2023-12-31")</td>
+<td>S4 shown with the correct label</td>
+</tr>
+<tr>
+<td>13</td>
+<td>The number check compared absolute values</td>
+<td>S5 KRDMD: beta +0.14 written as "−0,14" passed</td>
+<td>an explicitly signed number ("−0,14", "−%1,58") must match the sign in the tool output; unsigned numbers unchanged</td>
+<td>no false alarm on 655 training answers or 36 experiment texts</td>
+</tr>
+<tr>
+<td>14</td>
+<td>The model applied the label rule wrongly</td>
+<td>S3 PGSUS: success 56% read as "≤ 50%", <code>REJECT_SIGNAL</code> instead of <code>WATCH</code></td>
+<td>the harness recomputes the rule label from the tool outputs (<code>action_rules.py</code>) and asks for a correction</td>
+<td>agrees with the training labels in 508 of 508 conversations</td>
+</tr>
+<tr>
+<td>15</td>
+<td>The same question gave different answers</td>
+<td>S1 gave a clean answer in one round and a withheld one later, at temperature 0 and seed 42</td>
+<td><code>mlx_lm.server</code> reused the KV cache of the previous prompt; the server now runs with <code>--prompt-cache-size 0</code></td>
+<td>each scenario run twice is identical at every step; ~50% slower</td>
+</tr>
+<tr>
+<td>16</td>
+<td>The model could not write weekday-sequence codes</td>
+<td>0 valid codes in 7 day-sequence questions; a diagnostic error message did not help; an example in the message was copied verbatim</td>
+<td>the tool also accepts a Turkish description and states what it understood; the harness refuses a description that does not match the question</td>
+<td>correct pattern and label in 5 of 7</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Right number, wrong meaning</td>
+<td>raw beta labelled as excess beta, "Net Borç/FAVÖK bilinmiyor" with values present, a warning copied with "6" for "4", wrong yes/no in the rule line, the opposite Supertrend condition</td>
+<td>semantic checks (<code>semantic_checks.py</code>): correction request; a contradicting condition is refused before the call; what remains is shown as a harness audit note</td>
+<td>no false alarm on 655 training answers</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Not caught automatically.</strong> Some explanations attach the wrong evidence id or claim a conflict that is not
@@ -14102,6 +14430,9 @@ Catching such errors needs a second check (evidence-id consistency) or the human
   interest on cash, weekly rebalancing only, no ML layer.</li>
 <li><strong>Short decision log.</strong> It holds four real records, all made on one day. A longer history would make episodic
   memory meaningful.</li>
+<li><strong>Question-mode checks are phrase lists.</strong> The semantic checks of finding 17 cover the phrases and fields we
+  listed from the scenario traces; another mislabel can pass. The weekday parser of finding 16 is rule-based, and
+  its vocabulary was developed on training wordings.</li>
 </ul>
 <h2>7. Conclusion</h2>
 <p>The system does what the project brief asks of an analytical harness:</p>

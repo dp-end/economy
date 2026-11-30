@@ -135,11 +135,21 @@ python -m src.harness.decision_log
 #      LoRA adapter with every request (mlx_lm.server applies --adapter-path only to model 'default_model' and
 #      silently serves the base model for a real model path):
 #      HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080 --prompt-cache-size 0
-#   2) ask (analysis-date ceiling, max 6 tool calls, number/advice/action checks, log reports/question_log.sqlite;
-#      fine-tuned adapter models/adapters/bist-qwen3-4b-v4 by default, temperature 0, seed 42 (--seed);
-#      full trace per question in reports/traces/<qid>.json: model + base revision + adapter SHA-256, system and
-#      user prompt, tool definitions, every model/tool step with timestamps, tool params + date ranges, model-seen
-#      and full tool outputs, correction request, final answer and checks):
+#      (--prompt-cache-size 0: with the cache on, an answer depended on the previous question; ~50% slower)
+#   2) ask (analysis-date ceiling, max 6 tool calls, log reports/question_log.sqlite; fine-tuned adapter
+#      models/adapters/bist-qwen3-4b-v4 by default, temperature 0, seed 42 (--seed)).
+#      Checks: blocking = numbers/dates not in the tool outputs, wrong explicit sign, advice/target price, label not
+#      allowed or not the rule label (src/harness/action_rules.py); one correction request, critical problems first,
+#      then the answer is withheld (ANALYSIS_UNSAFE). Audit notes = rule-line yes/no items, "bilinmiyor" for a value
+#      the tool returned, mis-copied warning, number under the wrong label (src/harness/semantic_checks.py): shown
+#      under the answer as "Denetim notu (harness ...)". A weekday description or technical condition that
+#      contradicts the question is refused before the call. test_weekday_pattern also accepts a Turkish description
+#      ("Pazartesi ve Salı yükseliş, ardından Çarşamba Perşembe Cuma düşüş" -> week:UU-DDD, src/mcp_server/pattern_tr.py).
+#      Full trace per question in reports/traces/<qid>.json: code commit, model + base revision + adapter SHA-256,
+#      system and user prompt, tool definitions, every model/tool step with timestamps, tool params + date ranges,
+#      model-seen and full tool outputs, harness messages, checks, final answer and audit notes.
+#   Scenario traces for the presentation (5 scenarios, 74 runs, main = round 10): reports/traces/INDEX.md
+#   (python -m src.submission.trace_index rebuilds the index).
 python -m src.harness.question_mode --asof 2026-09-10 "Perakende sektöründe (BIMAS, MGROS, MAVI) ..."
 python -m src.harness.question_mode --adapter none --asof 2026-09-10 "..."   # base model, for the comparison
 python -m src.harness.question_mode --replay <qid>     # re-run the logged tool calls, compare outputs

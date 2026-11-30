@@ -360,11 +360,13 @@ harness (Section 7) and the question mode below.</p>
    the harness recomputes from the tool outputs (<code>src/harness/action_rules.py</code>). One correction request, critical
    problems first; if one remains, the answer is withheld (<code>ANALYSIS_UNSAFE</code>).</li>
 <li><strong>Audit notes:</strong> the yes/no items of the rule line, "unknown" written for a value the tool returned, a
-   mis-copied tool warning, and a number under the wrong label (<code>src/harness/semantic_checks.py</code>). They also get a
+   mis-copied tool warning, a number under the wrong label, "sector strong/weak" against the sign of the sector
+   median, and a line about unfinished events when the tool has none (<code>src/harness/semantic_checks.py</code>). They also get a
    correction request; if they remain, the answer is shown with the notes below it, marked as added by the
    harness, not written by the model.</li>
-<li>Before a call runs, the harness also refuses a weekday description or a technical condition that contradicts
-   the question.</li>
+<li>Before a call runs, the harness also refuses a weekday description, a technical condition or a period start
+   that contradicts the question (no date in the question means the period starts on 1 January 2024). If a
+   catch-up answer lacks the lagging stock's fundamentals and the stock has them, the harness reminds the model once.</li>
 </ul>
 </li>
 <li><code>LOG_AND_CLOSE</code>: the question log plus a full trace per question (<code>reports/traces/&lt;id&gt;.json</code>): code commit,
@@ -1023,7 +1025,7 @@ evidence-consistency check or the human reviewer.</p>
 <pre><code class="language-bash">git clone https://github.com/dp-end/economy.git &amp;&amp; cd economy
 python3.12 -m venv venv &amp;&amp; source venv/bin/activate &amp;&amp; pip install -r requirements.txt
 unzip economy_data_2026-11-06.zip          # data cache, delivered separately
-pytest -q                                  # 418 tests, offline, no model needed
+pytest -q                                  # 423 tests, offline, no model needed
 python -m src.reports.build_reports        # Reports 0-6 and this report (no API key)
 python -m src.reports.pdf                  # research_reports.pdf
 python -m src.reports.pdf --final          # final_report.pdf

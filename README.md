@@ -141,9 +141,11 @@ python -m src.harness.decision_log
 #      Checks: blocking = numbers/dates not in the tool outputs, wrong explicit sign, advice/target price, label not
 #      allowed or not the rule label (src/harness/action_rules.py); one correction request, critical problems first,
 #      then the answer is withheld (ANALYSIS_UNSAFE). Audit notes = rule-line yes/no items, "bilinmiyor" for a value
-#      the tool returned, mis-copied warning, number under the wrong label (src/harness/semantic_checks.py): shown
-#      under the answer as "Denetim notu (harness ...)". A weekday description or technical condition that
-#      contradicts the question is refused before the call. test_weekday_pattern also accepts a Turkish description
+#      the tool returned, mis-copied warning, number under the wrong label, "sektör güçlü/zayıf" against the sign of
+#      the sector median, an "unfinished events" line when the tool has none (src/harness/semantic_checks.py): shown
+#      under the answer as "Denetim notu (harness ...)". A weekday description, technical condition or period start
+#      that contradicts the question is refused before the call (no date in the question -> start 2024-01-01). If a
+#      catch-up answer lacks the lagging stock's fundamentals (and the stock has them), the harness reminds once. test_weekday_pattern also accepts a Turkish description
 #      ("Pazartesi ve Salı yükseliş, ardından Çarşamba Perşembe Cuma düşüş" -> week:UU-DDD, src/mcp_server/pattern_tr.py).
 #      Full trace per question in reports/traces/<qid>.json: code commit, model + base revision + adapter SHA-256,
 #      system and user prompt, tool definitions, every model/tool step with timestamps, tool params + date ranges,

@@ -19,7 +19,7 @@ HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-250
 cd ~/Okul/Ekonomi/BIST-Proje
 source venv/bin/activate
 python check_env.py           # en altta "Yerel model: ..." cevabı görünmeli
-pytest -q                     # hepsi geçmeli (418 test, ~2 dk); sunumdan önce bir kez
+pytest -q                     # hepsi geçmeli (423 test, ~2 dk); sunumdan önce bir kez
 clear
 ```
 

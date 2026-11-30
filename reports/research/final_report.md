@@ -226,11 +226,13 @@ harness (Section 7) and the question mode below.
      the harness recomputes from the tool outputs (`src/harness/action_rules.py`). One correction request, critical
      problems first; if one remains, the answer is withheld (`ANALYSIS_UNSAFE`).
    - **Audit notes:** the yes/no items of the rule line, "unknown" written for a value the tool returned, a
-     mis-copied tool warning, and a number under the wrong label (`src/harness/semantic_checks.py`). They also get a
+     mis-copied tool warning, a number under the wrong label, "sector strong/weak" against the sign of the sector
+     median, and a line about unfinished events when the tool has none (`src/harness/semantic_checks.py`). They also get a
      correction request; if they remain, the answer is shown with the notes below it, marked as added by the
      harness, not written by the model.
-   - Before a call runs, the harness also refuses a weekday description or a technical condition that contradicts
-     the question.
+   - Before a call runs, the harness also refuses a weekday description, a technical condition or a period start
+     that contradicts the question (no date in the question means the period starts on 1 January 2024). If a
+     catch-up answer lacks the lagging stock's fundamentals and the stock has them, the harness reminds the model once.
 5. `LOG_AND_CLOSE`: the question log plus a full trace per question (`reports/traces/<id>.json`): code commit,
    model, adapter SHA-256, temperature, seed 42, prompts, every tool call with its arguments, date range, timestamp
    and output, every harness message, the checks and the final answer with its audit notes.
@@ -592,7 +594,7 @@ evidence-consistency check or the human reviewer.
 git clone https://github.com/dp-end/economy.git && cd economy
 python3.12 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
 unzip economy_data_2026-11-06.zip          # data cache, delivered separately
-pytest -q                                  # 418 tests, offline, no model needed
+pytest -q                                  # 423 tests, offline, no model needed
 python -m src.reports.build_reports        # Reports 0-6 and this report (no API key)
 python -m src.reports.pdf                  # research_reports.pdf
 python -m src.reports.pdf --final          # final_report.pdf

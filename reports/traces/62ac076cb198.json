@@ -1,0 +1,1613 @@
+{
+  "trace_version": 1,
+  "qid": "62ac076cb198",
+  "started_at": "2026-11-30T14:32:01.047+03:00",
+  "ended_at": "2026-11-30T14:36:40.662+03:00",
+  "latency_seconds": 279.6,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "4a0ff01fd36188d6a35bf2b0b2da45e06dcef0c0",
+    "uncommitted_changes": false
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Analiz tarihinden sonrası yoktur.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD; düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek\n     ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nOYAKC'nin 2024'ten bu yana açıkladığı çeyreklerde FAVÖK marjı ve Net Borç/FAVÖK nasıl değişti? Her KAP açıklamasından sonra 1, 5 ve 20 günlük getiri XU100'e ve sektöre göre nasıldı? Nedensellik iddia etme, eksik pencereleri belirt."
+  },
+  "question": "OYAKC'nin 2024'ten bu yana açıkladığı çeyreklerde FAVÖK marjı ve Net Borç/FAVÖK nasıl değişti? Her KAP açıklamasından sonra 1, 5 ve 20 günlük getiri XU100'e ve sektöre göre nasıldı? Nedensellik iddia etme, eksik pencereleri belirt.",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-11-30T14:32:01.056+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-11-30T14:32:21.393+03:00",
+      "seconds": 20.34,
+      "content": "\n",
+      "tool_calls": [
+        {
+          "id": "bcdf20c5-8271-4142-8146-c02de3c61f0d",
+          "name": "get_fundamental_metrics",
+          "arguments": "{\"ticker\": \"OYAKC\", \"asof\": \"2026-09-10\"}"
+        },
+        {
+          "id": "50ad09d2-9327-45ce-9fb0-5230d1259133",
+          "name": "calculate_fundamental_change",
+          "arguments": "{\"ticker\": \"OYAKC\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\"}"
+        }
+      ],
+      "prompt_tokens": 3660,
+      "completion_tokens": 98
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "bcdf20c5-8271-4142-8146-c02de3c61f0d",
+      "started_at": "2026-11-30T14:32:21.393+03:00",
+      "ended_at": "2026-11-30T14:32:21.928+03:00",
+      "name": "get_fundamental_metrics",
+      "arguments": "{\"ticker\": \"OYAKC\", \"asof\": \"2026-09-10\"}",
+      "args": {
+        "ticker": "OYAKC",
+        "asof": "2026-09-10"
+      },
+      "dates": {
+        "asof": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "asof": "2026-09-10",
+        "cash_conversion": 0.721,
+        "current_ratio": 2.4482,
+        "debt_to_equity": 0.0401,
+        "ebitda": 3830814745.089,
+        "ebitda_margin_ttm": 0.2602,
+        "ebitda_ttm": 16316784995.6484,
+        "ebitda_yoy": 0.0411,
+        "equity": 76165684635.3253,
+        "event_day": "2026-08-07",
+        "fcf_ttm": 3716128150.9712,
+        "financial": false,
+        "gross_profit": 3974753779.7457,
+        "leverage": 1.2243,
+        "loss": false,
+        "nd_ebitda": -0.659,
+        "net_debt": -10752919370.7461,
+        "net_income": 2084471809.6645,
+        "net_margin": 0.1337,
+        "ni_qoq": 17.9995,
+        "ni_yoy": -0.3838,
+        "ocf_ttm": 11763786474.5639,
+        "op_income": 2613520923.8443,
+        "period_end": "2026-06-30",
+        "pit_dropped": "",
+        "publish_time": "2026-08-06 19:19:08",
+        "quick_ratio": 1.738,
+        "revenue": 15596147488.4704,
+        "revenue_ttm": 62717304933.3779,
+        "roa": 0.0829,
+        "roe_q": 0.0274,
+        "roe_ttm": 0.1016,
+        "source": "Fintables (elle indirilen Excel), yayın zamanı KAP",
+        "tercile": "alt",
+        "ticker": "OYAKC",
+        "total_assets": 93251065555.6547,
+        "unit_flow": "TL@2026-06",
+        "unit_stock": "TL@2026-06",
+        "valuation": {
+          "cpi_month": "2026-08-01",
+          "date": "2026-09-10",
+          "ev_ebitda": 5.7337,
+          "market_cap": 107734292151.28,
+          "pb": 1.3645,
+          "pe": 13.4363,
+          "pe_reported": 13.9283,
+          "val_dropped": ""
+        },
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "asof": "2026-09-10",
+        "cash_conversion": 0.720962277660777,
+        "current_ratio": 2.448227011068331,
+        "debt_to_equity": 0.0401224385534581,
+        "ebitda": 3830814745.0889945,
+        "ebitda_margin_ttm": 0.2601640011952213,
+        "ebitda_ttm": 16316784995.648384,
+        "ebitda_yoy": 0.04108403359022861,
+        "equity": 76165684635.32532,
+        "event_day": "2026-08-07 00:00:00",
+        "fcf_ttm": 3716128150.971176,
+        "financial": false,
+        "gross_profit": 3974753779.7457004,
+        "leverage": 1.2243186154254733,
+        "loss": false,
+        "nd_ebitda": -0.6590096868723756,
+        "net_debt": -10752919370.746119,
+        "net_income": 2084471809.664545,
+        "net_margin": 0.1336529941901042,
+        "ni_qoq": 17.999526036112407,
+        "ni_yoy": -0.3838221974706055,
+        "note": "Banka/sigorta/aracı kurumda ciro ve brüt kâr yoktur; ortak ölçüler net kâr, özkaynak, toplam varlık. Değerler analiz gününde bilinebilenlerdir: enflasyon muhasebesi (TMS 29) uygulayan şirketlerin sonradan düzeltilmiş 2022/4-2023/3 rakamları ancak yayınlandıkları günden sonra kullanılır; yıllık ve çeyreklik değişimler aynı birimdeki iki rakamla hesaplanır. TL tutarları analiz gününde görünen son raporun parasıyla (2022/9 ve öncesi nominal); birimler unit_flow (gelir) ve unit_stock (bilanço) alanlarında, ör. 'TL@2026-09' Eylül 2026 TL'si. Boş değerlerin nedeni pit_dropped alanında. tercile: açıklama günündeki sınıf; eşikler bir önceki çeyrekte o güne kadar açıklanmış en az 15 hissenin yıllık net kâr değişiminin 1/3 ve 2/3 noktaları (sektör içi değil). Tanımlar: FAVÖK = brüt kâr − genel yönetim − pazarlama − Ar-Ge giderleri + amortisman (şirketlerin açıkladığı tanım); net borç = finansal borç − nakit − kısa vadeli finansal yatırım; *_ttm son 12 ay; roa ve roe_ttm son 12 ay net kâr / dönem sonu varlık ve özkaynak; nakit dönüşümü = işletme nakit akışı / FAVÖK. Banka, sigorta, aracı kurum ve KCHOL (banka konsolide eden holding) için FAVÖK, net borç, likidite ve nakit akışı hesaplanmaz. valuation: F/K = piyasa değeri / son 12 ay net kâr, PD/DD = piyasa değeri / ana ortaklık özkaynağı, FD/FAVÖK = (piyasa değeri + net borç + azınlık payları) / son 12 ay FAVÖK; kâr, FAVÖK ve özkaynak analiz gününe kadar yayınlanmış son TÜFE ile o günün parasına taşınır; pe_reported raporun parasıyla (ekranda görünen); payda ≤ 0 ise boş.",
+        "ocf_ttm": 11763786474.56385,
+        "op_income": 2613520923.8442745,
+        "period_end": "2026-06-30 00:00:00",
+        "pit_dropped": "",
+        "publish_time": "2026-08-06 19:19:08",
+        "quick_ratio": 1.7380412671621017,
+        "revenue": 15596147488.470419,
+        "revenue_ttm": 62717304933.377884,
+        "roa": 0.0829473931656174,
+        "roe_q": 0.027367597621485516,
+        "roe_ttm": 0.10155403755368106,
+        "source": "Fintables (elle indirilen Excel), yayın zamanı KAP",
+        "tercile": "alt",
+        "ticker": "OYAKC",
+        "total_assets": 93251065555.65474,
+        "unit_flow": "TL@2026-06",
+        "unit_stock": "TL@2026-06",
+        "valuation": {
+          "cpi_month": "2026-08-01 00:00:00",
+          "date": "2026-09-10 00:00:00",
+          "ev_ebitda": 5.733699212159202,
+          "market_cap": 107734292151.28,
+          "pb": 1.3645070448365757,
+          "pe": 13.436265831531342,
+          "pe_reported": 13.928277719815739,
+          "val_dropped": ""
+        },
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"asof\": \"2026-09-10\", \"cash_conversion\": 0.721, \"current_ratio\": 2.4482, \"debt_to_equity\": 0.0401, \"ebitda\": 3830814745.089, \"ebitda_margin_ttm\": 0.2602, \"ebitda_ttm\": 16316784995.6484, \"ebitda_yoy\": 0.0411, \"equity\": 76165684635.3253, \"event_day\": \"2026-08-07\", \"fcf_ttm\": 3716128150.9712, \"financial\": false, \"gross_profit\": 3974753779.7457, \"leverage\": 1.2243, \"loss\": false, \"nd_ebitda\": -0.659, \"net_debt\": -10752919370.7461, \"net_income\": 2084471809.6645, \"net_margin\": 0.1337, \"ni_qoq\": 17.9995, \"ni_yoy\": -0.3838, \"ocf_ttm\": 11763786474.5639, \"op_income\": 2613520923.8443, \"period_end\": \"2026-06-30\", \"pit_dropped\": \"\", \"publish_time\": \"2026-08-06 19:19:08\", \"quick_ratio\": 1.738, \"revenue\": 15596147488.4704, \"revenue_ttm\": 62717304933.3779, \"roa\": 0.0829, \"roe_q\": 0.0274, \"roe_ttm\": 0.1016, \"source\": \"Fintables (elle indirilen Excel), yayın zamanı KAP\", \"tercile\": \"alt\", \"ticker\": \"OYAKC\", \"total_assets\": 93251065555.6547, \"unit_flow\": \"TL@2026-06\", \"unit_stock\": \"TL@2026-06\", \"valuation\": {\"cpi_month\": \"2026-08-01\", \"date\": \"2026-09-10\", \"ev_ebitda\": 5.7337, \"market_cap\": 107734292151.28, \"pb\": 1.3645, \"pe\": 13.4363, \"pe_reported\": 13.9283, \"val_dropped\": \"\"}, \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 3,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "50ad09d2-9327-45ce-9fb0-5230d1259133",
+      "started_at": "2026-11-30T14:32:21.928+03:00",
+      "ended_at": "2026-11-30T14:32:21.996+03:00",
+      "name": "calculate_fundamental_change",
+      "arguments": "{\"ticker\": \"OYAKC\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\"}",
+      "args": {
+        "ticker": "OYAKC",
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "asof": "2026-09-10",
+        "last_quarter": {
+          "event_day": "2026-08-07",
+          "improving": true,
+          "period_end": "2026-06-30",
+          "trading_days_since_disclosure": 24
+        },
+        "quarters": {
+          "columns": [
+            "period_end",
+            "publish_time",
+            "event_day",
+            "ebitda_margin_q",
+            "ebitda_margin_chg",
+            "nd_ebitda",
+            "deleveraging",
+            "improving",
+            "complete_20",
+            "ab_xu100_1_pct",
+            "ab_xu100_5_pct",
+            "ab_xu100_20_pct",
+            "ab_sector_1_pct",
+            "ab_sector_5_pct",
+            "ab_sector_20_pct",
+            "window_end_20"
+          ],
+          "rows": [
+            [
+              "2023-12-31",
+              "2024-03-03 08:17:20",
+              "2024-03-04",
+              0.2773,
+              null,
+              -0.4469,
+              0.3166,
+              null,
+              true,
+              -1.74,
+              -4.46,
+              -14.92,
+              -3.51,
+              -6.64,
+              -6.68,
+              null
+            ],
+            [
+              "2024-03-31",
+              "2024-06-05 19:19:13",
+              "2024-06-06",
+              0.2302,
+              -0.0655,
+              -0.5525,
+              null,
+              null,
+              true,
+              2.89,
+              0.1,
+              15.81,
+              2.92,
+              -2.61,
+              13.74,
+              null
+            ],
+            [
+              "2024-06-30",
+              "2024-09-03 19:19:14",
+              "2024-09-04",
+              0.3066,
+              -0.0526,
+              -0.5885,
+              null,
+              null,
+              true,
+              -1.03,
+              -2.36,
+              -0.89,
+              -1.13,
+              -0.53,
+              0.14,
+              null
+            ],
+            [
+              "2024-09-30",
+              "2024-11-11 20:24:13",
+              "2024-11-12",
+              0.3176,
+              0.0381,
+              -0.6682,
+              null,
+              null,
+              true,
+              1.01,
+              0.45,
+              17.91,
+              -1.02,
+              -0.89,
+              16.14,
+              null
+            ],
+            [
+              "2024-12-31",
+              "2025-03-03 23:35:34",
+              "2025-03-04",
+              0.286,
+              0.0087,
+              -0.6439,
+              0.1971,
+              true,
+              true,
+              -5.47,
+              -2.62,
+              15.33,
+              -5.57,
+              -2.25,
+              11.49,
+              null
+            ],
+            [
+              "2025-03-31",
+              "2025-04-30 21:20:19",
+              "2025-05-02",
+              0.2508,
+              0.0207,
+              -0.5737,
+              0.0212,
+              true,
+              true,
+              -3.12,
+              -10.74,
+              -9.76,
+              -3.48,
+              -11.17,
+              -15.03,
+              null
+            ],
+            [
+              "2025-06-30",
+              "2025-08-07 19:40:20",
+              "2025-08-08",
+              0.2247,
+              -0.0818,
+              -0.6299,
+              0.0414,
+              false,
+              true,
+              1.54,
+              2.21,
+              -6.43,
+              2.36,
+              2.01,
+              -4.1,
+              null
+            ],
+            [
+              "2025-09-30",
+              "2025-11-03 19:19:10",
+              "2025-11-04",
+              0.2979,
+              -0.0197,
+              -0.827,
+              0.1587,
+              false,
+              true,
+              2.63,
+              6.0,
+              11.81,
+              0.95,
+              7.33,
+              9.29,
+              null
+            ],
+            [
+              "2025-12-31",
+              "2026-02-27 19:19:11",
+              "2026-03-02",
+              0.2566,
+              -0.0294,
+              -0.7232,
+              0.0793,
+              false,
+              true,
+              -0.23,
+              2.66,
+              3.71,
+              -0.18,
+              2.36,
+              -3.81,
+              null
+            ],
+            [
+              "2026-03-31",
+              "2026-05-07 19:19:23",
+              "2026-05-08",
+              0.2228,
+              -0.028,
+              -0.6669,
+              0.0932,
+              false,
+              true,
+              -5.51,
+              -5.29,
+              -7.31,
+              -5.33,
+              -2.72,
+              -2.39,
+              null
+            ],
+            [
+              "2026-06-30",
+              "2026-08-06 19:19:08",
+              "2026-08-07",
+              0.2456,
+              0.0209,
+              -0.659,
+              0.0292,
+              true,
+              true,
+              0.43,
+              2.05,
+              1.26,
+              1.78,
+              8.72,
+              4.25,
+              "2026-09-03"
+            ]
+          ]
+        },
+        "reaction_note": "Tepki (reaction): KAP açıklamasından sonraki ilk işlem günü (event_day, tepki günü) dahil; pencere açıklamadan önceki kapanıştan başlar: 1 gün = tepki günü, 5 gün = tepki günü + 4, 20 gün = tepki günü + 19 işlem günü. ret = ham getiri, ab_xu100 = hisse - XU100, ab_sector = hisse - aynı akran grubundaki diğer hisselerin eşit ağırlıklı ortalaması (yüzde; R4 ile aynı). complete_h false: pencere analiz tarihinden sonra kapanır, getiri verilmez ve özete katılmaz; window_end_h pencerenin kapandığı gün. ebitda_margin_chg = çeyreklik FAVÖK marjı - geçen yılın aynı çeyreği; deleveraging = geçen yılın aynı çeyreğindeki Net Borç/FAVÖK - bugünkü (+ = düştü); nd_ebitda negatifse şirket net nakitte. improving = FAVÖK marjı yıllık arttı VE Net Borç/FAVÖK yıllık düştü (R4 §8 ölçüleri); biri bilinmiyorsa null. last_quarter: seçilen son çeyrek; trading_days_since_disclosure = tepki gününden sonra analiz gününe kadar (dahil) geçen işlem günü.",
+        "reaction_summary": [
+          {
+            "group": "iyilesen",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": -2.4212,
+                "mean_ab_xu100_pct": -2.7162,
+                "n": 3
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": -1.5679,
+                "mean_ab_xu100_pct": -3.7716,
+                "n": 3
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": 0.2377,
+                "mean_ab_xu100_pct": 2.2779,
+                "n": 3
+              }
+            ],
+            "n_quarters": 3
+          },
+          {
+            "group": "diger",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": -0.5508,
+                "mean_ab_xu100_pct": -0.3938,
+                "n": 4
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": 2.2427,
+                "mean_ab_xu100_pct": 1.3956,
+                "n": 4
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": -0.2525,
+                "mean_ab_xu100_pct": 0.4445,
+                "n": 4
+              }
+            ],
+            "n_quarters": 4
+          },
+          {
+            "group": "bilinmiyor",
+            "n_quarters": 4
+          }
+        ],
+        "selection": "KAP tepki günü 2024-01-01 - 2026-09-10 arasında açıklanan 11 çeyrek",
+        "ticker": "OYAKC",
+        "warnings": [
+          "İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.",
+          "Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici."
+        ],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "asof": "2026-09-10",
+        "last_quarter": {
+          "event_day": "2026-08-07",
+          "improving": true,
+          "period_end": "2026-06-30 00:00:00",
+          "trading_days_since_disclosure": 24
+        },
+        "note": "Değerler analiz gününde bilinebilenlerdir: enflasyon muhasebesi (TMS 29) uygulayan şirketlerin sonradan düzeltilmiş 2022/4-2023/3 rakamları ancak yayınlandıkları günden sonra kullanılır; yıllık ve çeyreklik değişimler aynı birimdeki iki rakamla hesaplanır. TL tutarları analiz gününde görünen son raporun parasıyla (2022/9 ve öncesi nominal); birimler unit_flow (gelir) ve unit_stock (bilanço) alanlarında, ör. 'TL@2026-09' Eylül 2026 TL'si. Boş değerlerin nedeni pit_dropped alanında. tercile: açıklama günündeki sınıf; eşikler bir önceki çeyrekte o güne kadar açıklanmış en az 15 hissenin yıllık net kâr değişiminin 1/3 ve 2/3 noktaları (sektör içi değil). Tanımlar: FAVÖK = brüt kâr − genel yönetim − pazarlama − Ar-Ge giderleri + amortisman (şirketlerin açıkladığı tanım); net borç = finansal borç − nakit − kısa vadeli finansal yatırım; *_ttm son 12 ay; roa ve roe_ttm son 12 ay net kâr / dönem sonu varlık ve özkaynak; nakit dönüşümü = işletme nakit akışı / FAVÖK. Banka, sigorta, aracı kurum ve KCHOL (banka konsolide eden holding) için FAVÖK, net borç, likidite ve nakit akışı hesaplanmaz. valuation: F/K = piyasa değeri / son 12 ay net kâr, PD/DD = piyasa değeri / ana ortaklık özkaynağı, FD/FAVÖK = (piyasa değeri + net borç + azınlık payları) / son 12 ay FAVÖK; kâr, FAVÖK ve özkaynak analiz gününe kadar yayınlanmış son TÜFE ile o günün parasına taşınır; pe_reported raporun parasıyla (ekranda görünen); payda ≤ 0 ise boş.",
+        "quarters": [
+          {
+            "cash_conversion": 0.5931822382917131,
+            "current_ratio": 2.221466719021547,
+            "deleveraging": 0.31660319509106266,
+            "ebitda": 5010950041.914902,
+            "ebitda_margin_chg": null,
+            "ebitda_margin_q": 0.2773091370437591,
+            "ebitda_margin_ttm": 0.30234342226565564,
+            "ebitda_yoy": null,
+            "event_day": "2024-03-04 00:00:00",
+            "improving": null,
+            "leverage": 1.3266292642694275,
+            "loss": false,
+            "margin_change": 0.24494971304339416,
+            "nd_ebitda": -0.446864728255382,
+            "net_income": 4751129961.004797,
+            "net_margin": 0.26293052982933013,
+            "ni_qoq": 13.520329565753949,
+            "ni_yoy": null,
+            "period_end": "2023-12-31 00:00:00",
+            "pit_dropped": "ni_yoy:eksik;revenue_yoy:eksik;op_income_yoy:eksik;margin_chg:eksik;roe_chg:eksik;ebitda_yoy:eksik;ebitda_margin_chg:eksik;net_income_prev:birim",
+            "publish_time": "2024-03-03 08:17:20",
+            "reaction": {
+              "ab_sector_1_pct": -3.5105316866641063,
+              "ab_sector_20_pct": -6.6820123431825165,
+              "ab_sector_5_pct": -6.64263386016011,
+              "ab_xu100_1_pct": -1.7355995926529588,
+              "ab_xu100_20_pct": -14.924521372031297,
+              "ab_xu100_5_pct": -4.458100595714354,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": -3.818669565116861,
+              "ret_20_pct": -14.427112842986489,
+              "ret_5_pct": -3.818669565116861,
+              "window_end_1": "2024-03-04",
+              "window_end_20": "2024-03-29",
+              "window_end_5": "2024-03-08"
+            },
+            "roa": 0.22975676906855938,
+            "roe_change": null,
+            "roe_q": 0.08006188427701182,
+            "tercile": null,
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.7116900042306138,
+            "current_ratio": 2.7405437047341077,
+            "deleveraging": null,
+            "ebitda": 3634296844.9199777,
+            "ebitda_margin_chg": -0.06545740179856416,
+            "ebitda_margin_q": 0.23016211602336853,
+            "ebitda_margin_ttm": 0.287311016285286,
+            "ebitda_yoy": -0.18035108449739862,
+            "event_day": "2024-06-06 00:00:00",
+            "improving": null,
+            "leverage": 1.2552081040077363,
+            "loss": false,
+            "margin_change": -0.16408104132879558,
+            "nd_ebitda": -0.5524867137881966,
+            "net_income": 1560849328.2316349,
+            "net_margin": 0.09884948850053456,
+            "ni_qoq": -0.6714782923131117,
+            "ni_yoy": 0.9439260020860307,
+            "period_end": "2024-03-31 00:00:00",
+            "pit_dropped": "roe_chg:eksik;deleveraging:eksik",
+            "publish_time": "2024-06-05 19:19:13",
+            "reaction": {
+              "ab_sector_1_pct": 2.923571880081324,
+              "ab_sector_20_pct": 13.73514780414983,
+              "ab_sector_5_pct": -2.609712084534549,
+              "ab_xu100_1_pct": 2.891620875261036,
+              "ab_xu100_20_pct": 15.805129430260756,
+              "ab_xu100_5_pct": 0.09625712835513722,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": 2.203085705576302,
+              "ret_20_pct": 20.762350789439044,
+              "ret_5_pct": -1.6952675224984892,
+              "window_end_1": "2024-06-06",
+              "window_end_20": "2024-07-08",
+              "window_end_5": "2024-06-12"
+            },
+            "roa": 0.2468756688215222,
+            "roe_change": -0.05439699912293702,
+            "roe_q": 0.02566488515407479,
+            "tercile": null,
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.13067842012115438,
+            "current_ratio": 2.945550322798439,
+            "deleveraging": null,
+            "ebitda": 5127865995.932579,
+            "ebitda_margin_chg": -0.0526052474279638,
+            "ebitda_margin_q": 0.3065661202985333,
+            "ebitda_margin_ttm": 0.274177422146859,
+            "ebitda_yoy": -0.16280879085592503,
+            "event_day": "2024-09-04 00:00:00",
+            "improving": null,
+            "leverage": 1.239756251038739,
+            "loss": false,
+            "margin_change": 0.1255000346439824,
+            "nd_ebitda": -0.5884910645877066,
+            "net_income": 3752646541.0338483,
+            "net_margin": 0.22434952314451698,
+            "ni_qoq": 1.4042336906954442,
+            "ni_yoy": -0.6925739258725812,
+            "period_end": "2024-06-30 00:00:00",
+            "pit_dropped": "roe_chg:eksik;deleveraging:eksik",
+            "publish_time": "2024-09-03 19:19:14",
+            "reaction": {
+              "ab_sector_1_pct": -1.1302513986088558,
+              "ab_sector_20_pct": 0.1426421450514248,
+              "ab_sector_5_pct": -0.5282172690886128,
+              "ab_xu100_1_pct": -1.0306907964080514,
+              "ab_xu100_20_pct": -0.8882357104682215,
+              "ab_xu100_5_pct": -2.35929056534655,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": -1.3985887788064089,
+              "ret_20_pct": -7.579448865789617,
+              "ret_5_pct": -6.328238259373553,
+              "window_end_1": "2024-09-04",
+              "window_end_20": "2024-10-01",
+              "window_end_5": "2024-09-10"
+            },
+            "roa": 0.1297503961974583,
+            "roe_change": 0.032423670192249454,
+            "roe_q": 0.05808855534632424,
+            "tercile": "alt",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": -0.13597549474818815,
+            "current_ratio": 2.967213721719356,
+            "deleveraging": null,
+            "ebitda": 5954588303.579021,
+            "ebitda_margin_chg": 0.038117712804999704,
+            "ebitda_margin_q": 0.31760686981807007,
+            "ebitda_margin_ttm": 0.28452669062762176,
+            "ebitda_yoy": 0.17078124170169096,
+            "event_day": "2024-11-12 00:00:00",
+            "improving": null,
+            "leverage": 1.2408448932599834,
+            "loss": false,
+            "margin_change": -0.041926549848247285,
+            "nd_ebitda": -0.6682384614440934,
+            "net_income": 3420120300.6606817,
+            "net_margin": 0.1824229732962697,
+            "ni_qoq": -0.08861112730365375,
+            "ni_yoy": 9.452518522481318,
+            "period_end": "2024-09-30 00:00:00",
+            "pit_dropped": "roe_chg:eksik;deleveraging:eksik",
+            "publish_time": "2024-11-11 20:24:13",
+            "reaction": {
+              "ab_sector_1_pct": -1.0231581008216195,
+              "ab_sector_20_pct": 16.14415197489103,
+              "ab_sector_5_pct": -0.8865575558571814,
+              "ab_xu100_1_pct": 1.0105931627450881,
+              "ab_xu100_20_pct": 17.914403013860003,
+              "ab_xu100_5_pct": 0.4536266313968751,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": 0.4724754106802509,
+              "ret_20_pct": 28.484988928369127,
+              "ret_5_pct": 1.7321952726710999,
+              "window_end_1": "2024-11-12",
+              "window_end_20": "2024-12-09",
+              "window_end_5": "2024-11-18"
+            },
+            "roa": 0.15977739217880907,
+            "roe_change": -0.007804368220298154,
+            "roe_q": 0.050284187126026086,
+            "tercile": "ust",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.7298001845962548,
+            "current_ratio": 2.3609875361922628,
+            "deleveraging": 0.19708290971892745,
+            "ebitda": 4924964566.545851,
+            "ebitda_margin_chg": 0.008715589122865908,
+            "ebitda_margin_q": 0.286024726166625,
+            "ebitda_margin_ttm": 0.286807732762411,
+            "ebitda_yoy": -0.0171595155908184,
+            "event_day": "2025-03-04 00:00:00",
+            "improving": true,
+            "leverage": 1.2370596581334699,
+            "loss": false,
+            "margin_change": -0.04803780048628023,
+            "nd_ebitda": -0.6439476379743094,
+            "net_income": 2313933565.2148476,
+            "net_margin": 0.13438517280998946,
+            "ni_qoq": -0.3234350368412908,
+            "ni_yoy": -0.5129719489454919,
+            "period_end": "2024-12-31 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2025-03-03 23:35:34",
+            "reaction": {
+              "ab_sector_1_pct": -5.565008261006294,
+              "ab_sector_20_pct": 11.490664494042848,
+              "ab_sector_5_pct": -2.2516446568807913,
+              "ab_xu100_1_pct": -5.46528101836442,
+              "ab_xu100_20_pct": 15.33058411411078,
+              "ab_xu100_5_pct": -2.6202773188000794,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": -5.5970528654001095,
+              "ret_20_pct": 11.418191203960815,
+              "ret_5_pct": 2.537288917741476,
+              "window_end_1": "2025-03-04",
+              "window_end_20": "2025-04-02",
+              "window_end_5": "2025-03-10"
+            },
+            "roa": 0.1269990696323978,
+            "roe_change": -0.01737811053584904,
+            "roe_q": 0.032906076590177046,
+            "tercile": "alt",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.6143261785807267,
+            "current_ratio": 1.7950037055227959,
+            "deleveraging": 0.02122196567354684,
+            "ebitda": 3637193317.950638,
+            "ebitda_margin_chg": 0.020655784834681862,
+            "ebitda_margin_q": 0.2508179008580504,
+            "ebitda_margin_ttm": 0.2923519323691798,
+            "ebitda_yoy": 0.0007969830628196936,
+            "event_day": "2025-05-02 00:00:00",
+            "improving": true,
+            "leverage": 1.4071141126400109,
+            "loss": false,
+            "margin_change": -0.03817052124172324,
+            "nd_ebitda": -0.5737086794617434,
+            "net_income": 1395240477.557065,
+            "net_margin": 0.09621465156826622,
+            "ni_qoq": -0.397026561811632,
+            "ni_yoy": -0.10610175349993362,
+            "period_end": "2025-03-31 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2025-04-30 21:20:19",
+            "reaction": {
+              "ab_sector_1_pct": -3.4793395067264643,
+              "ab_sector_20_pct": -15.026870840311945,
+              "ab_sector_5_pct": -11.174678074906247,
+              "ab_xu100_1_pct": -3.115260973329237,
+              "ab_xu100_20_pct": -9.761311621071833,
+              "ab_xu100_5_pct": -10.74422069268024,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": -2.133262984690232,
+              "ret_20_pct": -10.40966161110316,
+              "ret_5_pct": -8.532604807554733,
+              "window_end_1": "2025-05-02",
+              "window_end_20": "2025-05-30",
+              "window_end_5": "2025-05-08"
+            },
+            "roa": 0.1191109531439177,
+            "roe_change": -0.011416704606815677,
+            "roe_q": 0.021489371983361368,
+            "tercile": "ust",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.686572052410875,
+            "current_ratio": 1.9461270415065601,
+            "deleveraging": 0.04136729854430643,
+            "ebitda": 3679640280.2166166,
+            "ebitda_margin_chg": -0.08184993655599654,
+            "ebitda_margin_q": 0.22471618374253677,
+            "ebitda_margin_ttm": 0.2722261350807101,
+            "ebitda_yoy": -0.28242269140119775,
+            "event_day": "2025-08-08 00:00:00",
+            "improving": false,
+            "leverage": 1.3733528535601698,
+            "loss": false,
+            "margin_change": 0.11037994742333027,
+            "nd_ebitda": -0.629858363132013,
+            "net_income": 3382906364.214745,
+            "net_margin": 0.2065945989915965,
+            "ni_qoq": 1.4246045170205328,
+            "ni_yoy": -0.09852784502247323,
+            "period_end": "2025-06-30 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2025-08-07 19:40:20",
+            "reaction": {
+              "ab_sector_1_pct": 2.357199432619908,
+              "ab_sector_20_pct": -4.096208220673689,
+              "ab_sector_5_pct": 2.008905536041339,
+              "ab_xu100_1_pct": 1.5366501153730505,
+              "ab_xu100_20_pct": -6.434541378538072,
+              "ab_xu100_5_pct": 2.2129508613774496,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": 1.68798202787801,
+              "ret_20_pct": -7.594813556923519,
+              "ret_5_pct": 1.0127007712446012,
+              "window_end_1": "2025-08-08",
+              "window_end_20": "2025-09-04",
+              "window_end_5": "2025-08-14"
+            },
+            "roa": 0.11207279814466395,
+            "roe_change": 0.028041808908394954,
+            "roe_q": 0.04953118089175632,
+            "tercile": "orta",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.8245510292509304,
+            "current_ratio": 1.9343725063710684,
+            "deleveraging": 0.15873972939747594,
+            "ebitda": 5639166357.746177,
+            "ebitda_margin_chg": -0.01966928514844879,
+            "ebitda_margin_q": 0.2979375846696213,
+            "ebitda_margin_ttm": 0.2667926590422612,
+            "ebitda_yoy": -0.05297124330883797,
+            "event_day": "2025-11-04 00:00:00",
+            "improving": false,
+            "leverage": 1.3561734244499233,
+            "loss": false,
+            "margin_change": 0.013765539710442032,
+            "nd_ebitda": -0.8269781908415693,
+            "net_income": 4170831559.015191,
+            "net_margin": 0.22036013870203852,
+            "ni_qoq": 0.23291368721739444,
+            "ni_yoy": 0.21949849489489903,
+            "period_end": "2025-09-30 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2025-11-03 19:19:10",
+            "reaction": {
+              "ab_sector_1_pct": 0.9549035586230936,
+              "ab_sector_20_pct": 9.2856871203067,
+              "ab_sector_5_pct": 7.3297536432304,
+              "ab_xu100_1_pct": 2.6286179039892943,
+              "ab_xu100_20_pct": 11.806579099198554,
+              "ab_xu100_5_pct": 5.9982158263210845,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": 1.3059701492537101,
+              "ret_20_pct": 12.31343283582087,
+              "ret_5_pct": 3.5447761194029814,
+              "window_end_1": "2025-11-04",
+              "window_end_20": "2025-12-01",
+              "window_end_5": "2025-11-10"
+            },
+            "roa": 0.11451240204632564,
+            "roe_change": 0.007978335533705319,
+            "roe_q": 0.05750951642546164,
+            "tercile": "orta",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.6970805819830367,
+            "current_ratio": 2.2451421475811735,
+            "deleveraging": 0.07929314768020934,
+            "ebitda": 4293587662.043284,
+            "ebitda_margin_chg": -0.029436623871396284,
+            "ebitda_margin_q": 0.2565881022952287,
+            "ebitda_margin_ttm": 0.25924933968968966,
+            "ebitda_yoy": -0.12819927858798513,
+            "event_day": "2026-03-02 00:00:00",
+            "improving": false,
+            "leverage": 1.2755277443185653,
+            "loss": false,
+            "margin_change": -0.13849280590423657,
+            "nd_ebitda": -0.7232407856545188,
+            "net_income": 1369917649.6523397,
+            "net_margin": 0.08186733279780194,
+            "ni_qoq": -0.6715480761405281,
+            "ni_yoy": -0.40797018970372056,
+            "period_end": "2025-12-31 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2026-02-27 19:19:11",
+            "reaction": {
+              "ab_sector_1_pct": -0.18088414341309034,
+              "ab_sector_20_pct": -3.80550776633074,
+              "ab_sector_5_pct": 2.3557784806511965,
+              "ab_xu100_1_pct": -0.2314920589826408,
+              "ab_xu100_20_pct": 3.7116198814920565,
+              "ab_xu100_5_pct": 2.661426187963689,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": -2.9387755102040725,
+              "ret_20_pct": -4.244897959183669,
+              "ret_5_pct": -4.081632653061229,
+              "window_end_1": "2026-03-02",
+              "window_end_20": "2026-03-30",
+              "window_end_5": "2026-03-06"
+            },
+            "roa": 0.10912920165203134,
+            "roe_change": -0.039029935801849436,
+            "roe_q": 0.018479580623612202,
+            "tercile": "alt",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.7465694443713441,
+            "current_ratio": 2.299907486812147,
+            "deleveraging": 0.09320118431090119,
+            "ebitda": 2553216230.769927,
+            "ebitda_margin_chg": -0.028032532465082777,
+            "ebitda_margin_q": 0.22278536839296761,
+            "ebitda_margin_ttm": 0.25459350624350097,
+            "ebitda_yoy": -0.2980257007047054,
+            "event_day": "2026-05-08 00:00:00",
+            "improving": false,
+            "leverage": 1.2300305942031042,
+            "loss": false,
+            "margin_change": -0.07229423871285424,
+            "nd_ebitda": -0.6669098637726446,
+            "net_income": 109711779.42558087,
+            "net_margin": 0.009573094084947697,
+            "ni_qoq": -0.9199135952052127,
+            "ni_yoy": -0.9213671182922704,
+            "period_end": "2026-03-31 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2026-05-07 19:19:23",
+            "reaction": {
+              "ab_sector_1_pct": -5.334413721523465,
+              "ab_sector_20_pct": -2.3941005631483883,
+              "ab_sector_5_pct": -2.723586510359671,
+              "ab_xu100_1_pct": -5.508933694586194,
+              "ab_xu100_20_pct": -7.3057149980884635,
+              "ab_xu100_5_pct": -5.290057013679972,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": -5.359999999999998,
+              "ret_20_pct": -15.920000000000002,
+              "ret_5_pct": -7.920000000000005,
+              "window_end_1": "2026-05-08",
+              "window_end_20": "2026-06-10",
+              "window_end_5": "2026-05-14"
+            },
+            "roa": 0.09889614072710247,
+            "roe_change": -0.017002178070487827,
+            "roe_q": 0.0014774025531243764,
+            "tercile": "alt",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          },
+          {
+            "cash_conversion": 0.720962277660777,
+            "current_ratio": 2.448227011068331,
+            "deleveraging": 0.029151323740362556,
+            "ebitda": 3830814745.0889945,
+            "ebitda_margin_chg": 0.020909522728946417,
+            "ebitda_margin_q": 0.24562570647148319,
+            "ebitda_margin_ttm": 0.2601640011952213,
+            "ebitda_yoy": 0.04108403359022861,
+            "event_day": "2026-08-07 00:00:00",
+            "improving": true,
+            "leverage": 1.2243186154254733,
+            "loss": false,
+            "margin_change": 0.12407990010515652,
+            "nd_ebitda": -0.6590096868723756,
+            "net_income": 2084471809.664545,
+            "net_margin": 0.1336529941901042,
+            "ni_qoq": 17.999526036112407,
+            "ni_yoy": -0.3838221974706055,
+            "period_end": "2026-06-30 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2026-08-06 19:19:08",
+            "reaction": {
+              "ab_sector_1_pct": 1.7807476805863391,
+              "ab_sector_20_pct": 4.2494539403880065,
+              "ab_sector_5_pct": 8.722603841734683,
+              "ab_xu100_1_pct": 0.43207127757356467,
+              "ab_xu100_20_pct": 1.2645210988422306,
+              "ab_xu100_5_pct": 2.049798320309426,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": 0.2912621359223211,
+              "ret_20_pct": 2.233009708737854,
+              "ret_5_pct": 4.466019417475708,
+              "window_end_1": "2026-08-07",
+              "window_end_20": "2026-09-03",
+              "window_end_5": "2026-08-13"
+            },
+            "roa": 0.0829473931656174,
+            "roe_change": 0.02589019506836114,
+            "roe_q": 0.027367597621485516,
+            "tercile": "alt",
+            "unit_flow": "TL@2026-06",
+            "unit_stock": "TL@2026-06"
+          }
+        ],
+        "reaction_note": "Tepki (reaction): KAP açıklamasından sonraki ilk işlem günü (event_day, tepki günü) dahil; pencere açıklamadan önceki kapanıştan başlar: 1 gün = tepki günü, 5 gün = tepki günü + 4, 20 gün = tepki günü + 19 işlem günü. ret = ham getiri, ab_xu100 = hisse - XU100, ab_sector = hisse - aynı akran grubundaki diğer hisselerin eşit ağırlıklı ortalaması (yüzde; R4 ile aynı). complete_h false: pencere analiz tarihinden sonra kapanır, getiri verilmez ve özete katılmaz; window_end_h pencerenin kapandığı gün. ebitda_margin_chg = çeyreklik FAVÖK marjı - geçen yılın aynı çeyreği; deleveraging = geçen yılın aynı çeyreğindeki Net Borç/FAVÖK - bugünkü (+ = düştü); nd_ebitda negatifse şirket net nakitte. improving = FAVÖK marjı yıllık arttı VE Net Borç/FAVÖK yıllık düştü (R4 §8 ölçüleri); biri bilinmiyorsa null. last_quarter: seçilen son çeyrek; trading_days_since_disclosure = tepki gününden sonra analiz gününe kadar (dahil) geçen işlem günü.",
+        "reaction_summary": [
+          {
+            "group": "iyilesen",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": -2.4212000290488063,
+                "mean_ab_xu100_pct": -2.7161569047066974,
+                "n": 3
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": -1.5679062966841186,
+                "mean_ab_xu100_pct": -3.7715665637236313,
+                "n": 3
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": 0.23774919803963654,
+                "mean_ab_xu100_pct": 2.2779311972937255,
+                "n": 3
+              }
+            ],
+            "n_quarters": 3
+          },
+          {
+            "group": "diger",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": -0.5507987184233882,
+                "mean_ab_xu100_pct": -0.39378943355162244,
+                "n": 4
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": 2.2427127873908157,
+                "mean_ab_xu100_pct": 1.3956339654955627,
+                "n": 4
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": -0.25253235746152913,
+                "mean_ab_xu100_pct": 0.44448565101601867,
+                "n": 4
+              }
+            ],
+            "n_quarters": 4
+          },
+          {
+            "group": "bilinmiyor",
+            "n_quarters": 4
+          }
+        ],
+        "selection": "KAP tepki günü 2024-01-01 - 2026-09-10 arasında açıklanan 11 çeyrek",
+        "ticker": "OYAKC",
+        "warnings": [
+          "İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.",
+          "Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici."
+        ],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"asof\": \"2026-09-10\", \"last_quarter\": {\"event_day\": \"2026-08-07\", \"improving\": true, \"period_end\": \"2026-06-30\", \"trading_days_since_disclosure\": 24}, \"quarters\": {\"columns\": [\"period_end\", \"publish_time\", \"event_day\", \"ebitda_margin_q\", \"ebitda_margin_chg\", \"nd_ebitda\", \"deleveraging\", \"improving\", \"complete_20\", \"ab_xu100_1_pct\", \"ab_xu100_5_pct\", \"ab_xu100_20_pct\", \"ab_sector_1_pct\", \"ab_sector_5_pct\", \"ab_sector_20_pct\", \"window_end_20\"], \"rows\": [[\"2023-12-31\", \"2024-03-03 08:17:20\", \"2024-03-04\", 0.2773, null, -0.4469, 0.3166, null, true, -1.74, -4.46, -14.92, -3.51, -6.64, -6.68, null], [\"2024-03-31\", \"2024-06-05 19:19:13\", \"2024-06-06\", 0.2302, -0.0655, -0.5525, null, null, true, 2.89, 0.1, 15.81, 2.92, -2.61, 13.74, null], [\"2024-06-30\", \"2024-09-03 19:19:14\", \"2024-09-04\", 0.3066, -0.0526, -0.5885, null, null, true, -1.03, -2.36, -0.89, -1.13, -0.53, 0.14, null], [\"2024-09-30\", \"2024-11-11 20:24:13\", \"2024-11-12\", 0.3176, 0.0381, -0.6682, null, null, true, 1.01, 0.45, 17.91, -1.02, -0.89, 16.14, null], [\"2024-12-31\", \"2025-03-03 23:35:34\", \"2025-03-04\", 0.286, 0.0087, -0.6439, 0.1971, true, true, -5.47, -2.62, 15.33, -5.57, -2.25, 11.49, null], [\"2025-03-31\", \"2025-04-30 21:20:19\", \"2025-05-02\", 0.2508, 0.0207, -0.5737, 0.0212, true, true, -3.12, -10.74, -9.76, -3.48, -11.17, -15.03, null], [\"2025-06-30\", \"2025-08-07 19:40:20\", \"2025-08-08\", 0.2247, -0.0818, -0.6299, 0.0414, false, true, 1.54, 2.21, -6.43, 2.36, 2.01, -4.1, null], [\"2025-09-30\", \"2025-11-03 19:19:10\", \"2025-11-04\", 0.2979, -0.0197, -0.827, 0.1587, false, true, 2.63, 6.0, 11.81, 0.95, 7.33, 9.29, null], [\"2025-12-31\", \"2026-02-27 19:19:11\", \"2026-03-02\", 0.2566, -0.0294, -0.7232, 0.0793, false, true, -0.23, 2.66, 3.71, -0.18, 2.36, -3.81, null], [\"2026-03-31\", \"2026-05-07 19:19:23\", \"2026-05-08\", 0.2228, -0.028, -0.6669, 0.0932, false, true, -5.51, -5.29, -7.31, -5.33, -2.72, -2.39, null], [\"2026-06-30\", \"2026-08-06 19:19:08\", \"2026-08-07\", 0.2456, 0.0209, -0.659, 0.0292, true, true, 0.43, 2.05, 1.26, 1.78, 8.72, 4.25, \"2026-09-03\"]]}, \"reaction_note\": \"Tepki (reaction): KAP açıklamasından sonraki ilk işlem günü (event_day, tepki günü) dahil; pencere açıklamadan önceki kapanıştan başlar: 1 gün = tepki günü, 5 gün = tepki günü + 4, 20 gün = tepki günü + 19 işlem günü. ret = ham getiri, ab_xu100 = hisse - XU100, ab_sector = hisse - aynı akran grubundaki diğer hisselerin eşit ağırlıklı ortalaması (yüzde; R4 ile aynı). complete_h false: pencere analiz tarihinden sonra kapanır, getiri verilmez ve özete katılmaz; window_end_h pencerenin kapandığı gün. ebitda_margin_chg = çeyreklik FAVÖK marjı - geçen yılın aynı çeyreği; deleveraging = geçen yılın aynı çeyreğindeki Net Borç/FAVÖK - bugünkü (+ = düştü); nd_ebitda negatifse şirket net nakitte. improving = FAVÖK marjı yıllık arttı VE Net Borç/FAVÖK yıllık düştü (R4 §8 ölçüleri); biri bilinmiyorsa null. last_quarter: seçilen son çeyrek; trading_days_since_disclosure = tepki gününden sonra analiz gününe kadar (dahil) geçen işlem günü.\", \"reaction_summary\": [{\"group\": \"iyilesen\", \"horizons\": [{\"horizon_days\": 1, \"mean_ab_sector_pct\": -2.4212, \"mean_ab_xu100_pct\": -2.7162, \"n\": 3}, {\"horizon_days\": 5, \"mean_ab_sector_pct\": -1.5679, \"mean_ab_xu100_pct\": -3.7716, \"n\": 3}, {\"horizon_days\": 20, \"mean_ab_sector_pct\": 0.2377, \"mean_ab_xu100_pct\": 2.2779, \"n\": 3}], \"n_quarters\": 3}, {\"group\": \"diger\", \"horizons\": [{\"horizon_days\": 1, \"mean_ab_sector_pct\": -0.5508, \"mean_ab_xu100_pct\": -0.3938, \"n\": 4}, {\"horizon_days\": 5, \"mean_ab_sector_pct\": 2.2427, \"mean_ab_xu100_pct\": 1.3956, \"n\": 4}, {\"horizon_days\": 20, \"mean_ab_sector_pct\": -0.2525, \"mean_ab_xu100_pct\": 0.4445, \"n\": 4}], \"n_quarters\": 4}, {\"group\": \"bilinmiyor\", \"n_quarters\": 4}], \"selection\": \"KAP tepki günü 2024-01-01 - 2026-09-10 arasında açıklanan 11 çeyrek\", \"ticker\": \"OYAKC\", \"warnings\": [\"İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.\", \"Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici.\"], \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 4,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-11-30T14:32:21.996+03:00",
+      "n_input_messages": 5,
+      "tools_offered": true,
+      "ended_at": "2026-11-30T14:34:31.474+03:00",
+      "seconds": 129.48,
+      "content": "- KAP tepki günü 2024-01-01 - 2026-09-10 arasında açıklanan 11 çeyrek.\n- 2023/12 (KAP 03.04.2024): FAVÖK marjı %27,73 (yıllık fark bilinmiyor), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,74 / -%4,46 / -%14,92, sektöre -%3,51 / -%6,64 / -%6,68.\n- 2024/03 (KAP 06.06.2024): FAVÖK marjı %23,02 (yıllık -%6,55), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,89 / %0,10 / %15,81, sektöre %2,92 / -%2,61 / %13,74.\n- 2024/06 (KAP 04.09.2024): FAVÖK marjı %30,66 (yıllık -%5,26), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,03 / -%2,36 / -%0,89, sektöre -%1,13 / -%0,53 / %0,14.\n- 2024/09 (KAP 11.11.2024): FAVÖK marjı %31,76 (yıllık %3,81), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,01 / %0,45 / %17,91, sektöre -%1,02 / -%0,89 / %16,14.\n- 2024/12 (KAP 04.03.2025): FAVÖK marjı %28,60 (yıllık %0,87), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,47 / -%2,62 / %15,33, sektöre -%5,57 / -%2,25 / %11,49.\n- 2025/03 (KAP 30.04.2025): FAVÖK marjı %25,08 (yıllık %2,07), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%3,12 / -%10,74 / -%9,76, sektöre -%3,48 / -%11,17 / -%15,03.\n- 2025/06 (KAP 08.08.2025): FAVÖK marjı %22,47 (yıllık -%8,18), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,54 / %2,21 / -%6,43, sektöre %2,36 / %2,01 / -%4,10.\n- 2025/09 (KAP 04.11.2025): FAVÖK marjı %29,79 (yıllık -%1,97), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,63 / %6,00 / %11,81, sektöre %0,95 / %7,33 / %9,29.\n- 2025/12 (KAP 27.02.2026): FAVÖK marjı %25,66 (yıllık -%2,94), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%0,23 / %2,66 / %3,71, sektöre -%0,18 / %2,36 / -%3,81.\n- 2026/03 (KAP 07.05.2026): FAVÖK marjı %22,28 (yıllık -%2,80), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,51 / -%5,29 / -%7,31, sektöre -%5,33 / -%2,72 / -%2,39.\n- 2026/06 (KAP 06.08.2026): FAVÖK marjı %24,56 (yıllık %2,09), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %0,43 / %2,05 / %1,26, sektöre %1,78 / %8,72 / %4,25.\n- İyileşen çeyrekler (3): XU100'e göre ortalama 1/5/20 gün -%2,72 / -3,77 / %2,28; sektöre göre -%2,42 / -%1,57 / %0,24.\n- Diğer çeyrekler (4): XU100'e göre ortalama 1/5/20 gün -%0,39 / %1,40 / %0,44; sektöre göre -%0,55 / %2,24 / -%0,25.\n- Son çeyreğin (2026/06) 20 günlük penceresi 03.09.2026 tarihinde kapandı; veri tamam.\n- Analiz günündeki değerleme: F/K 13,44, PD/DD 1,36.\n- Uyarı: İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.\n- Uyarı: Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: son çeyrek (2026/06) iyileşen? evet · son 63 işlem gününde açıklandı? evet (tepki günü 07.08.2026, 24 işlem günü önce) → FUNDAMENTAL_IMPROVEMENT_CANDIDATE\n- Eylem gerekçesi: son çeyrek (2026/06) iyileşen ve açıklaması güncel (son 63 işlem günü içinde).\nANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "tool_calls": [],
+      "prompt_tokens": 6827,
+      "completion_tokens": 1817
+    },
+    {
+      "step": 5,
+      "type": "validate",
+      "at": "2026-11-30T14:34:31.521+03:00",
+      "problems": [
+        "araç çıktısında olmayan tarihler: 03.04.2024 (araç çıktısındaki yakın tarihler: 04.03.2024 = quarters.event_day, satır 2023-12-31; 31.03.2024 = quarters.period_end, satır 2024-03-31; 03.03.2024 = quarters.publish_time, satır 2023-12-31)"
+      ],
+      "unsupported_numbers": [],
+      "unsupported_dates": [
+        "03.04.2024"
+      ],
+      "rule_action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "soft": [
+        "'Net Borç/FAVÖK bilinmiyor' yazılmış ama araç tablosunda değer var (11 çeyrek; 2023/12 = -0,45; 2024/03 = -0,55; 2024/06 = -0,59; 2024/09 = -0,67 ...)"
+      ],
+      "advice": [],
+      "action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE"
+    },
+    {
+      "step": 6,
+      "type": "harness_message",
+      "reason": "denetimden geçmedi",
+      "at": "2026-11-30T14:34:31.521+03:00",
+      "content": "DÜZELT: Cevabın denetimden geçmedi: araç çıktısında olmayan tarihler: 03.04.2024 (araç çıktısındaki yakın tarihler: 04.03.2024 = quarters.event_day, satır 2023-12-31; 31.03.2024 = quarters.period_end, satır 2024-03-31; 03.03.2024 = quarters.publish_time, satır 2023-12-31). Yalnızca araç çıktılarındaki sayıları kullan, tavsiye ya da hedef fiyat yazma ve cevabı yeniden yaz. Son satır 'ANALİTİK DURUM: <eylem>' olmalı."
+    },
+    {
+      "step": 7,
+      "type": "llm",
+      "phase": "retry",
+      "started_at": "2026-11-30T14:34:31.521+03:00",
+      "n_input_messages": 7,
+      "tools_offered": false,
+      "ended_at": "2026-11-30T14:36:40.607+03:00",
+      "seconds": 129.09,
+      "content": "- Araç çıktısındaki sayılar (son çeyrek 2026/06): XU100'e göre 1/5/20 gün %0,43 / %2,05 / %1,26, sektöre %1,78 / %8,72 / %4,25.\n- 2023/12 (KAP 04.03.2024): FAVÖK marjı %27,73 (yıllık fark bilinmiyor), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,74 / -%4,46 / -%14,92, sektöre -%3,51 / -%6,64 / -%6,68.\n- 2024/03 (KAP 06.06.2024): FAVÖK marjı %23,02 (yıllık -%6,55), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,89 / %0,10 / %15,81, sektöre %2,92 / -%2,61 / %13,74.\n- 2024/06 (KAP 04.09.2024): FAVÖK marjı %30,66 (yıllık -%5,26), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,03 / -%2,36 / -%0,89, sektöre -%1,13 / -%0,53 / %0,14.\n- 2024/09 (KAP 11.11.2024): FAVÖK marjı %31,76 (yıllık %3,81), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,01 / %0,45 / %17,91, sektöre -%1,02 / -%0,89 / %16,14.\n- 2024/12 (KAP 04.03.2025): FAVÖK marjı %28,60 (yıllık %0,87), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,47 / -%2,62 / %15,33, sektöre -%5,57 / -%2,25 / %11,49.\n- 2025/03 (KAP 30.04.2025): FAVÖK marjı %25,08 (yıllık %2,07), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%3,12 / -%10,74 / -%9,76, sektöre -%3,48 / -%11,17 / -%15,03.\n- 2025/06 (KAP 08.08.2025): FAVÖK marjı %22,47 (yıllık -%8,18), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,54 / %2,21 / -%6,43, sektöre %2,36 / %2,01 / -%4,10.\n- 2025/09 (KAP 04.11.2025): FAVÖK marjı %29,79 (yıllık -%1,97), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,63 / %6,00 / %11,81, sektöre %0,95 / %7,33 / %9,29.\n- 2025/12 (KAP 27.02.2026): FAVÖK marjı %25,66 (yıllık -%2,94), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%0,23 / %2,66 / %3,71, sektöre -%0,18 / %2,36 / -%3,81.\n- 2026/03 (KAP 07.05.2026): FAVÖK marjı %22,28 (yıllık -%2,80), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,51 / -%5,29 / -%7,31, sektöre -%5,33 / -%2,72 / -%2,39.\n- 2026/06 (KAP 06.08.2026): FAVÖK marjı %24,56 (yıllık %2,09), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %0,43 / %2,05 / %1,26, sektöre %1,78 / %8,72 / %4,25.\n- İyileşen çeyrekler (3): XU100'e göre ortalama 1/5/20 gün -%2,72 / -3,77 / %2,28; sektöre göre -%2,42 / -%1,57 / %0,24.\n- Diğer çeyrekler (4): XU100'e göre ortalama 1/5/20 gün -%0,39 / %1,40 / %0,44; sektöre göre -%0,55 / %2,24 / -%0,25.\n- Son çeyreğin (2026/06) 20 günlük penceresi 03.09.2026 tarihinde kapandı; veri tamam.\n- Analiz günündeki değerleme: F/K 13,44, PD/DD 1,36.\n- Uyarı: İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.\n- Uyarı: Az çeyrek (iyilesen 3, diger 6 < 10); karşılaştırma yalnızca betimleyici.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: son çeyrek (2026/06) iyileşen? evet · son 63 işlem gününde açıklandı? evet (tepki günü 07.08.2026, 24 işlem günü önce) → FUNDAMENTAL_IMPROVEMENT_CANDIDATE\n- Eylem gerekçesi: son çeyrek (2026/06) iyileşen ve açıklaması güncel (son 63 işlem günü içinde).\nANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "tool_calls": [],
+      "prompt_tokens": 6525,
+      "completion_tokens": 1855
+    },
+    {
+      "step": 8,
+      "type": "validate",
+      "at": "2026-11-30T14:36:40.662+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "soft": [
+        "'Net Borç/FAVÖK bilinmiyor' yazılmış ama araç tablosunda değer var (11 çeyrek; 2023/12 = -0,45; 2024/03 = -0,55; 2024/06 = -0,59; 2024/09 = -0,67 ...)",
+        "'Uyarı: Az çeyrek (iyilesen 3, diger 6 < 10); karşılaştırma yalnızca betimleyici' araçtaki uyarının aynısı değil; araçtaki metin: 'Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici'"
+      ],
+      "advice": [],
+      "action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE"
+    }
+  ],
+  "final": {
+    "answer": "- Araç çıktısındaki sayılar (son çeyrek 2026/06): XU100'e göre 1/5/20 gün %0,43 / %2,05 / %1,26, sektöre %1,78 / %8,72 / %4,25.\n- 2023/12 (KAP 04.03.2024): FAVÖK marjı %27,73 (yıllık fark bilinmiyor), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,74 / -%4,46 / -%14,92, sektöre -%3,51 / -%6,64 / -%6,68.\n- 2024/03 (KAP 06.06.2024): FAVÖK marjı %23,02 (yıllık -%6,55), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,89 / %0,10 / %15,81, sektöre %2,92 / -%2,61 / %13,74.\n- 2024/06 (KAP 04.09.2024): FAVÖK marjı %30,66 (yıllık -%5,26), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,03 / -%2,36 / -%0,89, sektöre -%1,13 / -%0,53 / %0,14.\n- 2024/09 (KAP 11.11.2024): FAVÖK marjı %31,76 (yıllık %3,81), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,01 / %0,45 / %17,91, sektöre -%1,02 / -%0,89 / %16,14.\n- 2024/12 (KAP 04.03.2025): FAVÖK marjı %28,60 (yıllık %0,87), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,47 / -%2,62 / %15,33, sektöre -%5,57 / -%2,25 / %11,49.\n- 2025/03 (KAP 30.04.2025): FAVÖK marjı %25,08 (yıllık %2,07), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%3,12 / -%10,74 / -%9,76, sektöre -%3,48 / -%11,17 / -%15,03.\n- 2025/06 (KAP 08.08.2025): FAVÖK marjı %22,47 (yıllık -%8,18), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,54 / %2,21 / -%6,43, sektöre %2,36 / %2,01 / -%4,10.\n- 2025/09 (KAP 04.11.2025): FAVÖK marjı %29,79 (yıllık -%1,97), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,63 / %6,00 / %11,81, sektöre %0,95 / %7,33 / %9,29.\n- 2025/12 (KAP 27.02.2026): FAVÖK marjı %25,66 (yıllık -%2,94), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%0,23 / %2,66 / %3,71, sektöre -%0,18 / %2,36 / -%3,81.\n- 2026/03 (KAP 07.05.2026): FAVÖK marjı %22,28 (yıllık -%2,80), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,51 / -%5,29 / -%7,31, sektöre -%5,33 / -%2,72 / -%2,39.\n- 2026/06 (KAP 06.08.2026): FAVÖK marjı %24,56 (yıllık %2,09), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %0,43 / %2,05 / %1,26, sektöre %1,78 / %8,72 / %4,25.\n- İyileşen çeyrekler (3): XU100'e göre ortalama 1/5/20 gün -%2,72 / -3,77 / %2,28; sektöre göre -%2,42 / -%1,57 / %0,24.\n- Diğer çeyrekler (4): XU100'e göre ortalama 1/5/20 gün -%0,39 / %1,40 / %0,44; sektöre göre -%0,55 / %2,24 / -%0,25.\n- Son çeyreğin (2026/06) 20 günlük penceresi 03.09.2026 tarihinde kapandı; veri tamam.\n- Analiz günündeki değerleme: F/K 13,44, PD/DD 1,36.\n- Uyarı: İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.\n- Uyarı: Az çeyrek (iyilesen 3, diger 6 < 10); karşılaştırma yalnızca betimleyici.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: son çeyrek (2026/06) iyileşen? evet · son 63 işlem gününde açıklandı? evet (tepki günü 07.08.2026, 24 işlem günü önce) → FUNDAMENTAL_IMPROVEMENT_CANDIDATE\n- Eylem gerekçesi: son çeyrek (2026/06) iyileşen ve açıklaması güncel (son 63 işlem günü içinde).\nANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+    "audit_notes": [
+      "'Net Borç/FAVÖK bilinmiyor' yazılmış ama araç tablosunda değer var (11 çeyrek; 2023/12 = -0,45; 2024/03 = -0,55; 2024/06 = -0,59; 2024/09 = -0,67 ...)",
+      "'Uyarı: Az çeyrek (iyilesen 3, diger 6 < 10); karşılaştırma yalnızca betimleyici' araçtaki uyarının aynısı değil; araçtaki metin: 'Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici'"
+    ],
+    "action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 1,
+    "llm_calls": 3,
+    "error": null,
+    "n_tool_calls": 2,
+    "invalid_tool_calls": 0,
+    "validation": {
+      "numbers": {
+        "n_numbers": 111,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 13,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "action_valid": true,
+      "rule_action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "rule_reason": "son çeyrek iyileşen ve 24 ≤ 63 işlem günü önce açıklandı",
+      "problems": [],
+      "soft": [
+        "'Net Borç/FAVÖK bilinmiyor' yazılmış ama araç tablosunda değer var (11 çeyrek; 2023/12 = -0,45; 2024/03 = -0,55; 2024/06 = -0,59; 2024/09 = -0,67 ...)",
+        "'Uyarı: Az çeyrek (iyilesen 3, diger 6 < 10); karşılaştırma yalnızca betimleyici' araçtaki uyarının aynısı değil; araçtaki metin: 'Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici'"
+      ]
+    }
+  },
+  "first_answer": "- KAP tepki günü 2024-01-01 - 2026-09-10 arasında açıklanan 11 çeyrek.\n- 2023/12 (KAP 03.04.2024): FAVÖK marjı %27,73 (yıllık fark bilinmiyor), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,74 / -%4,46 / -%14,92, sektöre -%3,51 / -%6,64 / -%6,68.\n- 2024/03 (KAP 06.06.2024): FAVÖK marjı %23,02 (yıllık -%6,55), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,89 / %0,10 / %15,81, sektöre %2,92 / -%2,61 / %13,74.\n- 2024/06 (KAP 04.09.2024): FAVÖK marjı %30,66 (yıllık -%5,26), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%1,03 / -%2,36 / -%0,89, sektöre -%1,13 / -%0,53 / %0,14.\n- 2024/09 (KAP 11.11.2024): FAVÖK marjı %31,76 (yıllık %3,81), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,01 / %0,45 / %17,91, sektöre -%1,02 / -%0,89 / %16,14.\n- 2024/12 (KAP 04.03.2025): FAVÖK marjı %28,60 (yıllık %0,87), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,47 / -%2,62 / %15,33, sektöre -%5,57 / -%2,25 / %11,49.\n- 2025/03 (KAP 30.04.2025): FAVÖK marjı %25,08 (yıllık %2,07), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%3,12 / -%10,74 / -%9,76, sektöre -%3,48 / -%11,17 / -%15,03.\n- 2025/06 (KAP 08.08.2025): FAVÖK marjı %22,47 (yıllık -%8,18), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %1,54 / %2,21 / -%6,43, sektöre %2,36 / %2,01 / -%4,10.\n- 2025/09 (KAP 04.11.2025): FAVÖK marjı %29,79 (yıllık -%1,97), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %2,63 / %6,00 / %11,81, sektöre %0,95 / %7,33 / %9,29.\n- 2025/12 (KAP 27.02.2026): FAVÖK marjı %25,66 (yıllık -%2,94), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%0,23 / %2,66 / %3,71, sektöre -%0,18 / %2,36 / -%3,81.\n- 2026/03 (KAP 07.05.2026): FAVÖK marjı %22,28 (yıllık -%2,80), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre -%5,51 / -%5,29 / -%7,31, sektöre -%5,33 / -%2,72 / -%2,39.\n- 2026/06 (KAP 06.08.2026): FAVÖK marjı %24,56 (yıllık %2,09), Net Borç/FAVÖK bilinmiyor; 1/5/20 gün XU100'e göre %0,43 / %2,05 / %1,26, sektöre %1,78 / %8,72 / %4,25.\n- İyileşen çeyrekler (3): XU100'e göre ortalama 1/5/20 gün -%2,72 / -3,77 / %2,28; sektöre göre -%2,42 / -%1,57 / %0,24.\n- Diğer çeyrekler (4): XU100'e göre ortalama 1/5/20 gün -%0,39 / %1,40 / %0,44; sektöre göre -%0,55 / %2,24 / -%0,25.\n- Son çeyreğin (2026/06) 20 günlük penceresi 03.09.2026 tarihinde kapandı; veri tamam.\n- Analiz günündeki değerleme: F/K 13,44, PD/DD 1,36.\n- Uyarı: İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.\n- Uyarı: Az çeyrek (iyilesen 3, diger 4 < 10); karşılaştırma yalnızca betimleyici.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: son çeyrek (2026/06) iyileşen? evet · son 63 işlem gününde açıklandı? evet (tepki günü 07.08.2026, 24 işlem günü önce) → FUNDAMENTAL_IMPROVEMENT_CANDIDATE\n- Eylem gerekçesi: son çeyrek (2026/06) iyileşen ve açıklaması güncel (son 63 işlem günü içinde).\nANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

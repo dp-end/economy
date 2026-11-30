@@ -27,10 +27,15 @@ def test_hyperparameters_come_from_the_training_log():
 
 @pytest.fixture(scope="module")
 def package(tmp_path_factory):
-    out = tmp_path_factory.mktemp("submission")
+    out, src = tmp_path_factory.mktemp("submission"), tmp_path_factory.mktemp("traces")
     (out / "traces").mkdir()
-    (out / "traces" / "x.json").write_text("{}")                     # önceden üretilmiş iz kaydı silinmemeli
-    return out, M.build(out, allow_dirty=True)
+    (out / "traces" / "eski.json").write_text("{}")                  # pakette kalmış eski iz: silinmeli
+    (src / "x.json").write_text("{}")
+    (src / "INDEX.md").write_text("# dizin")
+    mp = pytest.MonkeyPatch()
+    mp.setattr(M, "TRACES", src)                                     # izler reports/traces'ten kopyalanır
+    yield out, M.build(out, allow_dirty=True)
+    mp.undo()
 
 
 def test_every_listed_file_exists_with_its_hash(package):
@@ -39,7 +44,8 @@ def test_every_listed_file_exists_with_its_hash(package):
     for f in m["files"]:
         p = out / f["path"]
         assert p.stat().st_size == f["bytes"] and hashlib.sha256(p.read_bytes()).hexdigest() == f["sha256"]
-    assert m["traces"]["n"] == 1 and (out / "traces" / "x.json").exists()
+    assert m["traces"]["n"] == 1 and (out / "traces" / "x.json").exists() and (out / "traces" / "INDEX.md").exists()
+    assert not (out / "traces" / "eski.json").exists() and m["traces"]["index"]["path"] == "traces/INDEX.md"
 
 
 def test_adapters_and_model_identity(package):

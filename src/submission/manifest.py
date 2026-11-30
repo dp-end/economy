@@ -7,7 +7,7 @@ Duyurunun istediği ekler ve buradaki yerleri:
   model ağırlıkları         adapter/mlx (canlı sistemde çalışan, asıl) + adapter/peft (Kaggle eğitim çıktısı; MLX
                             bundan src/finetune/peft_to_mlx ile çevrildi); taban model adı, sürümü, kaynağı manifestte
   RAG dosyası               rag/knowledge_base.json (src/submission/knowledge_base, her paketlemede yeniden üretilir)
-  iz kayıtları              traces/ (5 senaryo; ayrı adımda üretilir, bu script yalnızca listeler, silmez)
+  iz kayıtları              traces/ (5 senaryonun bütün soru-cevap kayıtları + INDEX.md; reports/traces'ten kopyalanır)
 Kullanıcı kararları (28 Kasım 2026): iki adaptör (asıl MLX), eğitim dosyalarının hepsi + hiperparametre JSON,
 code.zip + GitHub commit, submission/ klasörü (git'e girmez) + script + zip.
 
@@ -28,6 +28,7 @@ from src.harness import question_mode as QM
 from src.submission import knowledge_base as K
 
 OUT = Path("submission")
+TRACES = Path("reports/traces")
 DIST = Path("dist")
 VERSION = 1
 REPO_URL = "https://github.com/dp-end/economy"
@@ -149,7 +150,7 @@ def build(out: Path = OUT, allow_dirty: bool = False) -> dict:
     if dirty and not allow_dirty:
         raise SystemExit("commit edilmemiş değişiklik var: code.zip commit'ten üretilir, önce commit et "
                          "(deneme için --allow-dirty)")
-    for d in ("code", "adapter", "finetune", "rag", "evaluation"):     # traces/ ayrı adımda üretilir: silinmez
+    for d in ("code", "adapter", "finetune", "rag", "evaluation", "traces"):
         shutil.rmtree(out / d, ignore_errors=True)
     files = []
 
@@ -195,9 +196,12 @@ def build(out: Path = OUT, allow_dirty: bool = False) -> dict:
                "taban / v1 / v4 karşılaştırması (60 görülmemiş soru)")
     files.append(ev)
 
-    traces = sorted((out / "traces").glob("*.json")) if (out / "traces").exists() else []
-    tr = [entry(out, t, "iz kaydı") for t in traces]
-    files += tr
+    # İz kayıtları (30 Kasım 2026): reports/traces'teki bütün kayıtlar ve dizin (src/submission/trace_index); duyuru
+    # "beş senaryo için üretilen tüm soru-cevap kayıtları" istiyor, önceki denemeler ve tanı çalıştırması da dahil.
+    tr = [entry(out, put(t, out / "traces" / t.name), "iz kaydı") for t in sorted(TRACES.glob("*.json"))]
+    index = entry(out, put(TRACES / "INDEX.md", out / "traces/INDEX.md"),
+                  "iz dizini: senaryo, tur, beklenen ve sistemin eylemi, değerlendirme notu; ana izler son tur")
+    files += tr + [index]
 
     info = dict(L.LocalLLM(adapter=str(MLX_ADAPTER)).info())
     manifest = dict(
@@ -226,10 +230,21 @@ def build(out: Path = OUT, allow_dirty: bool = False) -> dict:
                          no_cloud_llm="veri üretiminde ve eğitimde bulut LLM kullanılmadı"),
         inference=dict(offline=True, cloud_api=False, server=COMMANDS["model_server"], temperature=info["temperature"],
                        seed=info["seed"], max_tokens=info["max_tokens"], max_tool_calls=QM.MAX_CALLS,
-                       correction_rounds=1),
+                       correction_rounds=1, prompt_cache="kapalı (--prompt-cache-size 0): aynı soru aynı cevabı verir",
+                       checks=dict(
+                           blocking=["araç çıktısında olmayan sayı", "araç çıktısında olmayan tarih (düzeltme isteği "
+                                     "yakın tablo tarihlerini gösterir)", "işareti ters sayı", "tavsiye / hedef fiyat",
+                                     "izinli olmayan eylem", "kurala uymayan eylem (src/harness/action_rules)",
+                                     "soruyla çelişen takvim tarifi ya da teknik koşul (araç çalıştırılmaz)"],
+                           audit_note=["kural satırı evet/hayır maddeleri", "değeri olan alan için 'bilinmiyor'",
+                                       "bozulmuş uyarı kopyası", "etiket-değer uyuşmazlığı"],
+                           note="engelleyen sorun düzeltilemezse cevap gösterilmez (ANALYSIS_UNSAFE); denetim notu "
+                                "cevabın altında, 'harness tarafından eklendi, modelin cevabı değil' başlığıyla")),
         rag=dict(file=rag, n_documents=kb["n_documents"], groups=kb["groups"], retrieval=kb["retrieval"]),
-        traces=dict(dir="traces", n=len(tr), files=tr,
-                    note="5 senaryo için önceden çalıştırılmış soru-cevap iz kayıtları"),
+        traces=dict(dir="traces", n=len(tr), index=index, files=tr,
+                    note="5 senaryo için önceden çalıştırılmış bütün soru-cevap iz kayıtları (ana izler ve önceki "
+                         "denemeler INDEX.md'de); her iz kodun commit'ini, modeli, adaptör SHA-256'sını, sıcaklık ve "
+                         "seed'i, istemleri, araç çağrılarını ve çıktılarını, zaman damgalarını ve nihai cevabı içerir"),
         evaluation=dict(file=ev),
         files=files)
     (out / "submission.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))

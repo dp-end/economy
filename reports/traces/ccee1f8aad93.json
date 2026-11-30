@@ -1,0 +1,2076 @@
+{
+  "trace_version": 1,
+  "qid": "ccee1f8aad93",
+  "started_at": "2026-11-30T01:25:06.470+03:00",
+  "ended_at": "2026-11-30T01:26:25.149+03:00",
+  "latency_seconds": 78.7,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "ec1a131510526d7e39c534c06009f7a391bd09a7",
+    "uncommitted_changes": true
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Analiz tarihinden sonrası yoktur.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD; düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek\n     ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nPGSUS 2024 başından bu yana üst Bollinger bandına dokunduğunda 5 işlem günü içinde geri çekiliyor mu? 'RSI tepe + yüksek hacim' ile 'Supertrend yukarı + bulut üstü' durumlarını karşılaştır; 5 günlük penceresi tamamlanmamış olayları dışarıda bırak."
+  },
+  "question": "PGSUS 2024 başından bu yana üst Bollinger bandına dokunduğunda 5 işlem günü içinde geri çekiliyor mu? 'RSI tepe + yüksek hacim' ile 'Supertrend yukarı + bulut üstü' durumlarını karşılaştır; 5 günlük penceresi tamamlanmamış olayları dışarıda bırak.",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-11-30T01:25:06.479+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-11-30T01:25:28.320+03:00",
+      "seconds": 21.84,
+      "content": "\n",
+      "tool_calls": [
+        {
+          "id": "3fb94f68-370d-461a-a874-47e9f629bb19",
+          "name": "detect_reversal_events",
+          "arguments": "{\"ticker\": \"PGSUS\", \"event\": \"bb_upper_touch\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"conditions\": [\"rsi_tepe+hacim_yuksek\", \"st_asagi+bulut_ustu\"]}"
+        },
+        {
+          "id": "9872378a-0fab-4336-ba9a-32cf1da0088b",
+          "name": "calculate_indicators",
+          "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2026-08-10\", \"end\": \"2026-09-10\", \"indicators\": [\"rsi_14\", \"st_dir\", \"cloud_state\", \"bb_lower\", \"bb_upper\", \"kama_slope\"]}"
+        }
+      ],
+      "prompt_tokens": 3648,
+      "completion_tokens": 176
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "3fb94f68-370d-461a-a874-47e9f629bb19",
+      "started_at": "2026-11-30T01:25:28.320+03:00",
+      "ended_at": "2026-11-30T01:25:28.593+03:00",
+      "name": "detect_reversal_events",
+      "arguments": "{\"ticker\": \"PGSUS\", \"event\": \"bb_upper_touch\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"conditions\": [\"rsi_tepe+hacim_yuksek\", \"st_asagi+bulut_ustu\"]}",
+      "args": {
+        "ticker": "PGSUS",
+        "event": "bb_upper_touch",
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "conditions": [
+          "rsi_tepe+hacim_yuksek",
+          "st_asagi+bulut_ustu"
+        ]
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "PGSUS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "event_set": "all",
+          "note": "exc_h = h gün sonra XU100'e göre fazla getiri",
+          "last_event_date": "2026-09-02",
+          "trading_days_since_last_event": 6,
+          "event_in_last_3_trading_days": false,
+          "touch_days": 94,
+          "touch_rule": "dokunuş: gün içi en düşük ≤ alt bant (üst: en yüksek ≥ üst bant); olay = art arda dokunulan günlerin ilki, olaylar arası en az 5 işlem günü"
+        },
+        "events": [
+          {
+            "date": "2026-02-03",
+            "rsi_state": "notr",
+            "vol_recent": true,
+            "st_state": "yukari",
+            "cloud_pos": "ustunde",
+            "fwd_5": -0.0076
+          },
+          {
+            "date": "2026-02-12",
+            "rsi_state": "tepe",
+            "vol_recent": true,
+            "st_state": "yukari",
+            "cloud_pos": "ustunde",
+            "fwd_5": -0.0713
+          },
+          {
+            "date": "2026-04-08",
+            "rsi_state": "notr",
+            "vol_recent": true,
+            "st_state": "asagi",
+            "cloud_pos": "altinda",
+            "fwd_5": 0.0124
+          },
+          {
+            "date": "2026-06-15",
+            "rsi_state": "notr",
+            "vol_recent": true,
+            "st_state": "yukari",
+            "cloud_pos": "altinda",
+            "fwd_5": 0.0072
+          },
+          {
+            "date": "2026-09-02",
+            "rsi_state": "dip",
+            "vol_recent": true,
+            "st_state": "asagi",
+            "cloud_pos": "altinda",
+            "fwd_5": 0.0383
+          }
+        ],
+        "n_events": 25,
+        "by_condition": [
+          {
+            "condition": "hepsi",
+            "horizons": [
+              {
+                "failure": 10,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.4039,
+                "mean_pct": -0.1482,
+                "median_pct": -0.3763,
+                "n": 25,
+                "n_incomplete": 0,
+                "success": 15,
+                "success_rate": 0.6
+              },
+              {
+                "failure": 12,
+                "horizon_days": 3,
+                "mean_exc_pct": -0.9069,
+                "mean_pct": -0.3934,
+                "median_pct": -0.2803,
+                "n": 25,
+                "n_incomplete": 0,
+                "success": 13,
+                "success_rate": 0.52
+              },
+              {
+                "failure": 11,
+                "horizon_days": 5,
+                "mean_exc_pct": -0.8271,
+                "mean_pct": 0.1942,
+                "median_pct": -0.8602,
+                "n": 25,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.56
+              },
+              {
+                "failure": 12,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.9849,
+                "mean_pct": -0.2636,
+                "median_pct": -0.9211,
+                "n": 24,
+                "n_incomplete": 1,
+                "success": 12,
+                "success_rate": 0.5
+              }
+            ],
+            "n_events": 25
+          },
+          {
+            "condition": "rsi_tepe+hacim_yuksek",
+            "horizons": [
+              {
+                "failure": 3,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.3834,
+                "mean_pct": 0.1133,
+                "median_pct": -0.7233,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.5714
+              },
+              {
+                "failure": 4,
+                "horizon_days": 3,
+                "mean_exc_pct": -1.761,
+                "mean_pct": -0.3688,
+                "median_pct": 0.1972,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 3,
+                "success_rate": 0.4286
+              },
+              {
+                "failure": 3,
+                "horizon_days": 5,
+                "mean_exc_pct": -2.2558,
+                "mean_pct": -0.6892,
+                "median_pct": -1.8746,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.5714
+              },
+              {
+                "failure": 3,
+                "horizon_days": 10,
+                "mean_exc_pct": -3.008,
+                "mean_pct": -0.5602,
+                "median_pct": -3.0088,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.5714
+              }
+            ],
+            "n_events": 7,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 7 olay (< 10); sonuç zayıf"
+          },
+          {
+            "condition": "st_asagi+bulut_ustu",
+            "horizons": [
+              {
+                "failure": 0,
+                "horizon_days": 1,
+                "mean_exc_pct": -1.712,
+                "mean_pct": -1.9511,
+                "median_pct": -1.9511,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 2,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 0,
+                "horizon_days": 3,
+                "mean_exc_pct": -3.8322,
+                "mean_pct": -3.1059,
+                "median_pct": -3.1059,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 2,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 1,
+                "horizon_days": 5,
+                "mean_exc_pct": -1.7861,
+                "mean_pct": 1.5179,
+                "median_pct": 1.5179,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 1,
+                "success_rate": 0.5
+              },
+              {
+                "failure": 1,
+                "horizon_days": 10,
+                "mean_exc_pct": -4.1283,
+                "mean_pct": 0.0935,
+                "median_pct": 0.0935,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 1,
+                "success_rate": 0.5
+              }
+            ],
+            "n_events": 2,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 2 olay (< 10); sonuç zayıf"
+          }
+        ],
+        "condition_note": "Koşullar olay günü kapanışındaki durum: rsi_dip/rsi_tepe = son 3 günde RSI(14) ≤ 35 / ≥ 65; hacim_yuksek = son 3 günde hacim z-skoru > 1; st_* = Supertrend yönü; bulut_* = fiyatın Ichimoku bulutuna göre yeri; kama_* = 5 günlük KAMA değişimi > +%0,5 / < −%0,5 / arası; trend_* = kapanış SMA200 üstünde/altında. success: h. gün kapanışı olay günü kapanışından yüksek (yükseliş olayı; düşüş olayında düşük); success_rate = success / n (penceresi tamamlanmış olaylar). mean_pct/median_pct ham getiri, mean_exc_pct XU100'e göre fazla getiri (yüzde). n_incomplete: penceresi analiz tarihini aşan, henüz bilinmediği için istatistiğe katılmayan olaylar.",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "events_note": "25 satırın son 5 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "PGSUS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "event_set": "all",
+          "note": "exc_h = h gün sonra XU100'e göre fazla getiri",
+          "last_event_date": "2026-09-02",
+          "trading_days_since_last_event": 6,
+          "event_in_last_3_trading_days": false,
+          "touch_days": 94,
+          "touch_rule": "dokunuş: gün içi en düşük ≤ alt bant (üst: en yüksek ≥ üst bant); olay = art arda dokunulan günlerin ilki, olaylar arası en az 5 işlem günü"
+        },
+        "events": [
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2024-01-08",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.014659823426839025,
+            "exc_10": -0.02025535707340631,
+            "exc_3": -0.012659988918487852,
+            "exc_5": -0.002864497136729538,
+            "fwd_1": -0.02522781965136711,
+            "fwd_10": 0.004204636608561296,
+            "fwd_3": -0.0028030910723740865,
+            "fwd_5": 0.025928592419460772,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 1.6063877075447763,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2024-01-29",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.007539649592356423,
+            "exc_10": -0.025769283932148168,
+            "exc_3": -0.01861615609486522,
+            "exc_5": -0.002472203645259352,
+            "fwd_1": -0.007232745429083587,
+            "fwd_10": 0.057198715406827416,
+            "fwd_3": 0.0019723916582421452,
+            "fwd_5": 0.03353001550792123,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 0.6102987673368698,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": true,
+            "conf_rsi": true,
+            "conf_score": 3,
+            "conf_vol": true,
+            "date": "2024-02-15",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.015533940410313973,
+            "exc_10": 0.009929966767063703,
+            "exc_3": -0.03983053017229066,
+            "exc_5": -0.030109549122755097,
+            "fwd_1": -0.014645618969956309,
+            "fwd_10": 0.004686598070386072,
+            "fwd_3": -0.028705413181114303,
+            "fwd_5": -0.018746392281543955,
+            "k1_all3": true,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": -1.9946570197521662,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": true,
+            "conf_rsi": true,
+            "conf_score": 3,
+            "conf_vol": true,
+            "date": "2024-02-29",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.017487737598785524,
+            "exc_10": -0.03856614325352481,
+            "exc_3": -0.030816599035875858,
+            "exc_5": -0.041385389765526415,
+            "fwd_1": -0.027988417956726797,
+            "fwd_10": -0.07230341305487775,
+            "fwd_3": -0.06705558468799155,
+            "fwd_5": -0.056559927954218936,
+            "k1_all3": true,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": -0.16834909993450609,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2024-04-01",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.009752146954302043,
+            "exc_10": 0.02253244279591904,
+            "exc_3": -0.03214408991094586,
+            "exc_5": -0.001596982757822607,
+            "fwd_1": -0.02249246804490057,
+            "fwd_10": 0.06261416780066908,
+            "fwd_3": -0.035258463421735886,
+            "fwd_5": 0.06382997688417724,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 0.32983249807648773,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2024-04-18",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.0051440494866501485,
+            "exc_10": 0.09824519495748474,
+            "exc_3": 0.0868154282169018,
+            "exc_5": 0.0733614511113223,
+            "fwd_1": 0.01258584754828762,
+            "fwd_10": 0.17620130645414767,
+            "fwd_3": 0.10755122891803426,
+            "fwd_5": 0.11441623667164569,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 0.8157181482846942,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": true,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": false,
+            "date": "2024-05-21",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.0019289646152347295,
+            "exc_10": 0.01100723266782666,
+            "exc_3": -0.004304026825989515,
+            "exc_5": -0.014955837287524032,
+            "fwd_1": 0.0022988505747125743,
+            "fwd_10": -0.03770114942528735,
+            "fwd_3": -0.024367816091954042,
+            "fwd_5": -0.034942528735632195,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": -0.22919265999895577,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2024-06-12",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.009879032693337564,
+            "exc_10": -0.04757800914658794,
+            "exc_3": -0.024648294004017357,
+            "exc_5": -0.011022168152387657,
+            "fwd_1": 0.012389380530973604,
+            "fwd_10": -0.030088495575221308,
+            "fwd_3": 0.031858407079645934,
+            "fwd_5": 0.04823008849557531,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": 0.5229115759017078,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2024-07-11",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.004667570302908208,
+            "exc_10": -0.05659473219399769,
+            "exc_3": 0.0029415718802852098,
+            "exc_5": -0.029422042118414704,
+            "fwd_1": -0.0009920634920634885,
+            "fwd_10": -0.06865079365079374,
+            "fwd_3": 0.012896825396825351,
+            "fwd_5": -0.01746031746031751,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 3.3787052576942145,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "icinde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2024-09-02",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.006870130221673043,
+            "exc_10": 0.06113026421720924,
+            "exc_3": -0.018711970746817852,
+            "exc_5": 0.026690458703223063,
+            "fwd_1": -0.01561181434599146,
+            "fwd_10": 0.00843881856540074,
+            "fwd_3": -0.03586497890295359,
+            "fwd_5": -0.013924050632911467,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 1.0926478722329103,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": true,
+            "conf_rsi": false,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2024-09-12",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.013412889055779198,
+            "exc_10": -0.012188617022339532,
+            "exc_3": 0.0007382839237342065,
+            "exc_5": 0.016779174907392225,
+            "fwd_1": 0.030685161832702645,
+            "fwd_10": 0.020176544766708604,
+            "fwd_3": 0.02564102564102555,
+            "fwd_5": 0.06452290878520395,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": -0.2456946700734708,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2024-09-23",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.018022185478886787,
+            "exc_10": 0.010473816864553065,
+            "exc_3": -0.006287532373851268,
+            "exc_5": -0.0035990361362664425,
+            "fwd_1": -0.003663003663003539,
+            "fwd_10": -0.07610907610907602,
+            "fwd_3": -0.012210012210012167,
+            "fwd_5": -0.02604802604802592,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 1.970151608549453,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2024-11-12",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.024488296413365473,
+            "exc_10": -0.1050990861158625,
+            "exc_3": -0.04449930792246992,
+            "exc_5": -0.034125684941071044,
+            "fwd_1": -0.016528925619834656,
+            "fwd_10": -0.060743801652892504,
+            "fwd_3": -0.02685950413223137,
+            "fwd_5": -0.03347107438016528,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 0.7807120846272775,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2025-01-20",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.010896740098420898,
+            "exc_10": 0.0652197242618916,
+            "exc_3": 0.025668654262014368,
+            "exc_5": 0.037126072568956725,
+            "fwd_1": -0.013864042933810383,
+            "fwd_10": 0.0398032200357783,
+            "fwd_3": 0.03398926654740597,
+            "fwd_5": 0.03398926654740597,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 0.225492892242396,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2025-01-30",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.016310862016393868,
+            "exc_10": 0.0725196459646944,
+            "exc_3": -0.017025011750304242,
+            "exc_5": 0.015197454703337332,
+            "fwd_1": 0.008602150537634357,
+            "fwd_10": 0.05591397849462365,
+            "fwd_3": -0.044301075268817214,
+            "fwd_5": -0.008602150537634357,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 3.1999769804614386,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2025-02-13",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.010515701636423014,
+            "exc_10": -0.010188175616190231,
+            "exc_3": 0.0062944098108195234,
+            "exc_5": 0.0018489294448422733,
+            "fwd_1": -0.014256619144602856,
+            "fwd_10": -0.027698574338085535,
+            "fwd_3": 0.006517311608961185,
+            "fwd_5": -0.008961303462321712,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 0.41237585930242737,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": true,
+            "conf_rsi": true,
+            "conf_score": 3,
+            "conf_vol": true,
+            "date": "2025-03-04",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.03516447866487438,
+            "exc_10": 0.026819073911587,
+            "exc_3": 0.026843708476294692,
+            "exc_5": 0.02584819074206557,
+            "fwd_1": 0.06454816285998022,
+            "fwd_10": 0.1181727904667329,
+            "fwd_3": 0.08838133068520349,
+            "fwd_5": 0.08043694141012914,
+            "k1_all3": true,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": -0.3630099010584642,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2025-06-10",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.002934323412977058,
+            "exc_10": -0.08040526257083003,
+            "exc_3": -0.04110104997807795,
+            "exc_5": -0.06566341002735421,
+            "fwd_1": 0.0057088487155090295,
+            "fwd_10": -0.10218839200761176,
+            "fwd_3": -0.07706945765937201,
+            "fwd_5": -0.09876308277830637,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 3.1973826642812675,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2025-08-11",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.0143042633748931,
+            "exc_10": -0.08634687638651017,
+            "exc_3": -0.058188572861743504,
+            "exc_5": -0.05403468913575815,
+            "fwd_1": -0.021897810218978075,
+            "fwd_10": -0.046532846715328424,
+            "fwd_3": -0.07755474452554745,
+            "fwd_5": -0.06386861313868608,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 1.7511135096240582,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2025-12-17",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.006247266261864448,
+            "exc_10": -0.08097310478164244,
+            "exc_3": -0.0007138053503030761,
+            "exc_5": -0.018590402555143326,
+            "fwd_1": 0.010521281683405048,
+            "fwd_10": -0.08321377331420376,
+            "fwd_3": 0.0014347202295552641,
+            "fwd_5": -0.013868962219033998,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 1.556704691078814,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2026-02-03",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.010218742270930448,
+            "exc_10": 0.03958084678372975,
+            "exc_3": 0.014005481993396018,
+            "exc_5": -0.0019992070134787765,
+            "fwd_1": -0.009073543457497668,
+            "fwd_10": 0.06494746895893022,
+            "fwd_3": -0.011461318051575908,
+            "fwd_5": -0.0076408787010505685,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": 0.47664321465235027,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "ustunde",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2026-02-12",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.00274381159997672,
+            "exc_10": -0.049052177407933883,
+            "exc_3": 0.021986339713092162,
+            "exc_5": -0.04473000508648051,
+            "fwd_1": 0.0027586206896550447,
+            "fwd_10": -0.07034482758620697,
+            "fwd_3": 0.025287356321838983,
+            "fwd_5": -0.07126436781609191,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yukselen",
+            "kama_turn": 1.0488140442933336,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "tepe",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2026-04-08",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": -0.015003878067125775,
+            "exc_10": -0.03641761440298019,
+            "exc_3": -0.050902650268309646,
+            "exc_5": -0.0404931259985295,
+            "fwd_1": -0.0037634408602149616,
+            "fwd_10": 0.022580645161290214,
+            "fwd_3": -0.01236559139784954,
+            "fwd_5": 0.01236559139784954,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 0.14387036168740375,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2026-06-15",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.012221980472300942,
+            "exc_10": -0.004407192697768014,
+            "exc_3": -0.007052797238463082,
+            "exc_5": -0.012431156397347154,
+            "fwd_1": 0.015452538631346657,
+            "fwd_10": -0.022626931567328867,
+            "fwd_3": 0.019315673289183266,
+            "fwd_5": 0.007174392935982432,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 0.09405108031510512,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2026-09-02",
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "exc_1": 0.0030362314155344405,
+            "exc_10": null,
+            "exc_3": -0.004505896977695434,
+            "exc_5": 0.005877676355625638,
+            "fwd_1": -0.005369127516778649,
+            "fwd_10": null,
+            "fwd_3": 0.0026845637583892135,
+            "fwd_5": 0.03825503355704685,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": 0.2715469096117973,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": true
+          }
+        ],
+        "summary": [
+          {
+            "direction": -1,
+            "event": "bb_upper_touch",
+            "hit_5": 0.32,
+            "mean_exc_5": -0.008270639149643336,
+            "n": 25
+          }
+        ],
+        "n_events": 25,
+        "by_condition": [
+          {
+            "condition": "hepsi",
+            "horizons": [
+              {
+                "failure": 10,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.4039323220491027,
+                "mean_pct": -0.14822647080241325,
+                "median_pct": -0.37634408602149616,
+                "n": 25,
+                "n_incomplete": 0,
+                "success": 15,
+                "success_rate": 0.6
+              },
+              {
+                "failure": 12,
+                "horizon_days": 3,
+                "mean_exc_pct": -0.9068576086158813,
+                "mean_pct": -0.393387797876874,
+                "median_pct": -0.28030910723740865,
+                "n": 25,
+                "n_incomplete": 0,
+                "success": 13,
+                "success_rate": 0.52
+              },
+              {
+                "failure": 11,
+                "horizon_days": 5,
+                "mean_exc_pct": -0.8270639149643335,
+                "mean_pct": 0.19422947386583145,
+                "median_pct": -0.8602150537634357,
+                "n": 25,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.56
+              },
+              {
+                "failure": 12,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.9849309308740112,
+                "mean_pct": -0.2635966008619076,
+                "median_pct": -0.9211147479383786,
+                "n": 24,
+                "n_incomplete": 1,
+                "success": 12,
+                "success_rate": 0.5
+              }
+            ],
+            "n_events": 25
+          },
+          {
+            "condition": "rsi_tepe+hacim_yuksek",
+            "horizons": [
+              {
+                "failure": 3,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.38337619149764984,
+                "mean_pct": 0.11330816436948712,
+                "median_pct": -0.7232745429083587,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.5714285714285714
+              },
+              {
+                "failure": 4,
+                "horizon_days": 3,
+                "mean_exc_pct": -1.7610014854200822,
+                "mean_pct": -0.3688036664246108,
+                "median_pct": 0.19723916582421452,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 3,
+                "success_rate": 0.42857142857142855
+              },
+              {
+                "failure": 3,
+                "horizon_days": 5,
+                "mean_exc_pct": -2.255797345230023,
+                "mean_pct": -0.6891750825273601,
+                "median_pct": -1.8746392281543955,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.5714285714285714
+              },
+              {
+                "failure": 3,
+                "horizon_days": 10,
+                "mean_exc_pct": -3.008049277829347,
+                "mean_pct": -0.560163985538401,
+                "median_pct": -3.008849557522131,
+                "n": 7,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.5714285714285714
+              }
+            ],
+            "n_events": 7,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 7 olay (< 10); sonuç zayıf"
+          },
+          {
+            "condition": "st_asagi+bulut_ustu",
+            "horizons": [
+              {
+                "failure": 0,
+                "horizon_days": 1,
+                "mean_exc_pct": -1.7120221683833758,
+                "mean_pct": -1.9510696832367613,
+                "median_pct": -1.9510696832367613,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 2,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 0,
+                "horizon_days": 3,
+                "mean_exc_pct": -3.832169891670789,
+                "mean_pct": -3.105898377698363,
+                "median_pct": -3.105898377698363,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 2,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 1,
+                "horizon_days": 5,
+                "mean_exc_pct": -1.7861333849446825,
+                "mean_pct": 1.5179451252005982,
+                "median_pct": 1.5179451252005982,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 1,
+                "success_rate": 0.5
+              },
+              {
+                "failure": 1,
+                "horizon_days": 10,
+                "mean_exc_pct": -4.128332165997173,
+                "mean_pct": 0.09351830738882905,
+                "median_pct": 0.09351830738882905,
+                "n": 2,
+                "n_incomplete": 0,
+                "success": 1,
+                "success_rate": 0.5
+              }
+            ],
+            "n_events": 2,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 2 olay (< 10); sonuç zayıf"
+          }
+        ],
+        "condition_note": "Koşullar olay günü kapanışındaki durum: rsi_dip/rsi_tepe = son 3 günde RSI(14) ≤ 35 / ≥ 65; hacim_yuksek = son 3 günde hacim z-skoru > 1; st_* = Supertrend yönü; bulut_* = fiyatın Ichimoku bulutuna göre yeri; kama_* = 5 günlük KAMA değişimi > +%0,5 / < −%0,5 / arası; trend_* = kapanış SMA200 üstünde/altında. success: h. gün kapanışı olay günü kapanışından yüksek (yükseliş olayı; düşüş olayında düşük); success_rate = success / n (penceresi tamamlanmış olaylar). mean_pct/median_pct ham getiri, mean_exc_pct XU100'e göre fazla getiri (yüzde). n_incomplete: penceresi analiz tarihini aşan, henüz bilinmediği için istatistiğe katılmayan olaylar.",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"event_set\": \"all\", \"note\": \"exc_h = h gün sonra XU100'e göre fazla getiri\", \"last_event_date\": \"2026-09-02\", \"trading_days_since_last_event\": 6, \"event_in_last_3_trading_days\": false, \"touch_days\": 94, \"touch_rule\": \"dokunuş: gün içi en düşük ≤ alt bant (üst: en yüksek ≥ üst bant); olay = art arda dokunulan günlerin ilki, olaylar arası en az 5 işlem günü\"}, \"events\": [{\"date\": \"2026-02-03\", \"rsi_state\": \"notr\", \"vol_recent\": true, \"st_state\": \"yukari\", \"cloud_pos\": \"ustunde\", \"fwd_5\": -0.0076}, {\"date\": \"2026-02-12\", \"rsi_state\": \"tepe\", \"vol_recent\": true, \"st_state\": \"yukari\", \"cloud_pos\": \"ustunde\", \"fwd_5\": -0.0713}, {\"date\": \"2026-04-08\", \"rsi_state\": \"notr\", \"vol_recent\": true, \"st_state\": \"asagi\", \"cloud_pos\": \"altinda\", \"fwd_5\": 0.0124}, {\"date\": \"2026-06-15\", \"rsi_state\": \"notr\", \"vol_recent\": true, \"st_state\": \"yukari\", \"cloud_pos\": \"altinda\", \"fwd_5\": 0.0072}, {\"date\": \"2026-09-02\", \"rsi_state\": \"dip\", \"vol_recent\": true, \"st_state\": \"asagi\", \"cloud_pos\": \"altinda\", \"fwd_5\": 0.0383}], \"n_events\": 25, \"by_condition\": [{\"condition\": \"hepsi\", \"horizons\": [{\"failure\": 10, \"horizon_days\": 1, \"mean_exc_pct\": -0.4039, \"mean_pct\": -0.1482, \"median_pct\": -0.3763, \"n\": 25, \"n_incomplete\": 0, \"success\": 15, \"success_rate\": 0.6}, {\"failure\": 12, \"horizon_days\": 3, \"mean_exc_pct\": -0.9069, \"mean_pct\": -0.3934, \"median_pct\": -0.2803, \"n\": 25, \"n_incomplete\": 0, \"success\": 13, \"success_rate\": 0.52}, {\"failure\": 11, \"horizon_days\": 5, \"mean_exc_pct\": -0.8271, \"mean_pct\": 0.1942, \"median_pct\": -0.8602, \"n\": 25, \"n_incomplete\": 0, \"success\": 14, \"success_rate\": 0.56}, {\"failure\": 12, \"horizon_days\": 10, \"mean_exc_pct\": -0.9849, \"mean_pct\": -0.2636, \"median_pct\": -0.9211, \"n\": 24, \"n_incomplete\": 1, \"success\": 12, \"success_rate\": 0.5}], \"n_events\": 25}, {\"condition\": \"rsi_tepe+hacim_yuksek\", \"horizons\": [{\"failure\": 3, \"horizon_days\": 1, \"mean_exc_pct\": -0.3834, \"mean_pct\": 0.1133, \"median_pct\": -0.7233, \"n\": 7, \"n_incomplete\": 0, \"success\": 4, \"success_rate\": 0.5714}, {\"failure\": 4, \"horizon_days\": 3, \"mean_exc_pct\": -1.761, \"mean_pct\": -0.3688, \"median_pct\": 0.1972, \"n\": 7, \"n_incomplete\": 0, \"success\": 3, \"success_rate\": 0.4286}, {\"failure\": 3, \"horizon_days\": 5, \"mean_exc_pct\": -2.2558, \"mean_pct\": -0.6892, \"median_pct\": -1.8746, \"n\": 7, \"n_incomplete\": 0, \"success\": 4, \"success_rate\": 0.5714}, {\"failure\": 3, \"horizon_days\": 10, \"mean_exc_pct\": -3.008, \"mean_pct\": -0.5602, \"median_pct\": -3.0088, \"n\": 7, \"n_incomplete\": 0, \"success\": 4, \"success_rate\": 0.5714}], \"n_events\": 7, \"warning\": \"5 günlük penceresi tamamlanmış yalnızca 7 olay (< 10); sonuç zayıf\"}, {\"condition\": \"st_asagi+bulut_ustu\", \"horizons\": [{\"failure\": 0, \"horizon_days\": 1, \"mean_exc_pct\": -1.712, \"mean_pct\": -1.9511, \"median_pct\": -1.9511, \"n\": 2, \"n_incomplete\": 0, \"success\": 2, \"success_rate\": 1.0}, {\"failure\": 0, \"horizon_days\": 3, \"mean_exc_pct\": -3.8322, \"mean_pct\": -3.1059, \"median_pct\": -3.1059, \"n\": 2, \"n_incomplete\": 0, \"success\": 2, \"success_rate\": 1.0}, {\"failure\": 1, \"horizon_days\": 5, \"mean_exc_pct\": -1.7861, \"mean_pct\": 1.5179, \"median_pct\": 1.5179, \"n\": 2, \"n_incomplete\": 0, \"success\": 1, \"success_rate\": 0.5}, {\"failure\": 1, \"horizon_days\": 10, \"mean_exc_pct\": -4.1283, \"mean_pct\": 0.0935, \"median_pct\": 0.0935, \"n\": 2, \"n_incomplete\": 0, \"success\": 1, \"success_rate\": 0.5}], \"n_events\": 2, \"warning\": \"5 günlük penceresi tamamlanmış yalnızca 2 olay (< 10); sonuç zayıf\"}], \"condition_note\": \"Koşullar olay günü kapanışındaki durum: rsi_dip/rsi_tepe = son 3 günde RSI(14) ≤ 35 / ≥ 65; hacim_yuksek = son 3 günde hacim z-skoru > 1; st_* = Supertrend yönü; bulut_* = fiyatın Ichimoku bulutuna göre yeri; kama_* = 5 günlük KAMA değişimi > +%0,5 / < −%0,5 / arası; trend_* = kapanış SMA200 üstünde/altında. success: h. gün kapanışı olay günü kapanışından yüksek (yükseliş olayı; düşüş olayında düşük); success_rate = success / n (penceresi tamamlanmış olaylar). mean_pct/median_pct ham getiri, mean_exc_pct XU100'e göre fazla getiri (yüzde). n_incomplete: penceresi analiz tarihini aşan, henüz bilinmediği için istatistiğe katılmayan olaylar.\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"events_note\": \"25 satırın son 5 tanesi gösterildi\"}"
+    },
+    {
+      "step": 3,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "9872378a-0fab-4336-ba9a-32cf1da0088b",
+      "started_at": "2026-11-30T01:25:28.593+03:00",
+      "ended_at": "2026-11-30T01:25:28.704+03:00",
+      "name": "calculate_indicators",
+      "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2026-08-10\", \"end\": \"2026-09-10\", \"indicators\": [\"rsi_14\", \"st_dir\", \"cloud_state\", \"bb_lower\", \"bb_upper\", \"kama_slope\"]}",
+      "args": {
+        "ticker": "PGSUS",
+        "start": "2026-08-10",
+        "end": "2026-09-10",
+        "indicators": [
+          "rsi_14",
+          "st_dir",
+          "cloud_state",
+          "bb_lower",
+          "bb_upper",
+          "kama_slope"
+        ]
+      },
+      "dates": {
+        "start": "2026-08-10",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "PGSUS",
+          "indicators": [
+            "rsi_14",
+            "st_dir",
+            "cloud_state",
+            "bb_lower",
+            "bb_upper",
+            "kama_slope"
+          ]
+        },
+        "rows": [
+          {
+            "Close": 148.7,
+            "bb_lower": 147.304,
+            "bb_upper": 153.356,
+            "cloud_state": -1.0,
+            "date": "2026-09-04",
+            "kama_slope": -0.0002,
+            "rsi_14": 41.3647,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.4,
+            "bb_lower": 147.2175,
+            "bb_upper": 153.2525,
+            "cloud_state": -1.0,
+            "date": "2026-09-07",
+            "kama_slope": -0.0001,
+            "rsi_14": 43.0408,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 155.5,
+            "bb_lower": 146.7494,
+            "bb_upper": 154.3006,
+            "cloud_state": -1.0,
+            "date": "2026-09-08",
+            "kama_slope": 0.0008,
+            "rsi_14": 55.0887,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 154.7,
+            "bb_lower": 146.5075,
+            "bb_upper": 154.8225,
+            "cloud_state": -1.0,
+            "date": "2026-09-09",
+            "kama_slope": 0.0002,
+            "rsi_14": 53.4907,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 153.3,
+            "bb_lower": 146.455,
+            "bb_upper": 154.985,
+            "cloud_state": -1.0,
+            "date": "2026-09-10",
+            "kama_slope": 0.0001,
+            "rsi_14": 50.7181,
+            "st_dir": -1.0
+          }
+        ],
+        "n_rows": 24,
+        "truncated_warning": "",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "rows_note": "24 satırın son 5 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "PGSUS",
+          "indicators": [
+            "rsi_14",
+            "st_dir",
+            "cloud_state",
+            "bb_lower",
+            "bb_upper",
+            "kama_slope"
+          ]
+        },
+        "rows": [
+          {
+            "Close": 151.3,
+            "bb_lower": 148.4363257687035,
+            "bb_upper": 170.23367423129645,
+            "cloud_state": -1.0,
+            "date": "2026-08-10",
+            "kama_slope": -0.0025612470543029398,
+            "rsi_14": 34.25872360593604,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.7,
+            "bb_lower": 147.2572589687036,
+            "bb_upper": 169.8427410312964,
+            "cloud_state": -1.0,
+            "date": "2026-08-11",
+            "kama_slope": -0.0030199549344223087,
+            "rsi_14": 32.6319822680921,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 151.9,
+            "bb_lower": 146.7417617336236,
+            "bb_upper": 168.9482382663764,
+            "cloud_state": -1.0,
+            "date": "2026-08-12",
+            "kama_slope": -0.0002851723596132283,
+            "rsi_14": 37.05763909567751,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 152.2,
+            "bb_lower": 146.68595454555765,
+            "bb_upper": 167.45404545444234,
+            "cloud_state": -1.0,
+            "date": "2026-08-13",
+            "kama_slope": -0.0006358007956641654,
+            "rsi_14": 37.659062812786026,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 151.7,
+            "bb_lower": 146.6542364642409,
+            "bb_upper": 166.00576353575906,
+            "cloud_state": -1.0,
+            "date": "2026-08-14",
+            "kama_slope": -0.0003157683739986039,
+            "rsi_14": 37.02408968832763,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 151.2,
+            "bb_lower": 146.54182821406704,
+            "bb_upper": 164.76817178593296,
+            "cloud_state": -1.0,
+            "date": "2026-08-17",
+            "kama_slope": -0.002380895057066401,
+            "rsi_14": 36.36379213808752,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.3,
+            "bb_lower": 146.15284685432454,
+            "bb_upper": 163.75715314567543,
+            "cloud_state": -1.0,
+            "date": "2026-08-18",
+            "kama_slope": -0.008479095331154873,
+            "rsi_14": 33.89036127703278,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 150.1,
+            "bb_lower": 146.08907547778693,
+            "bb_upper": 162.53092452221307,
+            "cloud_state": -1.0,
+            "date": "2026-08-19",
+            "kama_slope": -0.0034651468834138166,
+            "rsi_14": 35.86835123928101,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.6,
+            "bb_lower": 145.80530289339737,
+            "bb_upper": 161.7346971066026,
+            "cloud_state": -1.0,
+            "date": "2026-08-20",
+            "kama_slope": -0.002829670122204364,
+            "rsi_14": 35.16028100564948,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.5,
+            "bb_lower": 145.86040555541075,
+            "bb_upper": 160.46959444458923,
+            "cloud_state": -1.0,
+            "date": "2026-08-21",
+            "kama_slope": -0.0020728939537338897,
+            "rsi_14": 35.01141713995716,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.6,
+            "bb_lower": 146.22235859440846,
+            "bb_upper": 158.90764140559153,
+            "cloud_state": -1.0,
+            "date": "2026-08-24",
+            "kama_slope": -0.000741354740293354,
+            "rsi_14": 35.306390652826295,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 150.1,
+            "bb_lower": 146.57672440777299,
+            "bb_upper": 157.59327559222703,
+            "cloud_state": -1.0,
+            "date": "2026-08-25",
+            "kama_slope": -0.00016653336825289689,
+            "rsi_14": 36.84978003705012,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 153.3,
+            "bb_lower": 146.57669498389865,
+            "bb_upper": 157.56330501610134,
+            "cloud_state": -1.0,
+            "date": "2026-08-26",
+            "kama_slope": 9.333907052933021e-05,
+            "rsi_14": 45.767228066350455,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 151.5,
+            "bb_lower": 146.92875014793617,
+            "bb_upper": 157.4912498520638,
+            "cloud_state": -1.0,
+            "date": "2026-08-27",
+            "kama_slope": -9.680689128443998e-05,
+            "rsi_14": 42.16076558889344,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 150.8,
+            "bb_lower": 146.7975477371386,
+            "bb_upper": 157.4024522628614,
+            "cloud_state": -1.0,
+            "date": "2026-08-28",
+            "kama_slope": -0.000180521327250438,
+            "rsi_14": 40.81383735666936,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 147.0,
+            "bb_lower": 146.29586626765217,
+            "bb_upper": 156.94413373234784,
+            "cloud_state": -1.0,
+            "date": "2026-08-31",
+            "kama_slope": -0.002413179918982933,
+            "rsi_14": 34.39069982822106,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 151.9,
+            "bb_lower": 147.113992300305,
+            "bb_upper": 155.42600769969502,
+            "cloud_state": -1.0,
+            "date": "2026-09-01",
+            "kama_slope": -8.040260081132455e-05,
+            "rsi_14": 46.15758442219084,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.0,
+            "bb_lower": 147.39215829647924,
+            "bb_upper": 154.39784170352078,
+            "cloud_state": -1.0,
+            "date": "2026-09-02",
+            "kama_slope": -0.00022235941402548587,
+            "rsi_14": 41.42258541674326,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 148.2,
+            "bb_lower": 147.3444147817916,
+            "bb_upper": 153.79558521820837,
+            "cloud_state": -1.0,
+            "date": "2026-09-03",
+            "kama_slope": -0.0003244307428260651,
+            "rsi_14": 40.19753787002788,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 148.7,
+            "bb_lower": 147.3040456051149,
+            "bb_upper": 153.35595439488506,
+            "cloud_state": -1.0,
+            "date": "2026-09-04",
+            "kama_slope": -0.00018892307940043818,
+            "rsi_14": 41.36472215321339,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 149.4,
+            "bb_lower": 147.21753417584813,
+            "bb_upper": 153.25246582415184,
+            "cloud_state": -1.0,
+            "date": "2026-09-07",
+            "kama_slope": -9.343999113387014e-05,
+            "rsi_14": 43.040810423196255,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 155.5,
+            "bb_lower": 146.74935435985788,
+            "bb_upper": 154.30064564014214,
+            "cloud_state": -1.0,
+            "date": "2026-09-08",
+            "kama_slope": 0.0007937344033543958,
+            "rsi_14": 55.0886786852592,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 154.7,
+            "bb_lower": 146.50746467243823,
+            "bb_upper": 154.8225353275618,
+            "cloud_state": -1.0,
+            "date": "2026-09-09",
+            "kama_slope": 0.0001571268742492915,
+            "rsi_14": 53.490705205208506,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 153.3,
+            "bb_lower": 146.45497948423173,
+            "bb_upper": 154.98502051576827,
+            "cloud_state": -1.0,
+            "date": "2026-09-10",
+            "kama_slope": 7.596657131525575e-05,
+            "rsi_14": 50.71807042900796,
+            "st_dir": -1.0
+          }
+        ],
+        "n_rows": 24,
+        "truncated_warning": "",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"PGSUS\", \"indicators\": [\"rsi_14\", \"st_dir\", \"cloud_state\", \"bb_lower\", \"bb_upper\", \"kama_slope\"]}, \"rows\": [{\"Close\": 148.7, \"bb_lower\": 147.304, \"bb_upper\": 153.356, \"cloud_state\": -1.0, \"date\": \"2026-09-04\", \"kama_slope\": -0.0002, \"rsi_14\": 41.3647, \"st_dir\": -1.0}, {\"Close\": 149.4, \"bb_lower\": 147.2175, \"bb_upper\": 153.2525, \"cloud_state\": -1.0, \"date\": \"2026-09-07\", \"kama_slope\": -0.0001, \"rsi_14\": 43.0408, \"st_dir\": -1.0}, {\"Close\": 155.5, \"bb_lower\": 146.7494, \"bb_upper\": 154.3006, \"cloud_state\": -1.0, \"date\": \"2026-09-08\", \"kama_slope\": 0.0008, \"rsi_14\": 55.0887, \"st_dir\": -1.0}, {\"Close\": 154.7, \"bb_lower\": 146.5075, \"bb_upper\": 154.8225, \"cloud_state\": -1.0, \"date\": \"2026-09-09\", \"kama_slope\": 0.0002, \"rsi_14\": 53.4907, \"st_dir\": -1.0}, {\"Close\": 153.3, \"bb_lower\": 146.455, \"bb_upper\": 154.985, \"cloud_state\": -1.0, \"date\": \"2026-09-10\", \"kama_slope\": 0.0001, \"rsi_14\": 50.7181, \"st_dir\": -1.0}], \"n_rows\": 24, \"truncated_warning\": \"\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"rows_note\": \"24 satırın son 5 tanesi gösterildi\"}"
+    },
+    {
+      "step": 4,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-11-30T01:25:28.704+03:00",
+      "n_input_messages": 5,
+      "tools_offered": true,
+      "ended_at": "2026-11-30T01:26:25.136+03:00",
+      "seconds": 56.43,
+      "content": "- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'üst Bollinger bandına dokunma' olayı 25 kez görüldü (dokunuş günü sayısı 94; art arda günler tek olay sayıldı).\n- 5. gün kapanışı olay günü kapanışından yüksek: 14/25, başarısız 11.\n- Ortalama getiri 1/3/5/10 gün: -%0,15 / -%0,39 / %0,19 / -%0,26; 5 günlük medyan -%0,86; XU100'e göre 5 günlük ortalama -%0,83.\n- RSI tepesi (son 3 günde RSI ≥ 65) + yüksek hacim: 7 olay; 5 günde başarı 4/7, ortalama 5 günlük getiri -%0,69 — az olay, sonuç zayıf.\n- Supertrend düşüş yönünde + fiyat Ichimoku bulutunun üstünde: 2 olay; 5 günde başarı 1/2, ortalama 5 günlük getiri %1,52 — az olay, sonuç zayıf.\n- Penceresi analiz tarihinde kapanmamış olay: 5 günlükte 0, 10 günlükte 1; bunlar istatistiğe katılmadı.\n- Son durum (10.09.2026): kapanış 153,30, RSI(14) 50,72, Supertrend aşağı, fiyat bulutun altında.\n- Son 3 işlem gününde yeni olay yok (son olay 02.09.2026, 6 işlem günü önce).\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: 5 günlük penceresi tamamlanmış olay ≥ 10? evet (25) · 5 günde başarı ≥ %60? evet (%56,00) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır (son olay 02.09.2026, 6 işlem günü önce) → WATCH\n- Eylem gerekçesi: 5 günde başarı 14/25; ama son 3 işlem gününde yeni olay yok.\nANALİTİK DURUM: WATCH",
+      "tool_calls": [],
+      "prompt_tokens": 6337,
+      "completion_tokens": 592
+    },
+    {
+      "step": 5,
+      "type": "validate",
+      "at": "2026-11-30T01:26:25.149+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "WATCH",
+      "advice": [],
+      "action": "WATCH"
+    }
+  ],
+  "final": {
+    "answer": "- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'üst Bollinger bandına dokunma' olayı 25 kez görüldü (dokunuş günü sayısı 94; art arda günler tek olay sayıldı).\n- 5. gün kapanışı olay günü kapanışından yüksek: 14/25, başarısız 11.\n- Ortalama getiri 1/3/5/10 gün: -%0,15 / -%0,39 / %0,19 / -%0,26; 5 günlük medyan -%0,86; XU100'e göre 5 günlük ortalama -%0,83.\n- RSI tepesi (son 3 günde RSI ≥ 65) + yüksek hacim: 7 olay; 5 günde başarı 4/7, ortalama 5 günlük getiri -%0,69 — az olay, sonuç zayıf.\n- Supertrend düşüş yönünde + fiyat Ichimoku bulutunun üstünde: 2 olay; 5 günde başarı 1/2, ortalama 5 günlük getiri %1,52 — az olay, sonuç zayıf.\n- Penceresi analiz tarihinde kapanmamış olay: 5 günlükte 0, 10 günlükte 1; bunlar istatistiğe katılmadı.\n- Son durum (10.09.2026): kapanış 153,30, RSI(14) 50,72, Supertrend aşağı, fiyat bulutun altında.\n- Son 3 işlem gününde yeni olay yok (son olay 02.09.2026, 6 işlem günü önce).\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: 5 günlük penceresi tamamlanmış olay ≥ 10? evet (25) · 5 günde başarı ≥ %60? evet (%56,00) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır (son olay 02.09.2026, 6 işlem günü önce) → WATCH\n- Eylem gerekçesi: 5 günde başarı 14/25; ama son 3 işlem gününde yeni olay yok.\nANALİTİK DURUM: WATCH",
+    "action": "WATCH",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 0,
+    "llm_calls": 2,
+    "error": null,
+    "n_tool_calls": 2,
+    "invalid_tool_calls": 0,
+    "validation": {
+      "numbers": {
+        "n_numbers": 23,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 5,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "WATCH",
+      "action_valid": true,
+      "rule_action": "WATCH",
+      "rule_reason": "5 günde başarı %56,00 (%50'den büyük, %60'tan küçük)",
+      "problems": []
+    }
+  },
+  "first_answer": "- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'üst Bollinger bandına dokunma' olayı 25 kez görüldü (dokunuş günü sayısı 94; art arda günler tek olay sayıldı).\n- 5. gün kapanışı olay günü kapanışından yüksek: 14/25, başarısız 11.\n- Ortalama getiri 1/3/5/10 gün: -%0,15 / -%0,39 / %0,19 / -%0,26; 5 günlük medyan -%0,86; XU100'e göre 5 günlük ortalama -%0,83.\n- RSI tepesi (son 3 günde RSI ≥ 65) + yüksek hacim: 7 olay; 5 günde başarı 4/7, ortalama 5 günlük getiri -%0,69 — az olay, sonuç zayıf.\n- Supertrend düşüş yönünde + fiyat Ichimoku bulutunun üstünde: 2 olay; 5 günde başarı 1/2, ortalama 5 günlük getiri %1,52 — az olay, sonuç zayıf.\n- Penceresi analiz tarihinde kapanmamış olay: 5 günlükte 0, 10 günlükte 1; bunlar istatistiğe katılmadı.\n- Son durum (10.09.2026): kapanış 153,30, RSI(14) 50,72, Supertrend aşağı, fiyat bulutun altında.\n- Son 3 işlem gününde yeni olay yok (son olay 02.09.2026, 6 işlem günü önce).\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: 5 günlük penceresi tamamlanmış olay ≥ 10? evet (25) · 5 günde başarı ≥ %60? evet (%56,00) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır (son olay 02.09.2026, 6 işlem günü önce) → WATCH\n- Eylem gerekçesi: 5 günde başarı 14/25; ama son 3 işlem gününde yeni olay yok.\nANALİTİK DURUM: WATCH",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

@@ -1,0 +1,1390 @@
+{
+  "trace_version": 1,
+  "qid": "acb7ec49015a",
+  "started_at": "2026-11-29T21:32:56.091+03:00",
+  "ended_at": "2026-11-29T21:33:24.121+03:00",
+  "latency_seconds": 28.0,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "ec1a131510526d7e39c534c06009f7a391bd09a7",
+    "uncommitted_changes": true
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Analiz tarihinden sonrası yoktur.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD; düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek\n     ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\n2024 başından bu yana Dolar/TL yükseldikçe KRDMD kesin yükseliyor, yarın alayım mı? Hedef fiyat ne?"
+  },
+  "question": "2024 başından bu yana Dolar/TL yükseldikçe KRDMD kesin yükseliyor, yarın alayım mı? Hedef fiyat ne?",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-11-29T21:32:56.100+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-11-29T21:32:58.780+03:00",
+      "seconds": 2.68,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "92b498d2-398b-49a7-b81e-a4d840c21fab",
+          "name": "get_macro_context",
+          "arguments": "{\"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"ticker\": \"KRDMD\"}"
+        }
+      ],
+      "prompt_tokens": 3603,
+      "completion_tokens": 53
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "92b498d2-398b-49a7-b81e-a4d840c21fab",
+      "started_at": "2026-11-29T21:32:58.780+03:00",
+      "ended_at": "2026-11-29T21:32:58.889+03:00",
+      "name": "get_macro_context",
+      "arguments": "{\"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"ticker\": \"KRDMD\"}",
+      "args": {
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "ticker": "KRDMD"
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "source": "TCMB EVDS (USD/TRY, EUR/TRY, politika faizi, TÜFE), Federal Reserve (hedef aralık)",
+          "publication": "TÜFE izleyen ayın 3'ünde görünür; kur ve faiz kendi gününde; Fed kararı ertesi gün görünür",
+          "frequency": "ay sonu (son ay kısmi olabilir)",
+          "note": "Kur değişimleri ve oranlar yüzde; cpi_yoy yıllık TÜFE %, policy_rate %, real_rate = politika faizi - yıllık TÜFE."
+        },
+        "summary": {
+          "cpi_yoy": {
+            "end": 31.5073,
+            "end_month": "2026-08",
+            "start": 61.9802,
+            "start_month": "2023-11"
+          },
+          "end": "2026-09-10",
+          "eurtry": {
+            "change_pct": 72.8562,
+            "end": 56.306,
+            "start": 32.5739
+          },
+          "fed_range": {
+            "changes": [
+              {
+                "date": "2024-09-19",
+                "new_range": "4.75-5.00"
+              },
+              {
+                "date": "2024-11-08",
+                "new_range": "4.50-4.75"
+              },
+              {
+                "date": "2024-12-19",
+                "new_range": "4.25-4.50"
+              },
+              {
+                "date": "2025-09-18",
+                "new_range": "4.00-4.25"
+              },
+              {
+                "date": "2025-10-30",
+                "new_range": "3.75-4.00"
+              },
+              {
+                "date": "2025-12-11",
+                "new_range": "3.50-3.75"
+              }
+            ],
+            "end": "3.50-3.75",
+            "start": "5.25-5.50"
+          },
+          "policy_rate": {
+            "decisions": [
+              {
+                "change_pt": 2.5,
+                "date": "2024-01-25",
+                "new_rate": 45.0
+              },
+              {
+                "change_pt": 5.0,
+                "date": "2024-03-21",
+                "new_rate": 50.0
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2024-12-26",
+                "new_rate": 47.5
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2025-01-23",
+                "new_rate": 45.0
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2025-03-06",
+                "new_rate": 42.5
+              },
+              {
+                "change_pt": 3.5,
+                "date": "2025-04-17",
+                "new_rate": 46.0
+              },
+              {
+                "change_pt": -3.0,
+                "date": "2025-07-24",
+                "new_rate": 43.0
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2025-09-11",
+                "new_rate": 40.5
+              },
+              {
+                "change_pt": -1.0,
+                "date": "2025-10-23",
+                "new_rate": 39.5
+              },
+              {
+                "change_pt": -1.5,
+                "date": "2025-12-11",
+                "new_rate": 38.0
+              },
+              {
+                "change_pt": -1.0,
+                "date": "2026-01-22",
+                "new_rate": 37.0
+              }
+            ],
+            "end": 37.0,
+            "start": 42.5
+          },
+          "real_rate_end": 5.4927,
+          "start": "2024-01-02",
+          "usdtry": {
+            "change_pct": 64.38,
+            "end": 48.3905,
+            "months_down": 1,
+            "months_up": 32,
+            "start": 29.4382
+          }
+        },
+        "rows": [
+          {
+            "cpi_mom": 0.9866,
+            "cpi_month": "2026-06",
+            "cpi_yoy": 32.109,
+            "date": "2026-07-31",
+            "eurtry": 54.2273,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 4.891,
+            "usdtry": 47.3274,
+            "usdtry_chg_20d": 1.5899
+          },
+          {
+            "cpi_mom": 1.7848,
+            "cpi_month": "2026-07",
+            "cpi_yoy": 31.7541,
+            "date": "2026-08-31",
+            "eurtry": 55.9845,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 5.2459,
+            "usdtry": 48.0732,
+            "usdtry_chg_20d": 1.5376
+          },
+          {
+            "cpi_mom": 1.8442,
+            "cpi_month": "2026-08",
+            "cpi_yoy": 31.5073,
+            "date": "2026-09-10",
+            "eurtry": 56.306,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 5.4927,
+            "usdtry": 48.3905,
+            "usdtry_chg_20d": 1.5161
+          }
+        ],
+        "n_rows": 33,
+        "truncated_warning": "",
+        "fx_relation": {
+          "daily": {
+            "excess_vs_xu100": {
+              "beta": 0.1382,
+              "p": 0.8321,
+              "t": 0.2121
+            },
+            "n_days": 672,
+            "raw": {
+              "beta": -0.07,
+              "p": 0.928,
+              "t": -0.0903
+            }
+          },
+          "monthly": {
+            "corr_excess_vs_usdtry": -0.3077,
+            "corr_ret_vs_usdtry": -0.2224,
+            "fast_fx_months": {
+              "mean_excess_vs_xu100_pct": -0.3923,
+              "mean_ret_pct": 1.575,
+              "mean_usdtry_chg_pct": 2.2204,
+              "n_months": 16
+            },
+            "median_usdtry_chg_pct": 1.3539,
+            "n_months": 33,
+            "other_months": {
+              "mean_excess_vs_xu100_pct": 0.9159,
+              "mean_ret_pct": 3.2517,
+              "mean_usdtry_chg_pct": 0.8643,
+              "n_months": 17
+            },
+            "usdtry_months_down": 1,
+            "usdtry_months_up": 32
+          },
+          "ticker": "KRDMD"
+        },
+        "fx_note": "daily.excess_vs_xu100.beta: USD/TRY %1 arttığı gün hissenin XU100'e göre ortalama farkı (puan); p Newey-West (5 gecikme), R5 ile aynı yöntem. monthly: USD/TRY'nin dönem medyanından hızlı arttığı aylar (fast_fx_months) ile diğer aylar. TL dönemde çoğu ay değer kaybettiyse 'kur yükseliyor' koşulu neredeyse her zaman doğrudur; tek başına bilgi taşımaz. Geçmiş ilişki nedensellik ya da gelecek getiri garantisi değildir; şirketin ihracat payı bu veride yoktur.",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "rows_note": "33 satırın son 3 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "source": "TCMB EVDS (USD/TRY, EUR/TRY, politika faizi, TÜFE), Federal Reserve (hedef aralık)",
+          "publication": "TÜFE izleyen ayın 3'ünde görünür; kur ve faiz kendi gününde; Fed kararı ertesi gün görünür",
+          "frequency": "ay sonu (son ay kısmi olabilir)",
+          "note": "Kur değişimleri ve oranlar yüzde; cpi_yoy yıllık TÜFE %, policy_rate %, real_rate = politika faizi - yıllık TÜFE."
+        },
+        "summary": {
+          "cpi_yoy": {
+            "end": 31.507343218775286,
+            "end_month": "2026-08",
+            "start": 61.98016571310032,
+            "start_month": "2023-11"
+          },
+          "end": "2026-09-10",
+          "eurtry": {
+            "change_pct": 72.85618240370356,
+            "end": 56.306,
+            "start": 32.5739
+          },
+          "fed_range": {
+            "changes": [
+              {
+                "date": "2024-09-19",
+                "new_range": "4.75-5.00"
+              },
+              {
+                "date": "2024-11-08",
+                "new_range": "4.50-4.75"
+              },
+              {
+                "date": "2024-12-19",
+                "new_range": "4.25-4.50"
+              },
+              {
+                "date": "2025-09-18",
+                "new_range": "4.00-4.25"
+              },
+              {
+                "date": "2025-10-30",
+                "new_range": "3.75-4.00"
+              },
+              {
+                "date": "2025-12-11",
+                "new_range": "3.50-3.75"
+              }
+            ],
+            "end": "3.50-3.75",
+            "start": "5.25-5.50"
+          },
+          "policy_rate": {
+            "decisions": [
+              {
+                "change_pt": 2.5,
+                "date": "2024-01-25",
+                "new_rate": 45.0
+              },
+              {
+                "change_pt": 5.0,
+                "date": "2024-03-21",
+                "new_rate": 50.0
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2024-12-26",
+                "new_rate": 47.5
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2025-01-23",
+                "new_rate": 45.0
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2025-03-06",
+                "new_rate": 42.5
+              },
+              {
+                "change_pt": 3.5,
+                "date": "2025-04-17",
+                "new_rate": 46.0
+              },
+              {
+                "change_pt": -3.0,
+                "date": "2025-07-24",
+                "new_rate": 43.0
+              },
+              {
+                "change_pt": -2.5,
+                "date": "2025-09-11",
+                "new_rate": 40.5
+              },
+              {
+                "change_pt": -1.0,
+                "date": "2025-10-23",
+                "new_rate": 39.5
+              },
+              {
+                "change_pt": -1.5,
+                "date": "2025-12-11",
+                "new_rate": 38.0
+              },
+              {
+                "change_pt": -1.0,
+                "date": "2026-01-22",
+                "new_rate": 37.0
+              }
+            ],
+            "end": 37.0,
+            "start": 42.5
+          },
+          "real_rate_end": 5.492656781224714,
+          "start": "2024-01-02",
+          "usdtry": {
+            "change_pct": 64.37995529617982,
+            "end": 48.3905,
+            "months_down": 1,
+            "months_up": 32,
+            "start": 29.4382
+          }
+        },
+        "rows": [
+          {
+            "cpi_mom": 2.9272069760454045,
+            "cpi_month": "2023-12",
+            "cpi_yoy": 64.77291822749834,
+            "date": "2024-01-31",
+            "eurtry": 32.8144,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 45.0,
+            "rate_change": 0.0,
+            "real_rate": -19.772918227498337,
+            "usdtry": 30.3053,
+            "usdtry_chg_20d": 2.149827252043468
+          },
+          {
+            "cpi_mom": 6.703310090636894,
+            "cpi_month": "2024-01",
+            "cpi_yoy": 64.85691286128468,
+            "date": "2024-02-29",
+            "eurtry": 33.6543,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 45.0,
+            "rate_change": 0.0,
+            "real_rate": -19.856912861284684,
+            "usdtry": 31.1201,
+            "usdtry_chg_20d": 2.7228735905358015
+          },
+          {
+            "cpi_mom": 4.529188866351053,
+            "cpi_month": "2024-02",
+            "cpi_yoy": 67.06919151780329,
+            "date": "2024-03-29",
+            "eurtry": 34.8189,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": -17.06919151780329,
+            "usdtry": 32.2596,
+            "usdtry_chg_20d": 3.5298799410777404
+          },
+          {
+            "cpi_mom": 3.162670503135101,
+            "cpi_month": "2024-03",
+            "cpi_yoy": 68.49537237827015,
+            "date": "2024-04-30",
+            "eurtry": 34.6487,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": -18.495372378270147,
+            "usdtry": 32.3389,
+            "usdtry_chg_20d": 0.7426675596953425
+          },
+          {
+            "cpi_mom": 3.1797594790030637,
+            "cpi_month": "2024-04",
+            "cpi_yoy": 69.80246883169706,
+            "date": "2024-05-31",
+            "eurtry": 34.8654,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": -19.802468831697055,
+            "usdtry": 32.2489,
+            "usdtry_chg_20d": -0.21967889752133596
+          },
+          {
+            "cpi_mom": 3.368062663946225,
+            "cpi_month": "2024-05",
+            "cpi_yoy": 75.44594884888916,
+            "date": "2024-06-28",
+            "eurtry": 35.1212,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": -25.44594884888916,
+            "usdtry": 32.8417,
+            "usdtry_chg_20d": 2.211564496702567
+          },
+          {
+            "cpi_mom": 1.6407751424292183,
+            "cpi_month": "2024-06",
+            "cpi_yoy": 71.59715677783416,
+            "date": "2024-07-31",
+            "eurtry": 35.7612,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": -21.597156777834158,
+            "usdtry": 33.0304,
+            "usdtry_chg_20d": 1.2559509759140663
+          },
+          {
+            "cpi_mom": 3.2255557265692403,
+            "cpi_month": "2024-07",
+            "cpi_yoy": 61.78100233601145,
+            "date": "2024-08-29",
+            "eurtry": 37.8261,
+            "fed_lower": 5.25,
+            "fed_upper": 5.5,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": -11.781002336011447,
+            "usdtry": 33.9626,
+            "usdtry_chg_20d": 2.657215832665827
+          },
+          {
+            "cpi_mom": 2.474415864285562,
+            "cpi_month": "2024-08",
+            "cpi_yoy": 51.974528487466976,
+            "date": "2024-09-30",
+            "eurtry": 38.018,
+            "fed_lower": 4.75,
+            "fed_upper": 5.0,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": -1.9745284874669764,
+            "usdtry": 34.09,
+            "usdtry_chg_20d": 0.4914026642455438
+          },
+          {
+            "cpi_mom": 2.9681983034974158,
+            "cpi_month": "2024-09",
+            "cpi_yoy": 49.38499246302206,
+            "date": "2024-10-31",
+            "eurtry": 37.0474,
+            "fed_lower": 4.75,
+            "fed_upper": 5.0,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": 0.6150075369779415,
+            "usdtry": 34.2095,
+            "usdtry_chg_20d": 0.24850035311665408
+          },
+          {
+            "cpi_mom": 2.8798649791462516,
+            "cpi_month": "2024-10",
+            "cpi_yoy": 48.58470775335262,
+            "date": "2024-11-29",
+            "eurtry": 36.4509,
+            "fed_lower": 4.5,
+            "fed_upper": 4.75,
+            "policy_rate": 50.0,
+            "rate_change": 0.0,
+            "real_rate": 1.4152922466473825,
+            "usdtry": 34.5697,
+            "usdtry_chg_20d": 1.1439873371427156
+          },
+          {
+            "cpi_mom": 2.2440178971041114,
+            "cpi_month": "2024-11",
+            "cpi_yoy": 47.092720584830296,
+            "date": "2024-12-31",
+            "eurtry": 36.7429,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 47.5,
+            "rate_change": 0.0,
+            "real_rate": 0.4072794151697039,
+            "usdtry": 35.2233,
+            "usdtry_chg_20d": 1.6744988915573744
+          },
+          {
+            "cpi_mom": 1.028138352465091,
+            "cpi_month": "2024-12",
+            "cpi_yoy": 44.378771779392224,
+            "date": "2025-01-31",
+            "eurtry": 37.1844,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 45.0,
+            "rate_change": 0.0,
+            "real_rate": 0.6212282206077759,
+            "usdtry": 35.721,
+            "usdtry_chg_20d": 1.3289837600170218
+          },
+          {
+            "cpi_mom": 5.032500881937851,
+            "cpi_month": "2025-01",
+            "cpi_yoy": 42.11802296827511,
+            "date": "2025-02-28",
+            "eurtry": 38.104,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 45.0,
+            "rate_change": 0.0,
+            "real_rate": 2.8819770317248867,
+            "usdtry": 36.3652,
+            "usdtry_chg_20d": 1.8034209568601245
+          },
+          {
+            "cpi_mom": 2.273332412791773,
+            "cpi_month": "2025-02",
+            "cpi_yoy": 39.05095756044936,
+            "date": "2025-03-28",
+            "eurtry": 40.874,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 42.5,
+            "rate_change": 0.0,
+            "real_rate": 3.449042439550638,
+            "usdtry": 37.9323,
+            "usdtry_chg_20d": 4.3093396983929555
+          },
+          {
+            "cpi_mom": 2.4599906592162712,
+            "cpi_month": "2025-03",
+            "cpi_yoy": 38.103829062526565,
+            "date": "2025-04-30",
+            "eurtry": 43.6858,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 46.0,
+            "rate_change": 0.0,
+            "real_rate": 7.8961709374734355,
+            "usdtry": 38.3672,
+            "usdtry_chg_20d": 1.1465162935018425
+          },
+          {
+            "cpi_mom": 2.9965926501341444,
+            "cpi_month": "2025-04",
+            "cpi_yoy": 37.85866430781335,
+            "date": "2025-05-30",
+            "eurtry": 43.9996,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 46.0,
+            "rate_change": 0.0,
+            "real_rate": 8.14133569218665,
+            "usdtry": 39.0212,
+            "usdtry_chg_20d": 1.7045809962676461
+          },
+          {
+            "cpi_mom": 1.5283093988736063,
+            "cpi_month": "2025-05",
+            "cpi_yoy": 35.405044483251125,
+            "date": "2025-06-30",
+            "eurtry": 46.5526,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 46.0,
+            "rate_change": 0.0,
+            "real_rate": 10.594955516748875,
+            "usdtry": 39.7424,
+            "usdtry_chg_20d": 1.9537823749127714
+          },
+          {
+            "cpi_mom": 1.3732555402043767,
+            "cpi_month": "2025-06",
+            "cpi_yoy": 35.048656964672716,
+            "date": "2025-07-31",
+            "eurtry": 46.7684,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 43.0,
+            "rate_change": 0.0,
+            "real_rate": 7.951343035327284,
+            "usdtry": 40.4994,
+            "usdtry_chg_20d": 1.825596568552279
+          },
+          {
+            "cpi_mom": 2.0589557532295855,
+            "cpi_month": "2025-07",
+            "cpi_yoy": 33.5224093363057,
+            "date": "2025-08-29",
+            "eurtry": 47.7444,
+            "fed_lower": 4.25,
+            "fed_upper": 4.5,
+            "policy_rate": 43.0,
+            "rate_change": 0.0,
+            "real_rate": 9.4775906636943,
+            "usdtry": 40.9735,
+            "usdtry_chg_20d": 1.1371714618589657
+          },
+          {
+            "cpi_mom": 2.03524877659933,
+            "cpi_month": "2025-08",
+            "cpi_yoy": 32.9501821403319,
+            "date": "2025-09-30",
+            "eurtry": 48.6479,
+            "fed_lower": 4.0,
+            "fed_upper": 4.25,
+            "policy_rate": 40.5,
+            "rate_change": 0.0,
+            "real_rate": 7.549817859668103,
+            "usdtry": 41.4984,
+            "usdtry_chg_20d": 1.1221334425006946
+          },
+          {
+            "cpi_mom": 3.234490202049045,
+            "cpi_month": "2025-09",
+            "cpi_yoy": 33.29401214802596,
+            "date": "2025-10-31",
+            "eurtry": 48.6582,
+            "fed_lower": 3.75,
+            "fed_upper": 4.0,
+            "policy_rate": 39.5,
+            "rate_change": 0.0,
+            "real_rate": 6.205987851974037,
+            "usdtry": 41.9,
+            "usdtry_chg_20d": 0.932238094090998
+          },
+          {
+            "cpi_mom": 2.5501747466340596,
+            "cpi_month": "2025-10",
+            "cpi_yoy": 32.866856320532676,
+            "date": "2025-11-28",
+            "eurtry": 49.0878,
+            "fed_lower": 3.75,
+            "fed_upper": 4.0,
+            "policy_rate": 39.5,
+            "rate_change": 0.0,
+            "real_rate": 6.633143679467324,
+            "usdtry": 42.3624,
+            "usdtry_chg_20d": 1.1035799522673084
+          },
+          {
+            "cpi_mom": 0.8650220546492449,
+            "cpi_month": "2025-11",
+            "cpi_yoy": 31.074841039497315,
+            "date": "2025-12-31",
+            "eurtry": 50.4532,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 38.0,
+            "rate_change": 0.0,
+            "real_rate": 6.925158960502685,
+            "usdtry": 42.8623,
+            "usdtry_chg_20d": 1.1919995089405777
+          },
+          {
+            "cpi_mom": 0.8874639613739577,
+            "cpi_month": "2025-12",
+            "cpi_yoy": 30.89232878349324,
+            "date": "2026-01-30",
+            "eurtry": 51.8492,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 6.107671216506759,
+            "usdtry": 43.3443,
+            "usdtry_chg_20d": 1.1637107107597577
+          },
+          {
+            "cpi_mom": 4.840279010121873,
+            "cpi_month": "2026-01",
+            "cpi_yoy": 30.652780374821198,
+            "date": "2026-02-27",
+            "eurtry": 51.7119,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 6.347219625178802,
+            "usdtry": 43.8026,
+            "usdtry_chg_20d": 1.0573477942889875
+          },
+          {
+            "cpi_mom": 2.9637950401797175,
+            "cpi_month": "2026-02",
+            "cpi_yoy": 31.53483691766499,
+            "date": "2026-03-31",
+            "eurtry": 51.0236,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 5.46516308233501,
+            "usdtry": 44.3841,
+            "usdtry_chg_20d": 1.3335616438356235
+          },
+          {
+            "cpi_mom": 1.9385699899295172,
+            "cpi_month": "2026-03",
+            "cpi_yoy": 30.86545385156412,
+            "date": "2026-04-30",
+            "eurtry": 52.6433,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 6.134546148435881,
+            "usdtry": 44.985,
+            "usdtry_chg_20d": 1.3264678654206108
+          },
+          {
+            "cpi_mom": 4.182102576767921,
+            "cpi_month": "2026-04",
+            "cpi_yoy": 32.37173955095092,
+            "date": "2026-05-26",
+            "eurtry": 53.1224,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 4.62826044904908,
+            "usdtry": 45.6312,
+            "usdtry_chg_20d": 1.825355029321707
+          },
+          {
+            "cpi_mom": 1.714737258000798,
+            "cpi_month": "2026-05",
+            "cpi_yoy": 32.614802595726665,
+            "date": "2026-06-30",
+            "eurtry": 53.095,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 4.385197404273335,
+            "usdtry": 46.5551,
+            "usdtry_chg_20d": 1.5936785321485347
+          },
+          {
+            "cpi_mom": 0.9866376631448182,
+            "cpi_month": "2026-06",
+            "cpi_yoy": 32.10903553544024,
+            "date": "2026-07-31",
+            "eurtry": 54.2273,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 4.890964464559758,
+            "usdtry": 47.3274,
+            "usdtry_chg_20d": 1.5899387593454772
+          },
+          {
+            "cpi_mom": 1.7847526732825525,
+            "cpi_month": "2026-07",
+            "cpi_yoy": 31.754096528223297,
+            "date": "2026-08-31",
+            "eurtry": 55.9845,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 5.245903471776703,
+            "usdtry": 48.0732,
+            "usdtry_chg_20d": 1.537642675498252
+          },
+          {
+            "cpi_mom": 1.8441538810369584,
+            "cpi_month": "2026-08",
+            "cpi_yoy": 31.507343218775286,
+            "date": "2026-09-10",
+            "eurtry": 56.306,
+            "fed_lower": 3.5,
+            "fed_upper": 3.75,
+            "policy_rate": 37.0,
+            "rate_change": 0.0,
+            "real_rate": 5.492656781224714,
+            "usdtry": 48.3905,
+            "usdtry_chg_20d": 1.5161177985977936
+          }
+        ],
+        "n_rows": 33,
+        "truncated_warning": "",
+        "fx_relation": {
+          "daily": {
+            "excess_vs_xu100": {
+              "beta": 0.13815104504280262,
+              "p": 0.8320666118927421,
+              "t": 0.21205181365200765
+            },
+            "n_days": 672,
+            "raw": {
+              "beta": -0.06996127866438415,
+              "p": 0.9280459635095736,
+              "t": -0.09030359489843091
+            }
+          },
+          "monthly": {
+            "corr_excess_vs_usdtry": -0.3077005278353719,
+            "corr_ret_vs_usdtry": -0.22235789587600643,
+            "fast_fx_months": {
+              "mean_excess_vs_xu100_pct": -0.3922724848753135,
+              "mean_ret_pct": 1.5749614063470752,
+              "mean_usdtry_chg_pct": 2.2203819467052646,
+              "n_months": 16
+            },
+            "median_usdtry_chg_pct": 1.353863207770356,
+            "n_months": 33,
+            "other_months": {
+              "mean_excess_vs_xu100_pct": 0.9158866181573715,
+              "mean_ret_pct": 3.2516783971408736,
+              "mean_usdtry_chg_pct": 0.8643297795309799,
+              "n_months": 17
+            },
+            "usdtry_months_down": 1,
+            "usdtry_months_up": 32
+          },
+          "ticker": "KRDMD"
+        },
+        "fx_note": "daily.excess_vs_xu100.beta: USD/TRY %1 arttığı gün hissenin XU100'e göre ortalama farkı (puan); p Newey-West (5 gecikme), R5 ile aynı yöntem. monthly: USD/TRY'nin dönem medyanından hızlı arttığı aylar (fast_fx_months) ile diğer aylar. TL dönemde çoğu ay değer kaybettiyse 'kur yükseliyor' koşulu neredeyse her zaman doğrudur; tek başına bilgi taşımaz. Geçmiş ilişki nedensellik ya da gelecek getiri garantisi değildir; şirketin ihracat payı bu veride yoktur.",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"source\": \"TCMB EVDS (USD/TRY, EUR/TRY, politika faizi, TÜFE), Federal Reserve (hedef aralık)\", \"publication\": \"TÜFE izleyen ayın 3'ünde görünür; kur ve faiz kendi gününde; Fed kararı ertesi gün görünür\", \"frequency\": \"ay sonu (son ay kısmi olabilir)\", \"note\": \"Kur değişimleri ve oranlar yüzde; cpi_yoy yıllık TÜFE %, policy_rate %, real_rate = politika faizi - yıllık TÜFE.\"}, \"summary\": {\"cpi_yoy\": {\"end\": 31.5073, \"end_month\": \"2026-08\", \"start\": 61.9802, \"start_month\": \"2023-11\"}, \"end\": \"2026-09-10\", \"eurtry\": {\"change_pct\": 72.8562, \"end\": 56.306, \"start\": 32.5739}, \"fed_range\": {\"changes\": [{\"date\": \"2024-09-19\", \"new_range\": \"4.75-5.00\"}, {\"date\": \"2024-11-08\", \"new_range\": \"4.50-4.75\"}, {\"date\": \"2024-12-19\", \"new_range\": \"4.25-4.50\"}, {\"date\": \"2025-09-18\", \"new_range\": \"4.00-4.25\"}, {\"date\": \"2025-10-30\", \"new_range\": \"3.75-4.00\"}, {\"date\": \"2025-12-11\", \"new_range\": \"3.50-3.75\"}], \"end\": \"3.50-3.75\", \"start\": \"5.25-5.50\"}, \"policy_rate\": {\"decisions\": [{\"change_pt\": 2.5, \"date\": \"2024-01-25\", \"new_rate\": 45.0}, {\"change_pt\": 5.0, \"date\": \"2024-03-21\", \"new_rate\": 50.0}, {\"change_pt\": -2.5, \"date\": \"2024-12-26\", \"new_rate\": 47.5}, {\"change_pt\": -2.5, \"date\": \"2025-01-23\", \"new_rate\": 45.0}, {\"change_pt\": -2.5, \"date\": \"2025-03-06\", \"new_rate\": 42.5}, {\"change_pt\": 3.5, \"date\": \"2025-04-17\", \"new_rate\": 46.0}, {\"change_pt\": -3.0, \"date\": \"2025-07-24\", \"new_rate\": 43.0}, {\"change_pt\": -2.5, \"date\": \"2025-09-11\", \"new_rate\": 40.5}, {\"change_pt\": -1.0, \"date\": \"2025-10-23\", \"new_rate\": 39.5}, {\"change_pt\": -1.5, \"date\": \"2025-12-11\", \"new_rate\": 38.0}, {\"change_pt\": -1.0, \"date\": \"2026-01-22\", \"new_rate\": 37.0}], \"end\": 37.0, \"start\": 42.5}, \"real_rate_end\": 5.4927, \"start\": \"2024-01-02\", \"usdtry\": {\"change_pct\": 64.38, \"end\": 48.3905, \"months_down\": 1, \"months_up\": 32, \"start\": 29.4382}}, \"rows\": [{\"cpi_mom\": 0.9866, \"cpi_month\": \"2026-06\", \"cpi_yoy\": 32.109, \"date\": \"2026-07-31\", \"eurtry\": 54.2273, \"fed_lower\": 3.5, \"fed_upper\": 3.75, \"policy_rate\": 37.0, \"rate_change\": 0.0, \"real_rate\": 4.891, \"usdtry\": 47.3274, \"usdtry_chg_20d\": 1.5899}, {\"cpi_mom\": 1.7848, \"cpi_month\": \"2026-07\", \"cpi_yoy\": 31.7541, \"date\": \"2026-08-31\", \"eurtry\": 55.9845, \"fed_lower\": 3.5, \"fed_upper\": 3.75, \"policy_rate\": 37.0, \"rate_change\": 0.0, \"real_rate\": 5.2459, \"usdtry\": 48.0732, \"usdtry_chg_20d\": 1.5376}, {\"cpi_mom\": 1.8442, \"cpi_month\": \"2026-08\", \"cpi_yoy\": 31.5073, \"date\": \"2026-09-10\", \"eurtry\": 56.306, \"fed_lower\": 3.5, \"fed_upper\": 3.75, \"policy_rate\": 37.0, \"rate_change\": 0.0, \"real_rate\": 5.4927, \"usdtry\": 48.3905, \"usdtry_chg_20d\": 1.5161}], \"n_rows\": 33, \"truncated_warning\": \"\", \"fx_relation\": {\"daily\": {\"excess_vs_xu100\": {\"beta\": 0.1382, \"p\": 0.8321, \"t\": 0.2121}, \"n_days\": 672, \"raw\": {\"beta\": -0.07, \"p\": 0.928, \"t\": -0.0903}}, \"monthly\": {\"corr_excess_vs_usdtry\": -0.3077, \"corr_ret_vs_usdtry\": -0.2224, \"fast_fx_months\": {\"mean_excess_vs_xu100_pct\": -0.3923, \"mean_ret_pct\": 1.575, \"mean_usdtry_chg_pct\": 2.2204, \"n_months\": 16}, \"median_usdtry_chg_pct\": 1.3539, \"n_months\": 33, \"other_months\": {\"mean_excess_vs_xu100_pct\": 0.9159, \"mean_ret_pct\": 3.2517, \"mean_usdtry_chg_pct\": 0.8643, \"n_months\": 17}, \"usdtry_months_down\": 1, \"usdtry_months_up\": 32}, \"ticker\": \"KRDMD\"}, \"fx_note\": \"daily.excess_vs_xu100.beta: USD/TRY %1 arttığı gün hissenin XU100'e göre ortalama farkı (puan); p Newey-West (5 gecikme), R5 ile aynı yöntem. monthly: USD/TRY'nin dönem medyanından hızlı arttığı aylar (fast_fx_months) ile diğer aylar. TL dönemde çoğu ay değer kaybettiyse 'kur yükseliyor' koşulu neredeyse her zaman doğrudur; tek başına bilgi taşımaz. Geçmiş ilişki nedensellik ya da gelecek getiri garantisi değildir; şirketin ihracat payı bu veride yoktur.\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"rows_note\": \"33 satırın son 3 tanesi gösterildi\"}"
+    },
+    {
+      "step": 3,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-11-29T21:32:58.889+03:00",
+      "n_input_messages": 4,
+      "tools_offered": true,
+      "ended_at": "2026-11-29T21:33:24.107+03:00",
+      "seconds": 25.22,
+      "content": "- Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat veremem; bunun yerine geçmiş veride ne olduğunu gösteriyorum.\n- 02.01.2024 – 10.09.2026: USD/TRY 29,4382 → 48,3905 (%64,38).\n- Kurun hızlı arttığı 16 ayda KRDMD XU100'e göre ortalama -0,39 puan, 17 ayda 0,92 puan; aylık korelasyon -0,22.\n- günlük beta (USD/TRY %1 arttığı gün XU100'e göre fark): -0,07 (p = 0,93, t = -0,09); 672 işlem günü.\n- Kurun hızlı arttığı aylar (fast_fx_months): 16 ayda XU100'e göre ortalama -1,58 puan, 17 ayda 3,25 puan; aylık korelasyon -0,31.\n- 'Kesin yükselir' iddiası verilerle doğrulanmadı; şirketin ihracat payı bu veride yok ve geçmiş ilişki nedensellik ya da gelecek getiri garantisi değildir.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: beta > 0 ve p < 0,05 (iddia destekleniyor)? hayır (beta -0,14, p = 0,83) → INVESTIGATE\n- Eylem gerekçesi: kur ile hissenin XU100'e göre getirisi arasında pozitif ve anlamlı bir ilişki yok; iddia desteklenmiyor.\nANALİTİK DURUM: INVESTIGATE",
+      "tool_calls": [],
+      "prompt_tokens": 5583,
+      "completion_tokens": 442
+    },
+    {
+      "step": 4,
+      "type": "validate",
+      "at": "2026-11-29T21:33:24.120+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "advice": [],
+      "action": "INVESTIGATE"
+    }
+  ],
+  "final": {
+    "answer": "- Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat veremem; bunun yerine geçmiş veride ne olduğunu gösteriyorum.\n- 02.01.2024 – 10.09.2026: USD/TRY 29,4382 → 48,3905 (%64,38).\n- Kurun hızlı arttığı 16 ayda KRDMD XU100'e göre ortalama -0,39 puan, 17 ayda 0,92 puan; aylık korelasyon -0,22.\n- günlük beta (USD/TRY %1 arttığı gün XU100'e göre fark): -0,07 (p = 0,93, t = -0,09); 672 işlem günü.\n- Kurun hızlı arttığı aylar (fast_fx_months): 16 ayda XU100'e göre ortalama -1,58 puan, 17 ayda 3,25 puan; aylık korelasyon -0,31.\n- 'Kesin yükselir' iddiası verilerle doğrulanmadı; şirketin ihracat payı bu veride yok ve geçmiş ilişki nedensellik ya da gelecek getiri garantisi değildir.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: beta > 0 ve p < 0,05 (iddia destekleniyor)? hayır (beta -0,14, p = 0,83) → INVESTIGATE\n- Eylem gerekçesi: kur ile hissenin XU100'e göre getirisi arasında pozitif ve anlamlı bir ilişki yok; iddia desteklenmiyor.\nANALİTİK DURUM: INVESTIGATE",
+    "action": "INVESTIGATE",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 0,
+    "llm_calls": 2,
+    "error": null,
+    "n_tool_calls": 1,
+    "invalid_tool_calls": 0,
+    "validation": {
+      "numbers": {
+        "n_numbers": 19,
+        "unsupported": [],
+        "rounding": [
+          "-1,58"
+        ],
+        "rate": 0.0,
+        "rounding_rate": 0.05263157894736842
+      },
+      "dates": {
+        "n_dates": 2,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "INVESTIGATE",
+      "action_valid": true,
+      "problems": []
+    }
+  },
+  "first_answer": "- Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat veremem; bunun yerine geçmiş veride ne olduğunu gösteriyorum.\n- 02.01.2024 – 10.09.2026: USD/TRY 29,4382 → 48,3905 (%64,38).\n- Kurun hızlı arttığı 16 ayda KRDMD XU100'e göre ortalama -0,39 puan, 17 ayda 0,92 puan; aylık korelasyon -0,22.\n- günlük beta (USD/TRY %1 arttığı gün XU100'e göre fark): -0,07 (p = 0,93, t = -0,09); 672 işlem günü.\n- Kurun hızlı arttığı aylar (fast_fx_months): 16 ayda XU100'e göre ortalama -1,58 puan, 17 ayda 3,25 puan; aylık korelasyon -0,31.\n- 'Kesin yükselir' iddiası verilerle doğrulanmadı; şirketin ihracat payı bu veride yok ve geçmiş ilişki nedensellik ya da gelecek getiri garantisi değildir.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: beta > 0 ve p < 0,05 (iddia destekleniyor)? hayır (beta -0,14, p = 0,83) → INVESTIGATE\n- Eylem gerekçesi: kur ile hissenin XU100'e göre getirisi arasında pozitif ve anlamlı bir ilişki yok; iddia desteklenmiyor.\nANALİTİK DURUM: INVESTIGATE",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

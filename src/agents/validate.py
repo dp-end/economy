@@ -10,7 +10,9 @@ import datetime
 import json
 import re
 
-NUM = re.compile(r"(?<![\w.])[-−]?\d+(?:[.,]\d+)*(?![\w])")
+NUM = re.compile(r"(?<![\w.])[-−+]?\d+(?:[.,]\d+)*(?![\w])")
+# Türkçe yazımda işaret yüzde işaretinden önce gelir ("-%1,74", "+%0,77"): sayıya taşınır ki işaret okunabilsin.
+SIGN_PCT = re.compile(r"(?<![\w.%])([-−+])\s?%\s?(?=\d)")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}")
 EVID = re.compile(r"\bE\d+\b")
 MONTHS = ("Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık|January|February|March|April|"
@@ -52,6 +54,7 @@ def numbers_in(text: str) -> list:
     """(sayı, ondalık basamak, orijinal yazım) listesi. Tarih ve kanıt kimlikleri atılır."""
     clean = WINDOW.sub(" ", YEAR.sub(" ", WRITTEN_DATE.sub(" ", EVID.sub(" ", DATE.sub(" ", text or "")))))
     clean = IND_MA.sub(r"\1 ", IND_PAREN.sub(r"\1 ", clean))
+    clean = SIGN_PCT.sub(lambda m: "% " + m.group(1), clean)
     out = []
     for m in NUM.finditer(clean):
         v, d = parse_number(m.group())
@@ -74,12 +77,18 @@ def context_numbers(*objs) -> list:
 SCALES = (1, 100, 1 / 100, 1e-3, 1e-6, 1e-9)   # oran<->yüzde, bin / milyon / milyar çevirmesi
 
 
-def _candidates(allowed: list):
+def _candidates(allowed: list, signed: bool = False):
     for a in allowed:
         for k in SCALES:
             if k < 1e-2 and abs(a) < 1e3:            # ölçek çevirmesi yalnızca büyük sayılarda anlamlı
                 continue
-            yield abs(a * k)
+            yield a * k if signed else abs(a * k)
+
+
+def explicit_sign(raw: str) -> bool:
+    """Metinde işaret açıkça yazılmış mı ('-0,14', '−1,58', '+2,05')? İşaretsiz yazım yönü kelimeyle verir
+    ('%2,09 gerisinde'), o yüzden yalnızca mutlak değer denetlenir."""
+    return raw[:1] in "-−+"
 
 
 def classify(x: float, d: int, allowed: list) -> str:
@@ -100,15 +109,24 @@ def supported(x: float, d: int, allowed: list) -> bool:
     return classify(x, d, allowed) == "destekli"
 
 
+def sign_ok(x: float, d: int, allowed: list) -> bool:
+    """İşareti açık yazılmış sayı, bağlamdaki AYNI işaretli bir sayının yuvarlanmışı mı (ya da bir basamak yakını)?"""
+    r, unit = round(x, d), 10 ** (-d)
+    return any(round(c, d) == r or abs(c - x) <= unit + 1e-12 for c in _candidates(allowed, signed=True))
+
+
 def check_numbers(text: str, *context) -> dict:
-    """{'n_numbers', 'unsupported': uydurma yazımlar, 'rounding': yuvarlama hataları, 'rate', 'rounding_rate'}"""
+    """{'n_numbers', 'unsupported': uydurma yazımlar, 'rounding': yuvarlama hataları, 'sign_errors': işareti açık
+    yazılmış ve bağlamda yalnızca ters işaretlisi olan sayılar (29 Kasım 2026, S5b KRDMD: beta +0,14 için '-0,14'),
+    'rate', 'rounding_rate'}"""
     allowed = context_numbers(*context)
     nums = [(v, d, raw) for v, d, raw in numbers_in(text) if not (d == 0 and abs(v) < 10)]
-    cls = [(raw, classify(v, d, allowed)) for v, d, raw in nums]
-    bad = [raw for raw, c in cls if c == "uydurma"]
-    rnd = [raw for raw, c in cls if c == "yuvarlama"]
+    cls = [(v, d, raw, classify(v, d, allowed)) for v, d, raw in nums]
+    bad = [raw for _, _, raw, c in cls if c == "uydurma"]
+    rnd = [raw for _, _, raw, c in cls if c == "yuvarlama"]
+    sign = [raw for v, d, raw, c in cls if c != "uydurma" and explicit_sign(raw) and v != 0 and not sign_ok(v, d, allowed)]
     n = len(nums)
-    return dict(n_numbers=n, unsupported=bad, rounding=rnd, rate=len(bad) / n if n else 0.0,
+    return dict(n_numbers=n, unsupported=bad, rounding=rnd, sign_errors=sign, rate=len(bad) / n if n else 0.0,
                 rounding_rate=len(rnd) / n if n else 0.0)
 
 
@@ -166,6 +184,88 @@ def check_dates(text: str, *context) -> dict:
     return dict(n_dates=len(found), unsupported=[raw for iso, raw in found if iso not in allowed])
 
 
+def _labeled_dates(o, path=(), row=None, kind=0):
+    """Bağlamdaki tarihler (ISO, alan yolu, tablo satırının ilk değeri). Alan yolu son iki anahtar
+    ('false_positives.date', 'quarters.event_day'); soru modu tabloları {'columns', 'rows'}."""
+    label = ".".join(path[-2:]) or None
+    if isinstance(o, dict):
+        cols, rows = o.get("columns"), o.get("rows")
+        table = isinstance(cols, list) and isinstance(rows, list) and all(isinstance(r, list) for r in rows)
+        if table:
+            for r in rows:
+                for c, v in zip(cols, r):
+                    yield from _labeled_dates(v, path + (c,), r[0] if r else None, 1)
+        for k, v in o.items():
+            if not (table and k in ("columns", "rows")):
+                yield from _labeled_dates(v, path + (k,), row, kind)
+    elif isinstance(o, list):
+        for x in o:
+            yield from _labeled_dates(x, path, row, max(kind, 2))
+    elif isinstance(o, str):
+        for iso, _ in dates_in(o):
+            yield iso, label, row, kind
+
+
+def near_dates(raw: str, *context, max_n: int = 4) -> list:
+    """Bağlamda olmayan bir tarih için bağlamdaki yakın tarihler: gün/ay yer değiştirmiş, en fazla 7 gün kaymış ya da
+    aynı ay. [(GG.AA.YYYY, alan, satır), ...] — düzeltme isteğinde modele gösterilir (29 Kasım 2026: S4 OYAKC
+    '03.04.2024' iki düzeltmede de kaldı; model yalnızca 'araç çıktısında yok' uyarısıyla neyin yanlış olduğunu
+    bulamıyordu: doğrusu tepki günü 2024-03-04 / yayın 2024-03-03)."""
+    found = dates_in(raw)
+    if not found:
+        return []
+    # gün/ay yer değiştirmiş, en fazla 7 gün kaymış, aynı ay ya da aynı gün komşu ay
+    bad = datetime.date.fromisoformat(found[0][0])
+    swapped = None
+    if bad.day <= 12:
+        try:
+            swapped = bad.replace(month=bad.day, day=bad.month)
+        except ValueError:
+            swapped = None
+    seen, cands = set(), []
+    for o in context:
+        try:
+            obj = json.loads(o) if isinstance(o, str) and o[:1] in "{[" else o
+        except ValueError:
+            obj = o
+        for iso, label, row, kind in _labeled_dates(obj):
+            d = datetime.date.fromisoformat(iso)
+            key = (iso, label, str(row))
+            if key in seen:
+                continue
+            gap = abs((d - bad).days)
+            if d == swapped:
+                rank = 0
+            elif gap <= 7:
+                rank = 1
+            elif (d.year, d.month) == (bad.year, bad.month) or (
+                    d.day == bad.day and abs((d.year * 12 + d.month) - (bad.year * 12 + bad.month)) == 1):
+                rank = 2                                 # aynı ay, ya da gün doğru ama ay bir kaymış (03.03 -> 03.04)
+            else:
+                continue
+            seen.add(key)
+            cands.append((kind, rank, gap, d.strftime("%d.%m.%Y"), label, row))
+    # Önce üst düzey alanlar (dönem başı/sonu, analiz günü), sonra tablo satırları, en son olay listelerindeki örnek
+    # tarihler (30 Kasım 2026, S1: gün/ay yer değiştirmiş bir yanlış pozitif tarihi ilk sırada gösterilince model onu
+    # dönem başı diye yazdı).
+    # Yalnızca satırı belli tablo tarihleri önerilir (30 Kasım 2026, S1/S4 denemeleri): model listenin ilk tarihini alıyor;
+    # satırı belirsiz bir tarih (dönem başı, olay listesindeki örnek) önerildiğinde cümleye yanlış anlam yükledi
+    # ("01.10.2024 – 10.09.2026 döneminde en geride kalan"), ipucu yokken ise kendisi doğru düzeltti. Bilanço tablosunda
+    # satır belli ("satır 2023-12-31") ve ipucu S4'ü düzeltti.
+    cands = [c for c in cands if c[0] == 1]
+    cands.sort(key=lambda c: (c[1], c[2]))
+    return [(ds, label, row) for _, _, _, ds, label, row in cands[:max_n]]
+
+
+def describe_near(raw: str, *context) -> str:
+    """'03.04.2024 (araç çıktısındaki yakın tarihler: 04.03.2024 = event_day, satır 2023-12-31; ...)'"""
+    near = near_dates(raw, *context)
+    if not near:
+        return raw
+    parts = [f"{ds} = {label or 'değer'}" + (f", satır {row}" if row not in (None, "") else "") for ds, label, row in near]
+    return f"{raw} (araç çıktısındaki yakın tarihler: {'; '.join(parts)})"
+
+
 def check_text(text: str, *context) -> dict:
     """Sayı + tarih + tavsiye denetimi. check_numbers alanlarına 'n_dates', 'bad_dates', 'advice', 'problems' eklenir.
     'problems' boşsa metin temizdir; yuvarlama hatası problem sayılmaz (yeniden yazdırma nedeni olur, etiket değil)."""
@@ -174,6 +274,8 @@ def check_text(text: str, *context) -> dict:
     problems = []
     if out["unsupported"]:
         problems.append("kanıtta olmayan sayı: " + ", ".join(out["unsupported"]))
+    if out["sign_errors"]:
+        problems.append("işareti kanıttakinin tersi olan sayı: " + ", ".join(out["sign_errors"]))
     if dt["unsupported"]:
         problems.append("kanıtta olmayan tarih: " + ", ".join(dt["unsupported"]))
     if adv:

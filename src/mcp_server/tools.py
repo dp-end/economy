@@ -23,6 +23,7 @@ from src.backtest.engine import COST_ONE_WAY, benchmarks, calculate_performance,
 from src.backtest.engine import run_backtest as _engine_backtest
 from src.backtest.strategies import WARMUP
 from src.data.pit_fundamentals import pit_asof
+from src.mcp_server.pattern_tr import looks_like_text, parse_tr
 from src.data.macro import CPI_RELEASE_DAY, get_macro_context as _macro
 from src.data.news_tags import CATEGORY_RULES, get_news_events as _news_query, load_news_events
 from src.data.prices import get_index_history as _index, get_stock_history as _stock
@@ -414,7 +415,9 @@ WEEK_RE = re.compile(r"^([DU.]+)-([DU]+)(\.*)$")
 STABLE_P, STABLE_MIN_N = 0.05, 10      # kararlılık kuralı: örneklem içi p < 0,05, dışında aynı yön ve en az 10 gözlem
 PATTERN_HELP = ("pattern: 'weekday', 'down_streak:K', 'up_streak:K' (K 1-6) ya da 'week:DDD-UU' (Pzt..Cum 5 gün; "
                 "D düşüş, U yükseliş, . fark etmez; tire koşul günlerini sonuç günlerinden ayırır, ör. 'week:D...-U' "
-                "Pazartesi düşüş -> Cuma, 'week:D-U...' Pazartesi düşüş -> Salı)")
+                "Pazartesi düşüş -> Cuma, 'week:D-U...' Pazartesi düşüş -> Salı). Gün dizisi deseni kod yerine Türkçe "
+                "tarif olarak da verilebilir: sorudaki gün ve yön ifadesini pattern alanına aynen yaz; araç koda çevirir "
+                "ve anladığını çıktıda yazar.")
 
 
 def _parse_week(pattern: str) -> tuple:
@@ -492,6 +495,15 @@ def test_weekday_pattern(ticker: str, pattern: str = "weekday", start: str = Non
     ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,
     maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve
     kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'."""
+    # Türkçe tarif (30 Kasım 2026): model 5 karakterlik konumsal kodu yazamıyor; tarif kurallarla koda çevrilir
+    # (src/mcp_server/pattern_tr) ve çıktıda pattern_text + pattern_understood olarak açıkça yazılır.
+    pattern_text = understood = None
+    if looks_like_text(pattern):
+        try:
+            code, understood = parse_tr(str(pattern))
+        except ValueError as err:
+            raise ToolError(f"desen tarifi anlaşılamadı: {err}. {PATTERN_HELP}")
+        pattern_text, pattern = str(pattern), code
     cal = _calendar_data()
     if str(ticker).upper() == "PORTFOLIO":
         name, r = "PORTFOLIO", cal["ret"].mean(axis=1)
@@ -548,7 +560,8 @@ def test_weekday_pattern(ticker: str, pattern: str = "weekday", start: str = Non
         body["stability"] = {k: _stability(body["in_sample"][k], body["out_of_sample"][k]) for k in body["in_sample"]}
         body["stability_rule"] = (f"kararlı = örneklem içinde p < {STABLE_P} VE örneklem dışında fark aynı yönde VE "
                                   f"en az {STABLE_MIN_N} gözlem; biri tutmazsa kararsız")
-    return to_json(dict(ticker=name, pattern=pattern, start=str(s.date()), end=str(e.date()),
+    text = dict(pattern_text=pattern_text, pattern_understood=understood) if pattern_text else {}
+    return to_json(dict(ticker=name, pattern=pattern, **text, start=str(s.date()), end=str(e.date()),
                         oos_start=str(o.date()) if oos_start else None, **body, tests_in_this_call=tests,
                         note="Getiriler yüzde (1.36 = %1,36). week desenlerinde sonuç = sonuç günlerinin toplam "
                              "getirisi; unconditional = koşulun olmadığı haftalar; full_pattern_expected = günler "

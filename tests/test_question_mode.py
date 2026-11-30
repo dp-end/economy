@@ -233,3 +233,76 @@ def test_model_error_step_is_in_trace(tmp_path):
                           db=tmp_path / "q.sqlite")
     t = json.loads(open(res["trace"]).read())
     assert t["steps"][-1]["type"] == "llm" and "404" in t["steps"][-1]["error"] and t["final"]["status"] == "llm_error"
+
+
+def test_invented_date_asks_for_correction_and_is_in_trace(tmp_path):
+    # 29 Kasım 2026, S4 OYAKC: soru modunda tarih denetimi yoktu, "KAP 03.04.2024" geçmişti.
+    out = QM.validate_answer(GOOD.replace("son 20 günde", "10.09.2026 itibarıyla son 20 günde"), Q1,
+                             [dict(ok=True, output={"date": ASOF}, error=None)])
+    assert out["dates"] == dict(n_dates=1, unsupported=[])                      # biçim farkı (10.09.2026) sorun değil
+    bad = GOOD.replace("son 20 günde", "03.04.2024 itibarıyla son 20 günde")
+    res = QM.run_question(Q1, ASOF, ScriptLLM([{"tool_calls": [RANK]}, {"content": bad}, {"content": GOOD}]),
+                          db=tmp_path / "q.sqlite")
+    t = json.loads(open(res["trace"]).read())
+    first = next(s for s in t["steps"] if s["type"] == "validate")
+    assert first["unsupported_dates"] == ["03.04.2024"] and "tarihler: 03.04.2024" in first["problems"][0]
+    assert res["retries"] == 1 and res["validation"]["dates"]["unsupported"] == []
+
+
+def test_sign_check_only_for_explicit_signs():
+    # 29 Kasım 2026, S5b KRDMD: beta +0,1382 için "-0,14" mutlak değer denetiminden geçmişti.
+    from src.agents.validate import check_numbers
+    ctx = {"beta": 0.1382, "lag": -0.0209, "ret": 0.0204}
+    assert check_numbers("beta -0,14", ctx)["sign_errors"] == ["-0,14"]
+    assert check_numbers("beta 0,14; fark -%2,09; getiri +%2,04", ctx)["sign_errors"] == []   # işaretsiz / doğru işaret
+    assert check_numbers("fark %2,09 gerisinde", ctx)["sign_errors"] == []                    # yön kelimeyle
+    assert check_numbers("getiri -%2,04", ctx)["sign_errors"] == ["-2,04"]                    # '-%' de okunur
+    out = QM.validate_answer("- beta -0,14.\nANALİTİK DURUM: HOLD", "?", [dict(name="x", ok=True, output=ctx)])
+    assert any("işareti" in p for p in out["problems"])
+
+
+def _s3_out(rate, n=25, recent=False):
+    return {"meta": {"event_in_last_3_trading_days": recent},
+            "by_condition": [{"condition": "hepsi", "horizons": [{"horizon_days": 5, "n": n, "success_rate": rate}]}]}
+
+
+@pytest.mark.parametrize("rate,n,recent,want", [(0.56, 25, False, "WATCH"), (0.50, 25, False, "REJECT_SIGNAL"),
+                                                (0.64, 25, True, "TECHNICAL_REVERSAL_CANDIDATE"),
+                                                (0.64, 25, False, "WATCH"), (0.9, 7, True, "INVESTIGATE")])
+def test_rule_action_technical(rate, n, recent, want):
+    from src.harness.action_rules import rule_action
+    assert rule_action([dict(name="detect_reversal_events", ok=True, output=_s3_out(rate, n, recent))])[0] == want
+
+
+def test_rule_action_skips_unsafe_and_ambiguous():
+    from src.harness.action_rules import rule_action
+    ev = dict(name="detect_reversal_events", ok=True, output=_s3_out(0.56))
+    assert rule_action([ev], "ANALYSIS_UNSAFE") is None                        # tarih sonrası istek vb.
+    lq = dict(name="calculate_fundamental_change", ok=True,
+              output={"last_quarter": {"improving": True, "trading_days_since_disclosure": 24}})
+    assert rule_action([ev, lq], "WATCH") is None                              # iki senaryo imzası: karışılmaz
+    macro = dict(name="get_macro_context", ok=True, output={"fx_relation": {}})
+    assert rule_action([macro], "HOLD") is None and rule_action([macro], "WATCH")[0] == "INVESTIGATE"
+
+
+def test_wrong_action_asks_for_correction():
+    # S3b PGSUS: %56 başarıda model REJECT_SIGNAL dedi; kural WATCH.
+    out = QM.validate_answer("- 5 günde başarı 14/25.\nANALİTİK DURUM: REJECT_SIGNAL", "?",
+                             [dict(name="detect_reversal_events", ok=True, output=_s3_out(0.56))])
+    assert out["rule_action"] == "WATCH" and any("eylem kurala uymuyor" in p for p in out["problems"])
+
+
+def test_date_retry_names_nearby_tool_dates():
+    # 29 Kasım 2026, S4 OYAKC: "KAP 03.04.2024" iki düzeltmede de kaldı; düzeltme isteği artık yakın tarihleri gösterir.
+    from src.agents.validate import describe_near, near_dates
+    out = {"quarters": {"columns": ["period_end", "publish_time", "event_day"],
+                        "rows": [["2023-12-31", "2024-03-03 08:17:20", "2024-03-04"]]}, "start": "2024-01-01"}
+    near = near_dates("03.04.2024", out)
+    assert ("04.03.2024", "quarters.event_day", "2023-12-31") in near              # gün/ay yer değiştirmiş
+    assert ("03.03.2024", "quarters.publish_time", "2023-12-31") in near           # gün doğru, ay bir kaymış
+    assert near_dates("10.01.2024", out) == []                                     # satırı belirsiz: önerilmez
+    assert describe_near("15.07.2025", out) == "15.07.2025"                         # yakın tarih yoksa yalnızca tarih
+    v = QM.validate_answer("- KAP 03.04.2024.\nANALİTİK DURUM: HOLD", "?", [dict(name="x", ok=True, output=out)])
+    assert "04.03.2024 = quarters.event_day, satır 2023-12-31" in v["problems"][0]
+    lst = {"start": "2024-01-01", "false_positives": [{"date": "2024-10-01"}]}
+    assert describe_near("10.01.2024", lst) == "10.01.2024"                         # S1: ipucu yok, model kendisi düzeltir

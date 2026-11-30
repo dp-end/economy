@@ -134,7 +134,7 @@ python -m src.harness.decision_log
 #   1) start the local model server (separate venv-llm, offline) WITHOUT --adapter-path: the client sends the
 #      LoRA adapter with every request (mlx_lm.server applies --adapter-path only to model 'default_model' and
 #      silently serves the base model for a real model path):
-#      HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080
+#      HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080 --prompt-cache-size 0
 #   2) ask (analysis-date ceiling, max 6 tool calls, number/advice/action checks, log reports/question_log.sqlite;
 #      fine-tuned adapter models/adapters/bist-qwen3-4b-v4 by default, temperature 0, seed 42 (--seed);
 #      full trace per question in reports/traces/<qid>.json: model + base revision + adapter SHA-256, system and
@@ -197,7 +197,7 @@ venv-llm/bin/hf download mlx-community/Qwen3-4B-Instruct-2507-4bit \
 
 # 4) Start the server in its own terminal and keep it running. Do NOT pass --adapter-path: the client sends the
 #    adapter with every request (see section 3, question mode).
-HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080
+HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080 --prompt-cache-size 0
 
 # 5) Check (prints whether the local model answers)
 python check_env.py
@@ -224,8 +224,7 @@ python -m src.harness.experiments --rescore-text     # date and advice check on 
 > appends to the same `raw.jsonl`. Use both only in a copy of the repository.
 
 The experiments in the reports were run on 28–29 November 2026 with
-`models/Qwen3-4B-Instruct-2507-4bit` + `models/adapters/bist-qwen3-4b-v4`. An earlier run with a cloud model
-(Gemini) is kept only in git history (commit `9655be5`).
+`models/Qwen3-4B-Instruct-2507-4bit` + `models/adapters/bist-qwen3-4b-v4`.
 
 **Fine-tuning, evaluation and the submission package.**
 

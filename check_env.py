@@ -13,7 +13,8 @@ print("Kütüphaneler: OK")
 # 2) Anahtar tanımlı mı (değer yazdırılmaz)
 print("EVDS_API_KEY", "tanımlı" if os.getenv("EVDS_API_KEY") else "EKSİK (yalnızca makro veriyi yeniden indirmek için)")
 
-# 3) Yerel model sunucusu (venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080)
+# 3) Yerel model sunucusu (venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080
+#    --prompt-cache-size 0; önbellek kapalı = tekrarlanabilir cevap)
 from src.agents.llm import LocalLLM  # noqa: E402
 
 try:

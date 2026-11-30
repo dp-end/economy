@@ -48,7 +48,7 @@ from collections import Counter, defaultdict
 from contextlib import contextmanager
 from pathlib import Path
 
-from src.agents.llm import BASE, LocalLLM
+from src.agents.llm import BASE, SERVER_CACHE_ARGS, LocalLLM
 from src.finetune.heldout import HELDOUT, MONTHS_TR, OUT, group_key, load_heldout
 from src.harness import question_mode as QM
 from src.mcp_server import tools as TOOLS
@@ -59,6 +59,9 @@ ADAPTER_V1 = "models/adapters/bist-qwen3-4b-v1"
 ADAPTER_V2 = "models/adapters/bist-qwen3-4b-v2"
 ADAPTER_V3 = "models/adapters/bist-qwen3-4b-v3"
 ADAPTER_V4 = "models/adapters/bist-qwen3-4b-v4"
+# 29 Kasım 2026 (kullanıcı kararı): 8-bit ağırlıklar ve v2/v3 adaptörleri diskten silindi. Yalnızca eski 'eval' ve
+# 'eval_v3' kurulumları bunları kullanır; sonuçları reports/local_llm/eval ve eval_v3'te durur. Yeniden çalıştırmak
+# için 8-bit dosya mlx_lm.convert ile (yukarıdaki satır) yeniden üretilmeli, v2/v3 yeniden eğitilmelidir.
 # Kurulum = çıktı klasörünün adı. models: etiket -> (model dosyası, adaptör), özet tablolarındaki sıra; order:
 # çalıştırma sırası (aynı dosyayı kullananlar art arda; yarıda kalırsa en önemli sonuç önce elde olsun).
 SETUPS = {
@@ -274,7 +277,7 @@ def reproducibility(raw: list) -> dict:
 # ---------------------------------------------------------------- çalıştırma
 def server_cmd(model: str = MODEL_4BIT, port: int = PORT) -> list:
     return ["venv-llm/bin/mlx_lm.server", "--model", model, "--port", str(port),
-            "--prompt-cache-bytes", str(CACHE_BYTES)]
+            "--prompt-cache-bytes", str(CACHE_BYTES), *SERVER_CACHE_ARGS]
 
 
 @contextmanager

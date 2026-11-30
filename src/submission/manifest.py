@@ -62,8 +62,7 @@ ENTRY_POINTS = {
                    ("src/submission/manifest.py", "bu paket")],
 }
 COMMANDS = {
-    "model_server": ("HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit "
-                     "--port 8080"),
+    "model_server": L.SERVER_CMD,
     "ask": 'python -m src.harness.question_mode --asof 2026-09-10 "<soru>"',
     "ask_base_model": 'python -m src.harness.question_mode --adapter none --asof 2026-09-10 "<soru>"',
     "replay": "python -m src.harness.question_mode --replay <kayıt kimliği>",

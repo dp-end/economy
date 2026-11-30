@@ -535,7 +535,7 @@ result of the evidence bundle.
 {md_table(piv)}
 
 **Table 9. Runs with fabricated numbers** (numbers in the explanation that appear in no tool output; window
-lengths and indicator parameters are not counted, see Section 5, findings 7 and 11)
+lengths and indicator parameters are not counted, see Section 5, findings 6 and 10)
 
 {md_table(fab, index=False) if len(fab) else "None."}
 

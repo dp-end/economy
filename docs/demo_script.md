@@ -13,7 +13,7 @@ Sunumun son slaytı ("Live demo") bu sırayı izler. Bütün komutlar depo kök�
 ```bash
 # Terminal 1: yerel model sunucusu (sunum boyunca açık kalır; --adapter-path VERİLMEZ, adaptörü istemci gönderir)
 cd ~/Okul/Ekonomi/BIST-Proje
-HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080
+HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080 --prompt-cache-size 0
 
 # Terminal 2: demo terminali
 cd ~/Okul/Ekonomi/BIST-Proje
@@ -114,9 +114,8 @@ Gösterilecekler: 4 demo analizi yazılıyor, her biri tekrar oynatılıyor (`ay
 epizodik hafıza tablosu (insan kararları ve gerekçeleri).
 
 Söylenecek: "Gerçek günlükteki dört kaydı (29 Kasım, yerel model) bugünkü kodla oynattığımda parmak izi, eylem ve kapı
-aynı çıkıyor (Rapor 6 Tablo 13). Bulut modelle yapılan eski kayıtlar 22 Kasım düzeltmelerinden önceydi; onlarda
-replay eylemi yine aynı buldu, ama hangi veri dosyalarının ve prosedürün değiştiğini ayrı ayrı gösterdi. Replay 'veri
-mi değişti, yöntem mi?' sorusunu ayırıyor."
+aynı çıkıyor (Rapor 6 Tablo 13). Veri ya da yöntem sonradan değişirse replay hangi veri dosyalarının ve
+prosedürün değiştiğini ayrı ayrı gösterir. Replay 'veri mi değişti, yöntem mi?' sorusunu ayırıyor."
 
 ## 6. Geleceğe bakma testleri (≈ 30 sn)
 

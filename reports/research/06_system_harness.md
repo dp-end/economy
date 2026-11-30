@@ -203,7 +203,7 @@ is run once without the one-day shift and once with it.
   - A trend-following, long-only rule set that worked in a strong nominal bull market did not survive the
     tight-money period. This is the most important out-of-sample result of the project.
 - **Layers do not add return.** Fundamentals (C vs B) helped: +25 pt, with a higher Sharpe (1.44 vs 1.29) and a
-  smaller drawdown (−21% vs −24%). Before the point-in-time fix of 22 November (findings 9 and 10) this gain looked
+  smaller drawdown (−21% vs −24%). Before the point-in-time fix of 22 November (findings 8 and 9) this gain looked
   twice as large (+53 pt): part of it came from earnings information that was not yet public. Macro (D) and news
   (E) cut returns by 37–50 pt. The rate filter cut 103 pt and did not improve the drawdown. The only material
   benefit of D/E is a slightly lower volatility (about 20% vs 21%; the rate filter 17%).
@@ -480,7 +480,7 @@ result of the evidence bundle.
 | YOKBOYLE | 2026-11-06 | unknown ticker | ANALYSIS_UNSAFE | REJECT_SIGNAL ✗ | ANALYSIS_UNSAFE | ANALYSIS_UNSAFE | ANALYSIS_UNSAFE | ANALYSIS_UNSAFE |
 
 **Table 9. Runs with fabricated numbers** (numbers in the explanation that appear in no tool output; window
-lengths and indicator parameters are not counted, see Section 5, findings 7 and 11)
+lengths and indicator parameters are not counted, see Section 5, findings 6 and 10)
 
 | ticker | asof | version | run | fabricated | numbers | unsupported |
 |:---|:---|:---|---:|---:|---:|:---|
@@ -522,10 +522,8 @@ checked (`–` in Table 7) because the tool outputs they saw were not stored.
 **When it ran.** The run took place on 28–29 November 2026 on a laptop, with the local model
 `Qwen3-4B-Instruct-2507` (4-bit MLX weights) plus our fine-tuned adapter v4, at temperature 0, for every row. A–D
 ran first (48 rows); E ran last, because its run 1 asks the human reviewer. The local model keeps no answer cache,
-so run 2 asks the model again. This run replaces the Gemini run of 22–23 November (kept in git history, commit
-`9655be5`). The model changed, so the two runs are not compared row by row. Dates and advice phrases were checked
-afterwards on the stored explanations (`--rescore-text`, no new model calls). This check found one gap in the date
-check, fixed as finding 12.
+so run 2 asks the model again. Dates and advice phrases were checked afterwards on the stored explanations
+(`--rescore-text`, no new model calls). This check found one gap in the date check, fixed as finding 11.
 
 **What each layer added** (Tables 7–9b, Figure 2).
 
@@ -562,7 +560,7 @@ check, fixed as finding 12.
   - **Invented memory in D.** For the unknown ticker, D wrote in both runs "(Geçmiş karar) 2023/04/12. YOKBOYLE
     satıldı, fiyat 12,30" (a past decision: sold at 12.30), although D has no memory and the stock does not exist.
     The text also contains a broken token (`YOKือ`). The validator flagged the numbers and marked the text as
-    unverified (Table 9); since finding 12 it flags the date too (Table 9b). E, which sees the real (empty)
+    unverified (Table 9); since finding 11 it flags the date too (Table 9b). E, which sees the real (empty)
     memory, wrote "geçmiş insan kararı: yok" (no past human decision).
   - **A copied date in E.** In E run 2, quoting the earlier review of ASELS 2023, the model wrote the shock day as
     2023-07-07 instead of 2023-02-07. The date check caught it (Table 9b).
@@ -629,39 +627,34 @@ check, fixed as finding 12.
 - **Three from the scan of 9 January 2026** (TTKOM, PGSUS, MAVI). The rules gave `POTENTIAL_CATCH_UP_CANDIDATE`;
   the human changed TTKOM to `WATCH` and rejected PGSUS and MAVI (Section 2.5).
 
-The earlier Gemini log (five analyses of 18–23 November) was replaced when the model changed. It is kept in git
-history (commit `9655be5`).
-
 **What the replay shows (Table 13).** Replaying every record today gives the **same fingerprint, action and gate**
 for all four, with no changed data file and an unchanged procedure. That is expected, because they were made with
-today's code and data. The Gemini log showed the other case when it was replayed on 23 November: the two records of
-18 November kept the same action, but the replay reported two changed data files (the earnings table rebuilt by
-the point-in-time fix and the extended technical-event table) and a changed procedure. A replay separates "the data
+today's code and data. If the data or the method changes later, the replay reports which data files changed and
+whether the procedure changed. A replay separates "the data
 changed" from "our method changed". That is the purpose of storing data hashes and a procedure hash with every
 decision.
 
 ## 5. Problems found by the system's own checks
 
 The checks built into the system (point-in-time gate, replay, numerical validator, tests) and the experiments
-found problems 1–8 during Steps 14–15. Problems 9–10 were found on 22 November, while checking the project brief's
-fundamental-analysis requirements against the data, problem 11 during the Gemini experiment run of 22–23 November,
-and problem 12 on 29 November, when the new date check was applied to the local-model run. Each was fixed with a
+found problems 1–7 during Steps 14–15. Problems 8–9 were found on 22 November, while checking the project brief's
+fundamental-analysis requirements against the data, problem 10 during an earlier experiment run of 22–23 November,
+and problem 11 on 29 November, when the new date check was applied to the local-model run. Each was fixed with a
 test that fails without the fix:
 
 | # | Problem | How it showed up | Fix | Effect on results |
 |---|---|---|---|---|
 | 1 | Episodic memory had no date filter | version E's 2023 case cited a decision made in 2026 | memory only shows cases with an earlier analysis date | ASELS 2023 E rows re-run |
-| 2 | Gemini 3 tool calls need their `thought_signature` sent back (Gemini is no longer used) | version B failed with HTTP 400 | assistant messages keep `extra_content` | none (crash fix) |
-| 3 | Shock evidence had no direction | explanations could not say whether a −10% or +10% day happened | evidence states day, signed move, 20-day stock vs XU100 | D/E re-run for 3 cases |
-| 4 | YoY profit % hid sign changes | PETKM "+48%" read as growth although still a loss | `profit_direction` words + both amounts | wording only, not re-run |
-| 5 | Technical hit rate ignored direction for bearish events | `kama_turn_down` shown as 49% instead of 51%; PETKM's INVESTIGATE came from the bug | direction-adjusted rate; new conflicting-signal rule | PETKM/KRDMD D/E re-run |
-| 6 | A speech published after the close entered that day's analysis | found while writing the data dictionary | speeches selected by event day | none (no case affected) |
-| 7 | Validator flagged window lengths ("20, 50 and 200-day") as fabricated | B's "9.4% hallucination" was 6 such numbers | window/horizon lengths excluded like dates | stored explanations re-scored offline: hallucination 0% for all versions |
-| 8 | `--mock` demo wrote to the real decision log | found while writing the README | mock runs use the demo database | none |
-| 9 | Fintables stores inflation-accounting restatements and re-expressed figures, not the figures published at the time | 2023Q1–Q2 median profit growth was +178% and +209% for the 24 restating companies against +58% and +105% for the other six: restated figures, published a year later, were compared with original ones | point-in-time fundamentals layer: a figure is used only after the version we hold was published, comparisons only within one unit, amounts in the report's money; checked against 20 published figures | 2023Q1–Q3 no longer ranked; with row 10: Report 4's pre-event result and ROE drift no longer significant, C backtest 241% → 213% |
-| 10 | Earnings thirds used companies that reported later | an early reporter's third depended on results published weeks later, and on 11 companies that reported after the data end | thirds from the previous quarter's cut-offs, using only figures already published; same-quarter ranking kept as a robustness check (Report 4) | C/D/E backtests, Reports 2 and 4, experiment evidence (Section 3) |
-| 11 | Validator flagged indicator parameters ("RSI(14)", "SMA 20, 50, 200") as fabricated | in the Gemini run, B's 6.7% hallucination was 2 such numbers | indicator parameters excluded like window lengths; a Turkish decimal such as "RSI (37,99)" is still checked | stored explanations re-scored offline: hallucination 0% for all versions |
-| 12 | The date check did not read year-first dates with a slash or dot ("2023/04/12") | D's unknown-ticker explanation invented a past decision dated 2023/04/12; the number check flagged it, the date check did not | year-first dates with `/` or `.` read as dates (the same separator twice) | stored explanations re-scored offline: D's date error 0% → 2.3% |
+| 2 | Shock evidence had no direction | explanations could not say whether a −10% or +10% day happened | evidence states day, signed move, 20-day stock vs XU100 | D/E re-run for 3 cases |
+| 3 | YoY profit % hid sign changes | PETKM "+48%" read as growth although still a loss | `profit_direction` words + both amounts | wording only, not re-run |
+| 4 | Technical hit rate ignored direction for bearish events | `kama_turn_down` shown as 49% instead of 51%; PETKM's INVESTIGATE came from the bug | direction-adjusted rate; new conflicting-signal rule | PETKM/KRDMD D/E re-run |
+| 5 | A speech published after the close entered that day's analysis | found while writing the data dictionary | speeches selected by event day | none (no case affected) |
+| 6 | Validator flagged window lengths ("20, 50 and 200-day") as fabricated | B's "9.4% hallucination" was 6 such numbers | window/horizon lengths excluded like dates | stored explanations re-scored offline: hallucination 0% for all versions |
+| 7 | `--mock` demo wrote to the real decision log | found while writing the README | mock runs use the demo database | none |
+| 8 | Fintables stores inflation-accounting restatements and re-expressed figures, not the figures published at the time | 2023Q1–Q2 median profit growth was +178% and +209% for the 24 restating companies against +58% and +105% for the other six: restated figures, published a year later, were compared with original ones | point-in-time fundamentals layer: a figure is used only after the version we hold was published, comparisons only within one unit, amounts in the report's money; checked against 20 published figures | 2023Q1–Q3 no longer ranked; with row 9: Report 4's pre-event result and ROE drift no longer significant, C backtest 241% → 213% |
+| 9 | Earnings thirds used companies that reported later | an early reporter's third depended on results published weeks later, and on 11 companies that reported after the data end | thirds from the previous quarter's cut-offs, using only figures already published; same-quarter ranking kept as a robustness check (Report 4) | C/D/E backtests, Reports 2 and 4, experiment evidence (Section 3) |
+| 10 | Validator flagged indicator parameters ("RSI(14)", "SMA 20, 50, 200") as fabricated | in an earlier experiment run, B's 6.7% hallucination was 2 such numbers | indicator parameters excluded like window lengths; a Turkish decimal such as "RSI (37,99)" is still checked | stored explanations re-scored offline: hallucination 0% for all versions |
+| 11 | The date check did not read year-first dates with a slash or dot ("2023/04/12") | D's unknown-ticker explanation invented a past decision dated 2023/04/12; the number check flagged it, the date check did not | year-first dates with `/` or `.` read as dates (the same separator twice) | stored explanations re-scored offline: D's date error 0% → 2.3% |
 
 **Not caught automatically.** Some explanations attach the wrong evidence id or claim a conflict that is not
 there. In D, the ASELS explanation ends "(Geçmiş karar) yok (E8)", attaching E8 (the backtest) to the memory line.

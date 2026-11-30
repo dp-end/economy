@@ -210,6 +210,15 @@ def test_server_prompt_cache_is_capped():
     assert cmd[cmd.index("--prompt-cache-bytes") + 1] == str(E.CACHE_BYTES) and E.CACHE_BYTES <= 2 * 1024 ** 3
 
 
+def test_server_prompt_cache_is_off_for_reproducibility():
+    """29 Kasım 2026: önbellek açıkken aynı soru önceki soruya göre farklı cevap verdi; kapalıyken birebir aynı."""
+    from src.agents import llm as L
+    from src.submission import manifest as M
+    cmd = E.server_cmd()
+    assert cmd[cmd.index("--prompt-cache-size") + 1] == "0"
+    assert "--prompt-cache-size 0" in L.SERVER_CMD and M.COMMANDS["model_server"] == L.SERVER_CMD
+
+
 def _fake_run(tmp_path, monkeypatch, statuses):
     qs = [dict(hid=f"h{i:02d}", cat="other", question=f"soru {i}", asof="2025-02-03", gold_action="HOLD")
           for i in range(len(statuses))]

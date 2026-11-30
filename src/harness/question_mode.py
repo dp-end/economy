@@ -18,8 +18,8 @@ Kullanıcı kararları (24 Kasım 2026): 1a eylemi model seçer, harness denetle
 3a çıktılar modele kısaltılmış verilir (uzun satır listeleri atılır, 4 ondalık); 4a uydurma sayı -> bir düzeltme
 denemesi, yine olursa ANALYSIS_UNSAFE.
 
-Çalıştırma (önce yerel sunucu, adaptörsüz: venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit
---port 8080; adaptörü istemci her istekle gönderir, src/agents/llm.LocalLLM):
+Çalıştırma (önce yerel sunucu, adaptörsüz ve istem önbelleği kapalı: src/agents/llm.SERVER_CMD; adaptörü istemci her
+istekle gönderir, src/agents/llm.LocalLLM):
   python -m src.harness.question_mode --asof 2026-09-10 "Perakende sektöründe (BIMAS, MGROS, MAVI) ..."
   python -m src.harness.question_mode --adapter none --asof 2026-09-10 "..."      # taban model (karşılaştırma)
 """
@@ -38,7 +38,10 @@ from pathlib import Path
 from mcp import Client
 
 from src.agents.llm import LocalLLM, tool_schemas
-from src.agents.validate import ADVICE_RE, advice_hits, check_numbers  # noqa: F401 (QM.advice_hits)
+from src.harness.action_rules import rule_action
+from src.harness import semantic_checks as SC
+from src.mcp_server import pattern_tr as PT
+from src.agents.validate import ADVICE_RE, advice_hits, check_dates, check_numbers, describe_near  # noqa: F401
 from src.harness.evidence import ACTIONS
 from src.mcp_server.server import build_server
 from src.mcp_server.tools import data_ceiling
@@ -246,16 +249,36 @@ def validate_answer(text: str, question: str, outputs: list) -> dict:
     """Bağlam = soru + modelin gördüğü araç çıktıları + araç hata mesajları + kural eşikleri (sistem metni)."""
     ctx = [o["output"] for o in outputs if o["ok"]] + [o["error"] for o in outputs if not o["ok"] and o.get("error")]
     nums = check_numbers(text, question, system_prompt(""), *ctx)
+    # Tarih denetimi harness'ta vardı, soru modunda yoktu (29 Kasım 2026, S4 OYAKC: "KAP 03.04.2024" geçti).
+    dates = check_dates(text, question, *ctx)
     action = parse_action(text)
     adv = advice_hits(text)
     problems = []
     if nums["unsupported"]:
         problems.append("araç çıktısında olmayan sayılar: " + ", ".join(nums["unsupported"]))
+    if nums["sign_errors"]:
+        problems.append("işareti araç çıktısındakinin tersi olan sayılar: " + ", ".join(nums["sign_errors"]))
+    if dates["unsupported"]:
+        problems.append("araç çıktısında olmayan tarihler: "
+                        + ", ".join(describe_near(d, question, *ctx) for d in dates["unsupported"]))
     if adv:
         problems.append("tavsiye/hedef fiyat ifadesi: " + "; ".join(adv))
     if action not in ACTIONS:
         problems.append(f"son satırda izinli eylem yok ('{action}')" if action else "son satırda ANALİTİK DURUM yok")
-    return dict(numbers=nums, advice=adv, action=action, action_valid=action in ACTIONS, problems=problems)
+    # Eylem kural denetimi (29 Kasım 2026, S3b PGSUS: %56 için "başarı ≤ %50? evet" -> REJECT_SIGNAL; kural WATCH)
+    rule = rule_action(outputs, action) if action in ACTIONS else None
+    if rule and rule[0] != action:
+        problems.append(f"eylem kurala uymuyor: araç çıktılarına göre eylem {rule[0]} olmalı ({rule[1]}); kural "
+                        "kontrolü satırını ve son satırı buna göre düzelt")
+    # Anlam denetimleri (30 Kasım 2026, src/harness/semantic_checks) işaretleyen: kural satırı maddeleri, 'bilinmiyor'
+    # iddiası, bozulmuş uyarı kopyası, etiket-değer uyuşmazlığı. Düzelmezse cevap gösterilir, altına denetim notu.
+    # Kural satırı önce engelleyendi; 8. turda tarih + kural satırı aynı istekte gidince model tarihi düzeltmedi ve S1
+    # gösterilmedi (kullanıcı kararı B: eylemin kendisi rule_action ile yine engellenir, satırdaki hata not olur).
+    soft = ((SC.rule_line_problems(text, outputs, action) if action in ACTIONS else []) + SC.unknown_claims(text, outputs)
+            + SC.warning_copies(text, outputs) + SC.label_values(text, outputs))
+    return dict(numbers=nums, dates=dates, advice=adv, action=action, action_valid=action in ACTIONS,
+                rule_action=rule[0] if rule else None, rule_reason=rule[1] if rule else None, problems=problems,
+                soft=soft)
 
 
 # ---------------------------------------------------------------- akış
@@ -317,6 +340,35 @@ def _chat(llm, messages: list, tools, steps: list, phase: str) -> dict:
     return r
 
 
+def pattern_mismatch(question: str, call: dict):
+    """Takvim deseni Türkçe tarifle verildiyse tarif soruyla uyuşmalı (30 Kasım 2026: hata mesajındaki örnek tarifi
+    model 6 soruda aynen kopyaladı ve başka bir desen test edildi). Soru ayrıştırılabiliyorsa iki desen aynı olmalı;
+    ya da tarifteki gün/yön sırası soruda da aynı sırayla geçmeli (ikisi de tutmazsa red: sorunun tamamı ayrıştırılırken
+    başka bir 'sonra' ayırıcı sanılabilir). Uymuyorsa hata metni, uyuyorsa None."""
+    if call.get("name") != "test_weekday_pattern":
+        return None
+    try:
+        pattern = str(json.loads(call.get("arguments") or "{}").get("pattern", ""))
+    except ValueError:
+        return None
+    if not PT.looks_like_text(pattern):
+        return None
+    msg = ("pattern tarifi soruda sorulan desenle uyuşmuyor; sorudaki gün ve yön ifadesini pattern alanına aynen yaz "
+           "(başka bir örneği kopyalama).")
+    try:
+        mine = PT.parse_tr(pattern)[0]
+    except ValueError:
+        return None                                   # araç kendi hatasını verir
+    try:
+        if PT.parse_tr(question)[0] == mine:
+            return None
+    except ValueError:
+        pass
+    p = [t for t in PT._tokens(pattern) if t[0] != "sep"]   # ya da gün/yön sırası soruda da aynı sırayla geçiyor
+    q = iter(t for t in PT._tokens(question) if t[0] != "sep")
+    return None if all(t in q for t in p) else msg
+
+
 def _harness_message(messages: list, steps: list, content: str, reason: str):
     """Harness'ın modele eklediği kullanıcı mesajı (hak bitti / düzeltme isteği): istemin parçası, izde görünür."""
     messages.append(dict(role="user", content=content))
@@ -345,6 +397,9 @@ async def _converse(question: str, asof: str, llm, outputs: list, trace: dict) -
                         content = f"HATA: en fazla {MAX_CALLS} araç çağrısı yapılabilir; bu çağrı yapılmadı."
                         rec = dict(name=c["name"], arguments=c["arguments"], ok=False, output=None,
                                    error=BUDGET_ERROR, over_budget=True)
+                    elif (why := pattern_mismatch(question, c) or SC.condition_mismatch(question, c)):  # soruyla çelişen
+                        rec = dict(name=c["name"], arguments=c["arguments"], ok=False, output=None, error=why)
+                        content = f"HATA: {why}"
                     else:
                         rec = await _call_tool(client, names, c)
                         content = json.dumps(rec["output"], ensure_ascii=False) if rec["ok"] else f"HATA: {rec['error']}"
@@ -364,15 +419,20 @@ async def _converse(question: str, asof: str, llm, outputs: list, trace: dict) -
     raw, retries = answer, 0
     v = validate_answer(answer, question, outputs)                   # VALIDATE
     steps.append(dict(step=len(steps) + 1, type="validate", at=_now(), problems=v["problems"],
-                      unsupported_numbers=v["numbers"]["unsupported"], advice=v["advice"], action=v["action"]))
-    if v["problems"]:
+                      unsupported_numbers=v["numbers"]["unsupported"], unsupported_dates=v["dates"]["unsupported"],
+                      rule_action=v["rule_action"], soft=v["soft"], advice=v["advice"], action=v["action"]))
+    if v["problems"] or v["soft"]:
+        # Tek düzeltme isteği, öncelikli: kritik sorunlar varsa yalnızca onlar (8. tur: birlikte gidince model uydurma
+        # tarihi atladı), yoksa işaretleyenler.
         retries = 1
         messages.append(dict(role="assistant", content=answer))
-        _harness_message(messages, steps, RETRY_TEXT.format(problems="; ".join(v["problems"])), "denetimden geçmedi")
+        _harness_message(messages, steps, RETRY_TEXT.format(problems="; ".join(v["problems"] or v["soft"])),
+                         "denetimden geçmedi")
         answer = _chat(llm, messages, None, steps, "retry")["content"]
         v = validate_answer(answer, question, outputs)
         steps.append(dict(step=len(steps) + 1, type="validate", at=_now(), problems=v["problems"],
-                          unsupported_numbers=v["numbers"]["unsupported"], advice=v["advice"], action=v["action"]))
+                          unsupported_numbers=v["numbers"]["unsupported"], unsupported_dates=v["dates"]["unsupported"],
+                          rule_action=v["rule_action"], soft=v["soft"], advice=v["advice"], action=v["action"]))
     return answer, raw, retries, v
 
 
@@ -397,7 +457,7 @@ async def _run(question: str, asof: str, llm) -> dict:
         error = f"{type(e).__name__}: {str(e)[:300]}"
         answer = raw = None
         retries, v = 0, dict(numbers=dict(n_numbers=0, unsupported=[], rounding=[]), advice=[], action=None,
-                            action_valid=False, problems=[f"model hatası: {error}"])
+                            action_valid=False, problems=[f"model hatası: {error}"], soft=[])
     ok_calls = [o for o in outputs if o["ok"]]
     action, source, status = v["action"], "model", "ok"
     if error:
@@ -418,8 +478,10 @@ async def _run(question: str, asof: str, llm) -> dict:
         action, source = "ANALYSIS_UNSAFE", "kural: kalite kapısı HARD_BLOCK"
     if status == "ok":
         answer = trim_after_action(answer)
+    # İşaretleyen denetimler düzeltmeden sonra da kaldıysa cevap gösterilir, notlar ayrı alanda (modelin metni değil)
+    notes = list(v.get("soft") or []) if status == "ok" else []
     return dict(question=question, asof=asof, model=getattr(llm, "name", "?"), action=action, action_source=source,
-                status=status, answer=answer, answer_raw=raw, tool_calls=outputs, validation=v, retries=retries,
+                status=status, answer=answer, audit_notes=notes, answer_raw=raw, tool_calls=outputs, validation=v, retries=retries,
                 invalid_tool_calls=sum(not o["ok"] for o in outputs), llm_calls=llm.calls - calls0, error=error,
                 latency=round(time.time() - t0, 1), started_at=started, ended_at=_now(), llm_info=llm_info(llm),
                 steps=trace["steps"], tools_offered=trace["tools"],
@@ -439,8 +501,10 @@ def _git() -> dict:
     """Cevabı üreten kodun sürümü (commit + kaydedilmemiş değişiklik var mı)."""
     try:
         head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True,
-                               text=True, timeout=10).stdout.strip()
+        # Soru günlüğü ve iz klasörü kod değil, her soruda değişir (30 Kasım 2026: git'e girdiler); dışarıda tutulur.
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", ".",
+                                ":(exclude)reports/question_log.sqlite", ":(exclude)reports/traces"],
+                               capture_output=True, text=True, timeout=10).stdout.strip()
         return dict(commit=head or None, uncommitted_changes=bool(dirty))
     except (OSError, subprocess.SubprocessError):
         return dict(commit=None, uncommitted_changes=None)
@@ -458,7 +522,8 @@ def trace_record(res: dict) -> dict:
         analysis_date=res["asof"], data_ceiling=res["asof"], code=_git(),
         prompts=dict(system=system_prompt(res["asof"]), user=first_messages(res["question"], res["asof"])[1]["content"]),
         question=res["question"], tools_offered=res["tools_offered"], steps=res["steps"],
-        final=dict(answer=res["answer"], action=res["action"], action_source=res["action_source"],
+        final=dict(answer=res["answer"], audit_notes=res.get("audit_notes", []), action=res["action"],
+                   action_source=res["action_source"],
                    status=res["status"], retries=res["retries"], llm_calls=res["llm_calls"], error=res["error"],
                    n_tool_calls=len(res["tool_calls"]), invalid_tool_calls=res["invalid_tool_calls"],
                    validation=res["validation"]),
@@ -528,6 +593,11 @@ def _print(res: dict):
     for o in res["tool_calls"]:
         print(f"  {'OK ' if o['ok'] else 'HATA'} {o['name']}({o['arguments']})" + ("" if o["ok"] else f" -> {o['error']}"))
     print(f"\n{res['answer']}\n")
+    if res.get("audit_notes"):
+        print("Denetim notu (harness tarafından eklendi, modelin cevabı değil):")
+        for n in res["audit_notes"]:
+            print(f"  - {n}")
+        print()
     v = res["validation"]
     print(f"Eylem: {res['action']} ({res['action_source']}) | durum {res['status']} | düzeltme {res['retries']} | "
           f"sayı {v['numbers']['n_numbers']}, uydurma {len(v['numbers']['unsupported'])} | {res['latency']} sn | "

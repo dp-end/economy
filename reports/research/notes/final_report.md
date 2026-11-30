@@ -37,7 +37,7 @@ November 2026.
     caught by the checks.
   - Fine-tuning raised the local model's label accuracy on 60 unseen questions from 23% (base model) to 68%, with
     no advice shown to the user; weekday-pattern questions remain its weak spot.
-  - The system's own checks found and fixed twelve design errors, two of them look-ahead problems in the earnings data
+  - The system's own checks found and fixed eleven design errors, two of them look-ahead problems in the earnings data
     found in a final review; correcting them made the earnings reaction clearer and the best strategy weaker.
 
 <!-- problem -->
@@ -228,8 +228,7 @@ retraining; the weekday weakness is a stated limitation.
 
 <!-- experiments -->
 The same local model (Qwen3-4B with adapter v4, temperature 0) was run in five configurations on six cases chosen
-to expose failure modes, twice each, on 28–29 November (Report 6 §3). This run replaces an earlier one with a cloud
-model (Gemini), which is kept in git history.
+to expose failure modes, twice each, on 28–29 November (Report 6 §3).
 
 - **A — raw LLM.** Text in, label out. It gave the evidence-based label in 2 of 12 runs, both for the KRDMD shock.
   It answered `HOLD` for the earthquake case although the market was closed, and `REJECT_SIGNAL` for a ticker that
@@ -287,10 +286,8 @@ three candidates of the universe scan of 9 January 2026 (TTKOM, PGSUS, MAVI). Th
 `WATCH` and rejected PGSUS and MAVI. All four replay with today's code and data with the same fingerprint, action
 and gate.
 
-The earlier cloud-model log (five analyses of 18–23 November, kept in git history) showed the other case. For the
-two records made before the point-in-time fix, the replay kept the same action and gate but reported a changed
-procedure hash and two changed data files (the rebuilt earnings table and the extended technical-event table).
-Replay thus separates "the data changed" from "the method changed".
+If the data or the method changes later, the replay reports which data files changed and whether the procedure hash
+changed. Replay thus separates "the data changed" from "the method changed".
 
 **Memory.** Episodic memory shows agents up to three earlier cases of the same stock, but only cases with an earlier
 analysis date. The missing date filter was one of the bugs found during the experiments.
@@ -325,33 +322,31 @@ The brief (§38) lists seven distinctions. Each one appeared in our own results:
    and only those entered the evidence. The TCMB briefing sounded hawkish while TCMB had just cut rates (Report 5).
 
 <!-- findings -->
-The system's own safeguards found eight design errors during Steps 14–15. A review on 22 November found two more in
-the earnings data, the cloud-model experiment run exposed a validator false alarm, and the new date check exposed a
+The system's own safeguards found seven design errors during Steps 14–15. A review on 22 November found two more in
+the earnings data, an earlier experiment run exposed a validator false alarm, and the new date check exposed a
 gap in itself on the local-model run. Each was fixed together with a test that fails without the fix (full table in
 Report 6 §5):
 
 1. **Memory leak.** Episodic memory could show a 2026 decision to a 2023 analysis (look-ahead in memory).
-2. **API change.** Gemini 3 tool calls required their "thought signature" to be returned (the cloud model is no
-   longer used).
-3. **Shock evidence without direction.** The evidence said a ±10% day had happened, but not which way it went.
-4. **Misleading profit change.** A year-over-year profit percentage hid a remaining loss ("+48%" for a shrinking
+2. **Shock evidence without direction.** The evidence said a ±10% day had happened, but not which way it went.
+3. **Misleading profit change.** A year-over-year profit percentage hid a remaining loss ("+48%" for a shrinking
    loss).
-5. **Inverted hit rate.** Historical hit rates of bearish technical events were computed in the wrong direction,
+4. **Inverted hit rate.** Historical hit rates of bearish technical events were computed in the wrong direction,
    which alone had produced one `INVESTIGATE`.
-6. **Speech timing.** A speech published after the close entered the same day's analysis.
-7. **Validator false alarm.** The numerical validator flagged moving-average window lengths as fabricated numbers.
-8. **Demo log.** A demo command wrote to the real decision log.
-9. **Restated figures used too early.** Fintables shows inflation-accounting restatements of 2022Q4 – 2023Q3 that
+5. **Speech timing.** A speech published after the close entered the same day's analysis.
+6. **Validator false alarm.** The numerical validator flagged moving-average window lengths as fabricated numbers.
+7. **Demo log.** A demo command wrote to the real decision log.
+8. **Restated figures used too early.** Fintables shows inflation-accounting restatements of 2022Q4 – 2023Q3 that
    were published a year later; they had been used on the original dates and compared with unrestated figures.
-10. **Ranking with later reporters.** A company's earnings third depended on companies that reported weeks later.
-11. **Second validator false alarm.** Indicator parameters such as "RSI(14)" or "SMA 20, 50, 200" were counted as
+9. **Ranking with later reporters.** A company's earnings third depended on companies that reported weeks later.
+10. **Second validator false alarm.** Indicator parameters such as "RSI(14)" or "SMA 20, 50, 200" were counted as
     fabricated numbers.
-12. **Date-check gap.** Dates written year-first with a slash ("2023/04/12") were not read as dates, so D's invented
+11. **Date-check gap.** Dates written year-first with a slash ("2023/04/12") were not read as dates, so D's invented
     past decision passed the date check (the number check had flagged it).
 
 After all corrections and the switch to the local model, the whole experiment was run again (28–29 November). The
-date and advice checks, including fix 12, were applied by re-scoring the stored explanations offline, without new
-model calls. Findings 9–10 also changed research results: the pre-event earnings move and the ROE drift of Report 4 are no longer
+date and advice checks, including fix 11, were applied by re-scoring the stored explanations offline, without new
+model calls. Findings 8–9 also changed research results: the pre-event earnings move and the ROE drift of Report 4 are no longer
 significant, and strategy C's lead over XU100 fell from 53 to 24 pt.
 
 One class of error is **not** caught automatically: an explanation that attaches the wrong evidence id or claims a

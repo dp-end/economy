@@ -1,7 +1,7 @@
 """LLM katmanı: yalnızca yerel model (LocalLLM, internet ve API anahtarı yok) + testler için sahte modeller.
 
-Kullanıcı kararı (28 Kasım 2026): bulut LLM (Gemini) ile yapılan kısım kaldırıldı; bütün LLM çağrıları yerel
-ince ayarlı Qwen3-4B'ye (mlx_lm.server) gider. Önbellek yok: her cevap modelden gelir.
+Bütün LLM çağrıları yerel ince ayarlı Qwen3-4B'ye (mlx_lm.server) gider; bulut API'si yok. Önbellek yok: her cevap
+modelden gelir.
 """
 import hashlib
 import json
@@ -43,6 +43,14 @@ BASE = "none"                                        # adaptörsüz taban model 
 LOCAL_MAX_TOKENS = 3072                              # cevap başına en fazla üretilen token (S4 cevabı 2.000+)
 LOCAL_SEED = 42             # her istekte gönderilir ve iz kaydına yazılır; sıcaklık 0'da (açgözlü) sonucu değiştirmez
 BASE_REPO = "Qwen/Qwen3-4B-Instruct-2507"            # taban modelin kaynağı (Hugging Face)
+# Sunucuda istem önbelleği KAPALI (29 Kasım 2026, tekrarlanabilirlik testi): mlx_lm.server varsayılan olarak 10 istemin
+# KV önbelleğini tutar ve yeni istemde en uzun ortak öneki yeniden kullanır. Sistem istemi + araç tanımları her soruda
+# aynı olduğundan hesaplama, bir ÖNCEKİ sorunun önbelleğine göre farklı noktadan bölünür; sıcaklık 0'da bile başa baş
+# token seçimleri değişir. Ölçüm: önbellek açıkken S1 bankalar sorusu önceki soruya göre farklı cevap verdi;
+# kapalıyken S1 → S3 → S1 sırasında iki S1 cevabı birebir aynı. Bedeli: soru başına ~%50 daha uzun süre.
+SERVER_CACHE_ARGS = ["--prompt-cache-size", "0"]
+SERVER_CMD = ("HF_HUB_OFFLINE=1 venv-llm/bin/mlx_lm.server --model models/Qwen3-4B-Instruct-2507-4bit --port 8080 "
+              + " ".join(SERVER_CACHE_ARGS))
 BASE_REVISION = "cdbee75f17c01a7cc42f958dc650907174af0554"   # src/finetune/train_gpu.BASE_REVISION ile aynı
 # Çalışan 4-bit ağırlıklar: models/Qwen3-4B-Instruct-2507-4bit/model.safetensors, Hugging Face'teki bu dosyayla bit bit
 # aynı (SHA-256 28 Kasım 2026'da yeniden doğrulandı); v3/v4 eğitimi de bunun açılmış hâli üzerinde (train_gpu.MLX4_*).

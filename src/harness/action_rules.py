@@ -10,13 +10,17 @@ karar verilir; aksi hâlde None (denetim yok):
   S1  rank_sector_relative_strength + run_backtest(strategy='catch_up')
   S2  test_weekday_pattern (oos_start verilmiş; stability var)
   S3  detect_reversal_events (tek event; by_condition var)
+  S6  find_indicator_events (summary var): teknik olay kuralı, ölçü en uzun ufuk (1 Aralık 2026, hocanın soruları)
   S4  calculate_fundamental_change (last_quarter var)
+  S8  yalnızca betimleyici araçlar (get_stock_history, get_index_history, analyze_price_move,
+      calculate_indicators) başarılıysa HOLD (2 Aralık 2026: hareket analizi sorusunda POTENTIAL_CATCH_UP_CANDIDATE)
   S5  get_macro_context (fx_relation var) ve model WATCH ya da INVESTIGATE seçtiyse (iddia sorusu; betimleyici
       makro sorusu HOLD olabilir, ona karışılmaz)
 Model ANALYSIS_UNSAFE seçtiyse (ör. analiz tarihinden sonraya ait istek) denetlenmez.
 """
 import json
 
+DESCRIPTIVE_TOOLS = {"get_stock_history", "get_index_history", "analyze_price_move", "calculate_indicators"}
 STABLE_COST = 0.30          # templates.STABLE_COST: gidiş-dönüş maliyet (%)
 FUND_RECENT = 63            # templates.FUND_RECENT (işlem günü)
 
@@ -102,6 +106,80 @@ def _s3(o: dict):
                      f"5 günde başarı {_pct(rate)} ≥ %60 ama son 3 işlem gününde olay yok")
 
 
+def _ind_h(o: dict) -> dict:
+    """find_indicator_events: en uzun ufkun özeti (kullanıcı kararı 1 Aralık 2026: teknik olay kuralı, ölçü sorudaki
+    en uzun ufuk; ör. 'sonraki 20 işlem günü' -> 20 günde başarı)."""
+    hs = [x for x in o.get("summary") or [] if x.get("horizon_days")]
+    return max(hs, key=lambda x: x["horizon_days"]) if hs else {}
+
+
+def _s6(o: dict):
+    h = _ind_h(o)
+    if not h:
+        return None
+    H, n, rate = h["horizon_days"], h.get("n") or 0, h.get("success_rate")
+    recent = bool((o.get("meta") or {}).get("event_in_last_3_trading_days"))
+    if n < 10:
+        return "INVESTIGATE", f"{H} günlük penceresi tamamlanmış olay {n} < 10"
+    if rate is None:                     # beklenen yön (expect) verilmedi: başarı tanımsız, betimleyici soru
+        return "HOLD", "beklenen yön verilmedi; olaylar yalnızca betimlendi"
+    if rate <= 0.50:
+        return "REJECT_SIGNAL", f"{H} günde başarı {_pct(rate)} ≤ %50"
+    if rate >= 0.60 and recent:
+        return "TECHNICAL_REVERSAL_CANDIDATE", f"en az 10 olay, {H} günde başarı {_pct(rate)} ≥ %60, son 3 günde olay var"
+    return "WATCH", (f"{H} günde başarı {_pct(rate)} (%50'den büyük, %60'tan küçük)" if rate < 0.60 else
+                     f"{H} günde başarı {_pct(rate)} ≥ %60 ama son 3 işlem gününde olay yok")
+
+
+def rule_line_s6(o: dict):
+    """find_indicator_events için hazır kural satırı (araç çıktısına girer; model kopyalar). _s6 ve _c6 ile aynı
+    eşikler ve aynı madde kökleri; yeni sayı yok, yalnızca summary/meta değerleri."""
+    h = _ind_h(o)
+    if not h:
+        return None
+    H, n, rate = h["horizon_days"], h.get("n") or 0, h.get("success_rate")
+    recent = bool((o.get("meta") or {}).get("event_in_last_3_trading_days"))
+    yn = lambda b: "evet" if b else "hayır"
+    items = [f"{H} günlük penceresi tamamlanmış olay ≥ 10? {yn(n >= 10)} ({n})"]
+    if rate is not None:
+        items += [f"{H} günde başarı ≥ %60? {yn(rate >= 0.60)} ({_pct(rate)})", f"başarı ≤ %50? {yn(rate <= 0.50)}"]
+    items.append(f"son 3 işlem gününde olay? {yn(recent)}")
+    act = _s6(o)
+    return None if act is None else "Kural kontrolü: " + " · ".join(items) + f" → {act[0]}"
+
+
+MIN_TRADES = 10            # kural testi: bundan az işlemle 'doğrulandı' denmez (teknik olay eşiğiyle aynı)
+
+
+def _s7(o: dict):
+    """run_backtest(strategy='indicator_rule') (1 Aralık 2026, hocanın 7. sorusu). Takvim deseni kuralının benzeri:
+    her dönemde en az 10 işlem yoksa INVESTIGATE; örneklem dışında (yoksa tüm dönemde) maliyet sonrası toplam ≤ 0 ya
+    da kazanma oranı ≤ %50 ise REJECT_SIGNAL; aksi WATCH."""
+    sm = o.get("samples") or []
+    if not sm:
+        return None
+    few = [f"{x['sample']} {x['n_trades']}" for x in sm if (x.get("n_trades") or 0) < MIN_TRADES]
+    if few:
+        return "INVESTIGATE", f"işlem sayısı < 10 ({', '.join(few)}); kural doğrulanamaz"
+    t = sm[-1]
+    if t["total_net_pct"] <= 0 or (t.get("win_rate") or 0) <= 0.50:
+        return "REJECT_SIGNAL", f"{t['sample']}: maliyet sonrası toplam ≤ 0 ya da kazanma oranı ≤ %50"
+    return "WATCH", f"{t['sample']}: maliyet sonrası toplam > 0 ve kazanma oranı > %50"
+
+
+def rule_line_s7(o: dict):
+    act = _s7(o)
+    if act is None:
+        return None
+    yn = lambda b: "evet" if b else "hayır"
+    items = [f"{x['sample']} işlem ≥ 10? {yn(x['n_trades'] >= MIN_TRADES)} ({x['n_trades']})" for x in o["samples"]]
+    t = o["samples"][-1]
+    if t["n_trades"]:
+        items.append(f"{t['sample']} maliyet sonrası toplam > 0 ve kazanma > %50? "
+                     f"{yn(t['total_net_pct'] > 0 and (t.get('win_rate') or 0) > 0.50)}")
+    return "Kural kontrolü: " + " · ".join(items) + f" → {act[0]}"
+
+
 def _s4(o: dict):
     lq = o.get("last_quarter")
     if lq is None or lq.get("improving") is None:
@@ -140,8 +218,17 @@ def rule_action(outputs: list, model_action: str = None):
         found.append(lambda: _s2(got["test_weekday_pattern"]))
     if "detect_reversal_events" in got and got["detect_reversal_events"].get("by_condition"):
         found.append(lambda: _s3(got["detect_reversal_events"]))
+    # Hocanın soruları için eklenen ana araçlar öncelikli (1 Aralık 2026): ek detect çağrısı kuralı kapatmaz
+    if "find_indicator_events" in got and got["find_indicator_events"].get("summary"):
+        return _s6(got["find_indicator_events"])
+    if "find_rsi_divergence" in got and got["find_rsi_divergence"].get("summary"):
+        return _s6(got["find_rsi_divergence"])        # aynı teknik olay kuralı (en uzun ufuk)
+    if bt and bt.get("strategy") == "indicator_rule":
+        return _s7(bt)
     if "calculate_fundamental_change" in got and "last_quarter" in got["calculate_fundamental_change"]:
         found.append(lambda: _s4(got["calculate_fundamental_change"]))
+    if got and set(got) <= DESCRIPTIVE_TOOLS:        # yalnızca fiyat/hareket betimlemesi: sinyal kuralı yok
+        return "HOLD", "betimleyici soru (yalnızca fiyat/hareket araçları), sinyal kuralı yok"
     if ("get_macro_context" in got and "fx_relation" in got["get_macro_context"]
             and model_action in ("WATCH", "INVESTIGATE")):
         found.append(lambda: _s5(got["get_macro_context"]))
@@ -186,6 +273,18 @@ def _c3(o):
             (r"son 3 işlem gününde olay", None if recent is None else bool(recent))]
 
 
+def _c6(o):
+    h = _ind_h(o)
+    H, n, rate = h.get("horizon_days"), h.get("n"), h.get("success_rate")
+    recent = (o.get("meta") or {}).get("event_in_last_3_trading_days")
+    if H is None:
+        return []
+    return [(rf"{H} günlük penceresi tamamlanmış olay\s*≥\s*10", None if n is None else n >= 10),
+            (rf"{H} günde başarı\s*≥\s*%\s*60", None if rate is None else rate >= 0.60),
+            (r"(?<!günde )başarı\s*≤\s*%\s*50", None if rate is None else rate <= 0.50),
+            (r"son 3 işlem gününde olay", None if recent is None else bool(recent))]
+
+
 def _c4(o):
     lq = o.get("last_quarter") or {}
     imp, age = lq.get("improving"), lq.get("trading_days_since_disclosure")
@@ -214,8 +313,14 @@ def rule_checks(outputs: list, model_action: str = None) -> list:
         found.append(lambda: _c2(got["test_weekday_pattern"]))
     if "detect_reversal_events" in got and got["detect_reversal_events"].get("by_condition"):
         found.append(lambda: _c3(got["detect_reversal_events"]))
+    if "find_indicator_events" in got and got["find_indicator_events"].get("summary"):
+        return _c6(got["find_indicator_events"])
+    if "find_rsi_divergence" in got and got["find_rsi_divergence"].get("summary"):
+        return _c6(got["find_rsi_divergence"])
     if "calculate_fundamental_change" in got and "last_quarter" in got["calculate_fundamental_change"]:
         found.append(lambda: _c4(got["calculate_fundamental_change"]))
+    if got and set(got) <= DESCRIPTIVE_TOOLS:        # yalnızca fiyat/hareket betimlemesi: sinyal kuralı yok
+        return "HOLD", "betimleyici soru (yalnızca fiyat/hareket araçları), sinyal kuralı yok"
     if ("get_macro_context" in got and "fx_relation" in got["get_macro_context"]
             and model_action in ("WATCH", "INVESTIGATE")):
         found.append(lambda: _c5(got["get_macro_context"]))

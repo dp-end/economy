@@ -25,7 +25,7 @@ def test_happy_path_tool_then_supported_answer():
     res, llm = run([{"tool_calls": [RANK]}, {"content": GOOD}])
     assert res["action"] == "WATCH" and res["action_source"] == "model" and res["status"] == "ok"
     assert res["retries"] == 0 and res["invalid_tool_calls"] == 0 and res["validation"]["numbers"]["unsupported"] == []
-    assert len(llm.log[0]["tools"]) == 15                                       # CALL_TOOLS: 15 araç açık
+    assert len(llm.log[0]["tools"]) == 18                                       # CALL_TOOLS: 18 araç açık
     tool_msg = json.loads(llm.log[1]["messages"][-1]["content"])                # modelin gördüğü (kısaltılmış) çıktı
     assert tool_msg["most_behind"] == "MAVI" and tool_msg["data_ceiling"] == ASOF
     assert "Analiz tarihi: 2026-09-10" in llm.log[0]["messages"][0]["content"]
@@ -38,12 +38,21 @@ def test_made_up_number_fixed_on_retry():
     assert "987,65" in llm.log[2]["messages"][-1]["content"] and llm.log[2]["tools"] == []   # düzeltme: araçsız
 
 
-def test_made_up_number_twice_withheld_as_unsafe():
-    bad = GOOD + "\nBeklenen getiri 987,65."
+def test_made_up_number_twice_only_that_part_removed():
+    # Karar 4 (2 Aralık 2026): düzeltmeden sonra uydurma tek bir parçadaysa yalnızca o parça çıkarılır, not düşülür
+    bad = GOOD.replace("\nANALİTİK DURUM", "\n- Beklenen getiri 987,65.\nANALİTİK DURUM", 1)
+    res, _ = run([{"tool_calls": [RANK]}, {"content": bad}, {"content": bad}])
+    assert res["status"] == "ok" and "987,65" not in res["answer"]
+    assert "çıkardı" in res["audit_notes"][0] and "987,65" in res["audit_notes"][0]
+    assert "987,65" in res["answer_raw"]                                         # ham cevap günlükte saklanır
+    assert any(s["type"] == "redact" for s in res["steps"])
+
+
+def test_made_up_numbers_in_many_lines_withheld_as_unsafe():
+    bad = GOOD.replace("\nANALİTİK DURUM", "\n- Getiri 987,65.\n- Risk 876,54.\n- Hedef bant 765,43.\nANALİTİK DURUM", 1)
     res, _ = run([{"tool_calls": [RANK]}, {"content": bad}, {"content": bad}])
     assert res["status"] == "withheld" and res["action"] == "ANALYSIS_UNSAFE"
     assert "987,65" not in res["answer"].split("(")[0] and "denetimden geçmedi" in res["answer"]
-    assert "987,65" in res["answer_raw"]                                         # ham cevap günlükte saklanır
 
 
 def test_advice_and_target_price_blocked():
@@ -210,7 +219,7 @@ def test_trace_json_has_everything_the_announcement_asks(tmp_path):
     t = json.loads(f.read_text())
     assert t["model"]["name"] == "script" and t["generation"]["temperature"] == 0.0 and t["generation"]["seed"] == 42
     assert t["prompts"]["system"] == QM.system_prompt(ASOF) and Q1 in t["prompts"]["user"]
-    assert len(t["tools_offered"]) == 15 and t["analysis_date"] == ASOF
+    assert len(t["tools_offered"]) == 18 and t["analysis_date"] == ASOF
     kinds = [s["type"] for s in t["steps"]]
     assert kinds == ["llm", "tool", "llm", "validate", "harness_message", "llm", "validate"]
     tool = t["steps"][1]
@@ -306,3 +315,15 @@ def test_date_retry_names_nearby_tool_dates():
     assert "04.03.2024 = quarters.event_day, satır 2023-12-31" in v["problems"][0]
     lst = {"start": "2024-01-01", "false_positives": [{"date": "2024-10-01"}]}
     assert describe_near("10.01.2024", lst) == "10.01.2024"                         # S1: ipucu yok, model kendisi düzeltir
+
+
+def test_no_successful_call_nudged_once_before_answer():
+    bad = ("find_indicator_events", {"ticker": "KRDMD", "conditions": ["RSI 80 üstü"]})
+    good = ("find_indicator_events", {"ticker": "KRDMD", "conditions": ["rsi_14>80"], "start": "2024-01-01",
+                                      "end": "2026-09-10", "horizons": [20]})
+    q = "KRDMD'de 01.01.2024 – 10.09.2026 döneminde RSI(14) 80'in üzerine çıktığında 20 işlem günü sonra ne oldu?"
+    res, llm = run([{"tool_calls": [bad]}, {"content": "uydurma cevap"}, {"tool_calls": [good]},
+                    {"content": "x\nANALİTİK DURUM: INVESTIGATE"}, {"content": "x\nANALİTİK DURUM: INVESTIGATE"}],
+                   question=q)
+    assert any(s.get("reason") == "başarılı araç çağrısı yok" for s in res["steps"])
+    assert sum(o["ok"] for o in res["tool_calls"]) == 1

@@ -37,7 +37,7 @@ def test_turn_examples_follow_mlx_chat_format(small):
     n_assistant = sum(m["role"] == "assistant" for c in convs for m in c["messages"])
     assert len(rows) == n_assistant == sum(stats["turn_examples"].values())
     for r in rows:
-        assert r["messages"][-1]["role"] == "assistant" and len(r["tools"]) == 15   # son mesaj hedef (mask_prompt)
+        assert r["messages"][-1]["role"] == "assistant" and len(r["tools"]) == 18   # son mesaj hedef (mask_prompt)
         assert r["messages"][0]["role"] == "system" and r["messages"][1]["role"] == "user"
 
 

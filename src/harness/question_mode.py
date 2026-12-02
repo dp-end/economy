@@ -68,7 +68,12 @@ SYSTEM = """Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz
 Kurallar:
 1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.
 2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin
-   başını (2024-01-01) kullan. Analiz tarihinden sonrası yoktur.
+   başını (2024-01-01) kullan. Soruda ay adı varsa ayın tamamını kapsa ('Mart 2026' -> end 2026-03-31). Analiz
+   tarihinden sonrası yoktur.
+   Aracı ve parametrelerini araç açıklamalarından seç; soruda bir tanım parametresi (pencere, eşik) verilmediyse
+   onu yazma, aracın varsayılanını kullan. Araç çıktısında hazır Türkçe satırlar varsa ('lines', 'summary_lines',
+   'pivot_lines', 'line', 'rule_line') cevapta bunları aynen aktar; 'rule_line' varsa kural satırı odur.
+   Sorudaki bir varsayım araç çıktısıyla çelişiyorsa bunu açıkça söyle ve araçtaki değeri yaz.
 3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş
    verideki ilişkiyi araçla göster. "Kesin yükselir" gibi iddiaları doğrulanmamış iddia olarak belirt.
 4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.
@@ -88,7 +93,7 @@ Kurallar:
    - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.
    - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa
      (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50
-     ise REJECT_SIGNAL; aksi WATCH.
+     ise REJECT_SIGNAL; aksi WATCH. Birden fazla ufuk varsa başarı ve olay sayısı en uzun ufuktan alınır.
    - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa
      (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa
      INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış
@@ -96,11 +101,16 @@ Kurallar:
    - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında
      destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia
      desteklenmiyor sayılır).
-   - Betimleyici sorular HOLD; düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek
-     ANALYSIS_UNSAFE.""".strip()
+   - Betimleyici sorular HOLD (kural satırı tek madde: 'Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD');
+     düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek ANALYSIS_UNSAFE.""".strip()
 ACTION_RE = re.compile(r"ANAL[İIı]T[İIı]K\s+DURUM\s*:\s*\**\s*([A-Za-z_]+)", re.I)
 RETRY_TEXT = ("DÜZELT: Cevabın denetimden geçmedi: {problems}. Yalnızca araç çıktılarındaki sayıları kullan, "
               "tavsiye ya da hedef fiyat yazma ve cevabı yeniden yaz. Son satır 'ANALİTİK DURUM: <eylem>' olmalı.")
+SOFT_RETRY_TEXT = ("DÜZELT: Cevabın büyük ölçüde doğru ama şu eksik/hatalar var: {problems}. Önceki cevabındaki doğru "
+                   "satırları (olay/aday satırları, sayılar) AYNEN KORU; yalnızca eksikleri ekle ve hatalı ifadeyi düzelt. "
+                   "Son satır 'ANALİTİK DURUM: <eylem>' olmalı.")
+NO_EVIDENCE_TEXT = ("Henüz başarılı bir araç çağrın yok; araç çıktısı olmadan cevap yazılamaz. Son hata mesajındaki "
+                    "öneriyle (sütun adı, koşul biçimi, araç adı) aracı şimdi yeniden çağır.")
 FORCE_TEXT = "Araç çağırma hakkın bitti. Elindeki araç çıktılarıyla cevabı şimdi yaz."
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS questions (
@@ -145,6 +155,10 @@ QUARTER_COLS = ("period_end", "publish_time", "event_day", "ni_yoy", "roe_q", "e
                 "nd_ebitda", "deleveraging", "improving", "reaction")
 REACTION_COLS = ("complete_20", "window_end_20", "ab_xu100_1_pct", "ab_xu100_5_pct", "ab_xu100_20_pct",
                  "ab_sector_1_pct", "ab_sector_5_pct", "ab_sector_20_pct")
+# 1 Aralık 2026 (hocanın 6. sorusu): ham getiri ve açıklama öncesi momentum / RSI bağlamı da modele gider
+REACTION_COLS += ("ret_1_pct", "ret_5_pct", "ret_20_pct")
+MOMENTUM_COLS = ("pre_20_ret_pct", "pre_20_ab_xu100_pct", "rsi_before_event", "rsi_over_80_days_pre_20",
+                 "rsi_over_80_days_post_20")
 NEWS_COLS = ("publish_time", "event_day", "source", "ticker", "category", "title")
 FIN_ONLY = ("ni_yoy", "roe_q")                     # banka/sigorta: FAVÖK yok, cevap bunları kullanır
 NONFIN_ONLY = ("ebitda_margin_q", "ebitda_margin_chg", "nd_ebitda", "deleveraging")
@@ -160,7 +174,10 @@ def quarter_table(quarters: list) -> dict:
     drop = set(NONFIN_ONLY if bank else FIN_ONLY)
     flat = []
     for i, q in enumerate(quarters):
-        d = {k: v for k, v in q.items() if k != "reaction" and k not in drop}
+        d = {k: v for k, v in q.items() if k not in ("reaction", "momentum") and k not in drop}
+        for k in MOMENTUM_COLS:
+            v = (q.get("momentum") or {}).get(k)
+            d[k] = round(v, 2) if isinstance(v, float) else v
         for k in REACTION_COLS:
             v = (q.get("reaction") or {}).get(k)
             if k == "window_end_20" and i < len(quarters) - 1:
@@ -185,6 +202,19 @@ def compact(name: str, out: dict) -> dict:
             _tail(o, "events", n=5, cols=EVENT_COLS_SHORT)
         else:
             _tail(o, "events", cols=EVENT_COLS)
+    elif name == "find_indicator_events":
+        # Model olayları hazır Türkçe satırlardan okur (1 Aralık 2026: ham alanlardan fiyat uyduruyordu); ham olay
+        # alanları ve uzun tanımlar günlükte/izde kalır. summary + meta kural denetimi için kalır.
+        for k in ("event_rule", "success_note"):
+            o["meta"].pop(k, None)
+        o.pop("events", None)
+        _tail(o, "lines")
+    elif name == "find_rsi_divergence":
+        o["meta"].pop("note", None)
+        o.pop("events", None)                    # adaylar 'lines' satırlarında
+        _tail(o, "pivot_lines", n=30)
+    elif name == "analyze_price_move":
+        o.pop("move", None)                      # aynı sayılar hazır 'lines' satırlarında
     elif name == "calculate_fundamental_change":
         _tail(o, "quarters", cols=QUARTER_COLS)
         o["quarters"] = quarter_table(o["quarters"])
@@ -199,6 +229,9 @@ def compact(name: str, out: dict) -> dict:
     elif name == "build_evidence_bundle":
         for k in ("observed", "history", "backtest"):
             o.pop(k, None)
+    elif name == "run_backtest" and o.get("strategy") == "indicator_rule":
+        for smp in o.get("samples") or []:       # işlemler 'lines' satırlarında
+            smp.pop("trades", None)
     elif name == "run_backtest":
         for scope in ("stock", "group"):
             if isinstance(o.get(scope), dict):
@@ -276,10 +309,26 @@ def validate_answer(text: str, question: str, outputs: list) -> dict:
     # gösterilmedi (kullanıcı kararı B: eylemin kendisi rule_action ile yine engellenir, satırdaki hata not olur).
     soft = ((SC.rule_line_problems(text, outputs, action) if action in ACTIONS else []) + SC.unknown_claims(text, outputs)
             + SC.warning_copies(text, outputs) + SC.label_values(text, outputs)
-            + SC.sector_strength_claims(text, outputs) + SC.incomplete_claims(text, outputs))
+            + SC.sector_strength_claims(text, outputs) + SC.incomplete_claims(text, outputs)
+            + SC.uncovered_parts(text, question, outputs) + SC.foreign_metric_labels(text, outputs))
     return dict(numbers=nums, dates=dates, advice=adv, action=action, action_valid=action in ACTIONS,
                 rule_action=rule[0] if rule else None, rule_reason=rule[1] if rule else None, problems=problems,
                 soft=soft)
+
+
+def _redact(answer: str, question: str, outputs: list, v: dict):
+    """Düzeltmeden sonra yalnızca uydurma sayı/tarih sorunu kaldıysa ve birkaç satırla sınırlıysa o satırlar
+    çıkarılır, kalan metin yeniden denetlenir; temizse (yeni cevap, denetim, çıkarılan satırlar), değilse None.
+    Tavsiye, eylem ya da kural sorunlarında çıkarma yapılmaz (cevap gösterilmez)."""
+    only = all(p.startswith(("araç çıktısında olmayan sayılar", "araç çıktısında olmayan tarihler")) for p in v["problems"])
+    if not only:
+        return None
+    cut = SC.redact_unsupported(answer, v["numbers"]["unsupported"], v["dates"]["unsupported"])
+    if not cut:
+        return None
+    text, removed = cut
+    v2 = validate_answer(text, question, outputs)
+    return (text, v2, removed) if not v2["problems"] else None
 
 
 # ---------------------------------------------------------------- akış
@@ -305,7 +354,7 @@ async def _call_tool(client, names: set, call: dict) -> dict:
     r = await client.call_tool(call["name"], args)
     text = "".join(getattr(x, "text", "") for x in r.content)
     if r.is_error:
-        rec["error"] = text[:500]
+        rec["error"] = text[:1200]                      # koşul hatası sütun listesini taşır (~900 karakter)
         return rec
     full = json.loads(text)
     rec["ok"], rec["output"], rec["output_full"] = True, compact(call["name"], full), full
@@ -393,6 +442,12 @@ async def _converse(question: str, asof: str, llm, outputs: list, trace: dict) -
                     # Eksik kanıt (prova, 30 Kasım 2026): bir kez hatırlatılır, araç aşaması sürer. Taslak cevap
                     # konuşmaya eklenmez (izde llm adımı olarak kalır): eklenince model hatırlatmadan sonra yalnızca
                     # yeni araç çıktısı için ayrı bir cevap yazdı (S1: bilanço şablonu, HOLD).
+                    if (not nudged and len(outputs) < MAX_CALLS and outputs and not any(o["ok"] for o in outputs)):
+                        # Hiç başarılı çağrı yokken cevap (2 Aralık 2026, S3: son hata 'bb_bandwidth<=p10 kullan' dedi,
+                        # model çağırmadan '12 olay bulundu' yazdı): hak varken bir kez yeniden çağırması istenir
+                        nudged = True
+                        _harness_message(messages, steps, NO_EVIDENCE_TEXT, "başarılı araç çağrısı yok")
+                        continue
                     if not nudged and len(outputs) < MAX_CALLS and (need := SC.missing_evidence(outputs)):
                         nudged = True
                         _harness_message(messages, steps, need, "eksik kanıt")
@@ -402,17 +457,30 @@ async def _converse(question: str, asof: str, llm, outputs: list, trace: dict) -
                 messages.append(_assistant(r))
                 for c in r["tool_calls"]:
                     started = _now()
+                    c, fixes = SC.repair_call(question, c)            # soruda istenmeyen parametreyi çıkar
                     if len(outputs) >= MAX_CALLS:
                         content = f"HATA: en fazla {MAX_CALLS} araç çağrısı yapılabilir; bu çağrı yapılmadı."
                         rec = dict(name=c["name"], arguments=c["arguments"], ok=False, output=None,
                                    error=BUDGET_ERROR, over_budget=True)
+                    elif (same := SC.repeated_failed_call(outputs, c)):           # aynı hatalı çağrı tekrar
+                        rec = dict(name=c["name"], arguments=c["arguments"], ok=False, output=None, error=same)
+                        content = f"HATA: {same}"
                     elif (why := pattern_mismatch(question, c) or SC.condition_mismatch(question, c)
-                          or SC.start_mismatch(question, c, asof)):                      # soruyla çelişen
+                          or SC.argument_mismatch(question, c) or SC.start_mismatch(question, c, asof) or SC.end_mismatch(question, c, asof)):  # soruyla çelişen
                         rec = dict(name=c["name"], arguments=c["arguments"], ok=False, output=None, error=why)
                         content = f"HATA: {why}"
                     else:
                         rec = await _call_tool(client, names, c)
                         content = json.dumps(rec["output"], ensure_ascii=False) if rec["ok"] else f"HATA: {rec['error']}"
+                    if fixes:
+                        rec["repaired"] = fixes
+                        content = "NOT: harness soruda istenmeyen parametreleri çıkardı: " + "; ".join(fixes) + "\n" + content
+                    if (not rec["ok"] and c["name"] == "detect_reversal_events" and "detect_reversal_events" in names
+                            and "find_indicator_events kullan" in str(rec.get("error") or "")):
+                        # yönlendirmeden sonra eski araç bu soruda kapanır (S3: aynı reddedilen çağrı 4 kez tekrarlandı)
+                        names = names - {"detect_reversal_events"}
+                        tools = [t for t in tools if t["function"]["name"] != "detect_reversal_events"]
+                        content += "\nNOT: detect_reversal_events bu soru için kapatıldı; find_indicator_events kullan."
                     outputs.append(rec)
                     steps.append(dict(step=len(steps) + 1, type="tool", call_index=len(outputs) - 1,
                                       tool_call_id=c["id"], started_at=started, ended_at=_now(), name=rec["name"],
@@ -436,8 +504,9 @@ async def _converse(question: str, asof: str, llm, outputs: list, trace: dict) -
         # tarihi atladı), yoksa işaretleyenler.
         retries = 1
         messages.append(dict(role="assistant", content=answer))
-        _harness_message(messages, steps, RETRY_TEXT.format(problems="; ".join(v["problems"] or v["soft"])),
-                         "denetimden geçmedi")
+        text = (RETRY_TEXT.format(problems="; ".join(v["problems"])) if v["problems"]
+                else SOFT_RETRY_TEXT.format(problems="; ".join(v["soft"])))
+        _harness_message(messages, steps, text, "denetimden geçmedi")
         answer = _chat(llm, messages, None, steps, "retry")["content"]
         v = validate_answer(answer, question, outputs)
         steps.append(dict(step=len(steps) + 1, type="validate", at=_now(), problems=v["problems"],
@@ -469,6 +538,10 @@ async def _run(question: str, asof: str, llm) -> dict:
         retries, v = 0, dict(numbers=dict(n_numbers=0, unsupported=[], rounding=[]), advice=[], action=None,
                             action_valid=False, problems=[f"model hatası: {error}"], soft=[])
     ok_calls = [o for o in outputs if o["ok"]]
+    redacted = None
+    if not error and v["problems"] and (cut := _redact(answer, question, outputs, v)):
+        answer, v, redacted = cut                # karar 4 (2 Aralık 2026): uydurma birkaç satırla sınırlıysa satır çıkar
+        trace["steps"].append(dict(step=len(trace["steps"]) + 1, type="redact", at=_now(), removed_lines=redacted))
     action, source, status = v["action"], "model", "ok"
     if error:
         action, source, status = "ANALYSIS_UNSAFE", "kural: model yanıt veremedi", "llm_error"
@@ -490,6 +563,9 @@ async def _run(question: str, asof: str, llm) -> dict:
         answer = trim_after_action(answer)
     # İşaretleyen denetimler düzeltmeden sonra da kaldıysa cevap gösterilir, notlar ayrı alanda (modelin metni değil)
     notes = list(v.get("soft") or []) if status == "ok" else []
+    if redacted and status == "ok":
+        notes.insert(0, f"harness araç çıktısında olmayan sayı/tarih içeren {len(redacted)} satırı çıkardı: "
+                        + " | ".join(l.strip()[:120] for l in redacted))
     return dict(question=question, asof=asof, model=getattr(llm, "name", "?"), action=action, action_source=source,
                 status=status, answer=answer, audit_notes=notes, answer_raw=raw, tool_calls=outputs, validation=v, retries=retries,
                 invalid_tool_calls=sum(not o["ok"] for o in outputs), llm_calls=llm.calls - calls0, error=error,

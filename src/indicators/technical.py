@@ -143,6 +143,8 @@ def add_all(df: pd.DataFrame) -> pd.DataFrame:
     out = out.join(supertrend(df))
     out = out.join(ichimoku(df))
     out["vol_z_20"] = volume_zscore(df["Volume"])
+    vr = df["Volume"].rolling(20, min_periods=15)
+    out["vol_ratio_20"] = df["Volume"] / vr.mean()       # hacmin 20 günlük ortalamaya oranı (bugün dahil)
     out["ret_1d"] = c.pct_change()
     out["ret_5d"] = c.pct_change(5)
     out["vol_20d"] = out["ret_1d"].rolling(20).std() * np.sqrt(252)

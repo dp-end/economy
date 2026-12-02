@@ -4,6 +4,8 @@ import json
 from src.agents.llm import ScriptLLM
 from src.harness import question_mode as QM
 from src.harness import semantic_checks as SC
+from src.mcp_server import tools as T
+from src.mcp_server.tools import data_ceiling
 
 
 def _o(name, output):
@@ -38,7 +40,84 @@ def test_condition_direction_guard():
     assert SC.condition_mismatch(q3, call(["rsi_dip+hacim_yuksek", "st_asagi+bulut_alti"])) is None
 
 
-QTAB = _o("calculate_fundamental_change", {"quarters": {"columns": ["period_end", "ebitda_margin_q", "ebitda_margin_chg",
+def _c(name, **a):
+    return dict(name=name, arguments=json.dumps(a))
+
+
+def test_argument_mismatch_conditions_follow_question():
+    q = "TOASO'da RSI(14) 70'in üzerindeyken kapanış üst Bollinger bandının üzerinde olan günlerden sonra ne oldu?"
+    ev = lambda c: _c("find_indicator_events", ticker="TOASO", conditions=c)
+    assert SC.argument_mismatch(q, ev(["rsi_14>70", "close>bb_upper"])) is None
+    assert "SMA200" in SC.argument_mismatch(q, ev(["rsi_14>70", "close>bb_upper", "close>sma_200"]))  # eklenen koşul
+    assert "eşiği" in SC.argument_mismatch(q, ev(["rsi_14>80", "close>bb_upper"]))                  # eşik değişti
+    assert "Bollinger koşulu var" in SC.argument_mismatch(q, ev(["rsi_14>70"]))                     # koşul atlandı
+    qz = "FROTO'da hacim z-skoru 3'ün üzerindeyken 5 gün sonra fiyat yükseldi mi?"
+    assert "hacim z-skoru" in SC.argument_mismatch(qz, _c("find_indicator_events", conditions=["close>sma_20"], horizons=[5]))
+    assert SC.argument_mismatch(qz, _c("find_indicator_events", conditions=["vol_z_20>3"], horizons=[5])) is None
+    qx = "TCELL'de kapanış EMA20'yi yukarı kestiğinde sonraki 10 gün getirisi nedir?"
+    assert "crosses_above" in SC.argument_mismatch(qx, _c("find_indicator_events", conditions=["close>ema_20"]))
+    assert SC.argument_mismatch(qx, _c("find_indicator_events", conditions=["close crosses_above ema_20"])) is None
+    qs = "TCELL'de RSI(14) < 25 ise al, 5 gün tut; 2026 başından itibaren örneklem dışı olsun."
+    bt = lambda **a: _c("run_backtest", strategy="indicator_rule", ticker="TCELL", **a)
+    assert SC.argument_mismatch(qs, bt(conditions=["rsi_14<25"], hold_days=5, oos_start="2026-01-01")) is None
+    assert "oos_start" in SC.argument_mismatch(qs, bt(conditions=["rsi_14<25"], hold_days=5))
+    assert SC.argument_mismatch(qs, _c("run_backtest", strategy="catch_up", sector="Banka")) is None   # başka strateji
+
+
+def test_argument_mismatch_periods_kind_and_defaults():
+    q = "AKBNK'ta RSI 30'un altına indiği olayları 2024 ve 2025 için ayrı ayrı özetle."
+    ev = dict(ticker="AKBNK", conditions=["rsi_14<30"])
+    assert "periods" in SC.argument_mismatch(q, _c("find_indicator_events", **ev))
+    assert SC.argument_mismatch(q, _c("find_indicator_events", periods=[["2024-01-01", "2024-12-31"],
+                                                                       ["2025-01-01", "2025-12-31"]], **ev)) is None
+    assert "find_indicator_events" in SC.argument_mismatch(q, _c("detect_reversal_events", ticker="AKBNK"))
+    plain = "AKBNK'ta RSI dip olaylarını Supertrend aşağı iken listele."                     # hazır etiket: eski araç serbest
+    assert SC.argument_mismatch(plain, _c("detect_reversal_events", ticker="AKBNK", conditions=["rsi_dip+st_asagi"])) is None
+    qd = "KCHOL'de pozitif RSI uyumsuzluğu adaylarını bul."
+    assert "bullish" in SC.argument_mismatch(qd, _c("find_rsi_divergence", ticker="KCHOL"))      # varsayılan bearish
+    assert SC.argument_mismatch(qd, _c("find_rsi_divergence", ticker="KCHOL", kind="bullish")) is None
+    assert "pivot=8" in SC.argument_mismatch(qd, _c("find_rsi_divergence", kind="bullish", pivot=8))
+    assert SC.argument_mismatch(qd, _c("find_rsi_divergence", kind="bullish", pivot=5)) is None    # varsayılanın aynısı
+    qp = "KCHOL'de pivot penceresi 8 gün olan negatif uyumsuzlukları bul."
+    assert SC.argument_mismatch(qp, _c("find_rsi_divergence", kind="bearish", pivot=8)) is None    # soruda verilmiş
+    q10 = "KCHOL'de pozitif uyumsuzluklardan sonraki 10 işlem günü getirisi nedir?"          # 10 tanım sayısı değil
+    assert "min_rsi_diff=10" in SC.argument_mismatch(q10, _c("find_rsi_divergence", kind="bullish", min_rsi_diff=10))
+
+
+def test_argument_mismatch_degenerate_bounds_and_horizons():
+    q = "TOASO'da RSI(14) 40'a indiği ya da altına düştüğü günlerden sonra 5 ve 15 işlem gününde ne oldu?"
+    ev = lambda c, h=None: _c("find_indicator_events", conditions=c, **({"horizons": h} if h else {}))
+    assert "alt sınır" in SC.argument_mismatch(q, ev(["rsi_14>=40", "rsi_14<=40"], [5, 15]))      # yalnız RSI=40
+    assert SC.argument_mismatch(q, ev(["rsi_14>=20", "rsi_14<=40"], [5, 15])) is None             # gerçek aralık
+    assert "5, 15" in SC.argument_mismatch(q, ev(["rsi_14<=40"]))                                  # varsayılan [10, 20]
+    assert SC.argument_mismatch(q, ev(["rsi_14<=40"], [5, 15])) is None
+    son = "TOASO'da RSI(14) 40'ın altına indiğinde 20 işlem günü sonra ne oldu, son 3 işlem gününde olay var mı?"
+    assert SC.argument_mismatch(son, ev(["rsi_14<40"], [20])) is None                              # 'son 3' ufuk değil
+    assert "10" in SC.argument_mismatch("SASA'da pozitif uyumsuzluktan 10 gün sonra ne oldu?",
+                                        _c("find_rsi_divergence", kind="bullish"))                   # varsayılan [20]
+
+
+def test_condition_format_error_lists_columns_with_turkish_names():
+    from src.indicators import conditions as CN
+    try:
+        CN.parse("hacim z-skoru 2'nin üzerinde", {"rsi_14", "vol_z_20", "bb_lower"})
+    except CN.ConditionError as e:
+        assert "vol_z_20 = hacim z-skoru (20)" in str(e) and "rsi_14 = RSI(14)" in str(e)
+    else:
+        raise AssertionError("biçim hatası bekleniyordu")
+
+
+def test_malformed_condition_format_warning_without_false_missing():
+    q = "TOASO'da RSI(14) 70'in üzerindeyken sonraki 5 gün ne oldu?"
+    # biçimi bozuk koşul: biçim uyarısı + sütun listesi; bozuk metinde geçen RSI için 'koşul yok' denmez (H2)
+    msg = SC.argument_mismatch(q, _c("find_indicator_events", conditions=["RSI 70'in üzerinde"], horizons=[5]))
+    assert "koşul biçiminde olmayan" in msg and "rsi_14" in msg and "RSI koşulu var" not in msg
+    qb = "TUPRS'ta bant genişliğinin en dar olduğu dönemlerden sonra kırılım hangi yöne oldu?"
+    msg = SC.argument_mismatch(qb, _c("find_indicator_events", conditions=["kapanış üst bant dışında"], horizons=[20]))
+    assert "bb_bandwidth<=p10" in msg
+
+
+QTAB =_o("calculate_fundamental_change", {"quarters": {"columns": ["period_end", "ebitda_margin_q", "ebitda_margin_chg",
                                                                     "nd_ebitda"],
                                                         "rows": [["2023-12-31", 0.2773, None, -0.4469],
                                                                  ["2024-03-31", 0.2302, -0.0655, None]]},
@@ -174,3 +253,146 @@ def test_no_fundamentals_nudge_for_stock_without_fundamentals():
     # 10 soruluk doğrulama: YKBNK için hatırlatma araç hatası verdi, model ANALYSIS_UNSAFE yazdı
     bt = dict(name="run_backtest", ok=True, args={"strategy": "catch_up", "ticker": "YKBNK"}, output={})
     assert "YKBNK" not in SC._fundamental_tickers() and SC.missing_evidence([bt]) is None
+
+
+def test_end_mismatch_month_and_dates():
+    """1 Aralık 2026: 'Eylül 2025 ve Mart 2026' sorusunda end=2026-03-01 verildi, Mart olayı görülmedi."""
+    q = "PGSUS'ta Eylül 2025 ve Mart 2026'da RSI(14) 30'un altına düştü ve fiyat alt Bollinger bandına dokundu."
+    call = lambda end: dict(name="find_indicator_events", arguments=json.dumps(dict(ticker="PGSUS", end=end)))
+    assert "2026-03-31" in SC.end_mismatch(q, call("2026-03-01"), "2026-09-10")
+    assert SC.end_mismatch(q, call("2026-03-31"), "2026-09-10") is None
+    assert SC.end_mismatch(q, call("2026-09-10"), "2026-09-10") is None
+    assert SC.end_mismatch(q, dict(name="find_indicator_events", arguments="{}"), "2026-09-10") is None
+    assert SC.end_mismatch(q, dict(name="calculate_indicators", arguments=json.dumps(dict(end="2026-01-01"))),
+                           "2026-09-10") is None                          # yardımcı araç serbest
+    assert SC._required_end("1 Mart 2026 – 15 Mart 2026 arası", "2026-09-10") == "2026-03-15"   # tam tarih
+    assert SC._required_end("01.01.2024 – 10.12.2026", "2026-09-10") == "2026-09-10"            # analiz tarihine
+    assert SC._required_end("2024 başından bu yana", "2026-09-10") is None
+
+
+def test_indicator_events_rule_uses_longest_horizon():
+    from src.harness.action_rules import rule_action, rule_checks
+    def out(n, rate, recent=False):
+        o = dict(meta=dict(event_in_last_3_trading_days=recent),
+                 summary=[dict(horizon_days=10, n=n, success_rate=0.9), dict(horizon_days=20, n=n, success_rate=rate)])
+        return [dict(name="find_indicator_events", ok=True, output=o)]
+    assert rule_action(out(3, 0.33))[0] == "INVESTIGATE"
+    assert rule_action(out(12, 0.40))[0] == "REJECT_SIGNAL"                    # 10 günde %90 olsa da 20 gün ölçü
+    assert rule_action(out(12, 0.55))[0] == "WATCH"
+    assert rule_action(out(12, 0.70, recent=True))[0] == "TECHNICAL_REVERSAL_CANDIDATE"
+    stems = dict(rule_checks(out(3, 0.33)))
+    assert stems[r"20 günlük penceresi tamamlanmış olay\s*≥\s*10"] is False
+
+
+def test_repeated_failed_call_blocked():
+    c = dict(name="find_rsi_divergence", arguments='{"ticker": "PGSUS", "pivot": 1}')
+    failed = [dict(name="find_rsi_divergence", arguments='{"pivot": 1, "ticker": "PGSUS"}', ok=False, error="pivot 2..20")]
+    assert "tekrarlama" in SC.repeated_failed_call(failed, c)                 # argüman sırası önemsiz
+    assert SC.repeated_failed_call(failed, dict(c, arguments='{"ticker": "PGSUS"}')) is None
+    assert SC.repeated_failed_call([dict(failed[0], ok=True)], c) is None
+
+def test_uncovered_month_and_definition():
+    out = [dict(ok=True, output={"meta": {"definition": "pivot 5 gün, iki tepe arası 5–60 işlem günü, fiyat toleransı "
+                                                         "%1,00, RSI farkı en az 2 puan"}})]
+    q = "SASA'da negatif uyumsuzlukları bul, tanımını açıkla. Ağustos 2025 tepesi uyumsuzluk muydu?"
+    miss = SC.uncovered_parts("- 3 aday var.\nANALİTİK DURUM: INVESTIGATE", q, out)
+    assert any("Agustos 2025" in m for m in miss) and any("tanım" in m for m in miss)
+    ok = ("- Tanım: pivot 5 gün, iki tepe arası 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 2 puan.\n"
+          "- 12.08.2025 tepe: uyumsuzluk yok.\nANALİTİK DURUM: INVESTIGATE")
+    assert SC.uncovered_parts(ok, q, out) == []
+
+
+def test_redact_smallest_part_only():
+    text = ("- 01.01.2024 – 01.01.06 döneminde açıklandı; ham getiri %4,65; RSI 58,18\n- Ayrım satırı.\n- Not.\n"
+            "- Kural kontrolü: betimleyici soru → HOLD\nANALİTİK DURUM: HOLD")
+    new, removed = SC.redact_unsupported(text, ["01.01.06"], ["01.01.2024"])
+    assert removed == ["01.01.2024 – 01.01.06 döneminde açıklandı"] and "- ham getiri %4,65; RSI 58,18" in new
+    rule = "- Kural kontrolü: 01.01.2024 → HOLD\nANALİTİK DURUM: HOLD"
+    assert SC.redact_unsupported(rule, [], ["01.01.2024"]) is None                  # kural satırı değiştirilemez
+
+
+def test_touch_mode_suggestion_and_free_redirect():
+    qt = "ARCLK'ta üst Bollinger bandına dokunduğu günlerden sonra 5 işlem gününde ne oldu?"
+    ev = lambda c: _c("find_indicator_events", conditions=c, horizons=[5])
+    assert "high>=bb_upper" in SC.argument_mismatch(qt, ev(["close>=bb_upper"]))                  # dokunma = gün içi
+    assert SC.argument_mismatch(qt, ev(["high>=bb_upper"])) is None
+    qd = "FROTO'nun Mart 2026'daki düşüşünü analiz et, TOASO ile karşılaştır."
+    mv = lambda **a: _c("analyze_price_move", ticker="FROTO", start="2026-03-01", end="2026-03-31", **a)
+    assert "mode='fall'" in SC.argument_mismatch(qd, mv())                                          # varsayılan rise
+    assert SC.argument_mismatch(qd, mv(mode="fall")) is None
+    qz = "SASA'da hacim z-skoru 3'ün üzerinde olduğu günlerden 5 gün sonra ne oldu?"
+    assert "vol_z_20" in SC.argument_mismatch(qz, ev(["hacim_zskor>3"]))                            # ad önerisi
+    plain = "AKBNK'ta RSI dip olaylarını Supertrend aşağı iken listele."
+    old = lambda **a: _c("detect_reversal_events", ticker="AKBNK", **a)
+    assert SC.argument_mismatch(plain, old(conditions=["rsi_dip+st_asagi"])) is None             # hazır etiket serbest
+    assert "find_indicator_events" in SC.argument_mismatch(plain, old(event="bb_bandwidth<=p10"))   # serbest koşul
+
+
+def test_follow_up_only_when_asked_and_no_or():
+    plain = "THYAO'da RSI(14) 75'in üzerindeyken 5 işlem günü sonra ne oldu?"
+    ev = lambda **a: _c("find_indicator_events", conditions=["rsi_14>75"], horizons=[5], **a)
+    assert "then yazma" in SC.argument_mismatch(plain, ev(then={"yukarı": "close>bb_upper"}))
+    asked = "THYAO'da RSI(14) 75'in üzerine çıktıktan sonra fiyat bandın hangi tarafından çıktı? 5 işlem günü sonra?"
+    assert SC.argument_mismatch(asked, ev(then={"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"})) is None
+    assert "fail_if" in SC.argument_mismatch(asked, ev(then={"yukarı": "close>bb_upper"}, fail_if={"yukarı": "close<bb_mid"}))
+    assert "'veya' yok" in SC.argument_mismatch(asked, _c("find_indicator_events", conditions=["bb_upper_or_lower"],
+                                                          horizons=[5]))
+
+
+def test_month_line_offered_from_tool_output():
+    out = [dict(ok=True, output={"pivot_lines": ["14.03.2025 tepe: kapanış 282,75, RSI 75,69 → uyumsuzluk yok."]})]
+    miss = SC.uncovered_parts("- 3 aday.", "Mart 2025 zirvesi uyumsuzluk muydu?", out)
+    assert "14.03.2025 tepe" in miss[0]
+    assert "satır yok" in SC.uncovered_parts("- 3 aday.", "Nisan 2025 zirvesi?", out)[0]
+
+
+def test_repair_removes_only_unasked_and_foreign_label():
+    q = "BIMAS'ta hacim z-skoru 2'nin üzerindeyken 10 işlem günü sonra ne oldu?"
+    call = _c("find_indicator_events", conditions=["vol_z_20>2"], horizons=[10], fail_if={"yukarı": "close<bb_mid"})
+    new, fixes = SC.repair_call(q, call)
+    assert "fail_if" in fixes[0] and "fail_if" not in json.loads(new["arguments"])
+    asked = "TUPRS'ta bant daralmasından sonra kırılım hangi yöne oldu, sahte kırılım mıydı?"
+    keep = _c("find_indicator_events", conditions=["bb_bandwidth<=p10"], then={"yukarı": "close>bb_upper"},
+              fail_if={"yukarı": "close<bb_mid"})
+    assert SC.repair_call(asked, keep)[1] == []
+    out = [dict(ok=True, output={"lines": ["ham getiri 4,65"]})]
+    assert SC.foreign_metric_labels("- F/K 4,65 / 15,93", out) and not SC.foreign_metric_labels(
+        "- Değerleme (F/K, PD/DD) bu araçta yok.", out)
+    new, removed = SC.redact_unsupported("- yükseliş %41,79 (pencere 01.04.2026 – 01.06.2026).\n- b\n- c\nANALİTİK DURUM: HOLD",
+                                         [], ["01.06.2026"])
+    assert removed == ["(pencere 01.04.2026 – 01.06.2026)"] and "%41,79" in new
+
+
+def test_bandwidth_family_relative_and_contradiction():
+    q = "SASA'da Bollinger bant genişliğinin en dar olduğu dönemlerden sonra kırılım hangi yöne oldu?"
+    ev = lambda c, **a: _c("find_indicator_events", conditions=c, **a)
+    assert "bb_bandwidth<=p10" in SC.argument_mismatch(q, ev(["close>bb_upper"]))
+    assert SC.argument_mismatch(q, ev(["bb_bandwidth<=p10"], then={"yukarı": "close>bb_upper"})) is None
+    below = "SASA'da RSI(14) 25'in altına indiğinde 10 işlem günü sonra ne oldu?"
+    assert "'rsi_14<25'" in SC.argument_mismatch(below, ev(["close>sma_20"], horizons=[10]))
+    with data_ceiling("2026-09-10"):
+        try:
+            T.find_indicator_events("SASA", ["close>bb_upper", "close<bb_lower"], start="2025-01-01", end="2025-12-31")
+        except Exception as e:
+            assert "birlikte hiç sağlanmıyor" in str(e)
+        else:
+            raise AssertionError
+
+
+def test_fail_if_must_oppose_follow_up():
+    q = "TUPRS'ta bant daralmasından sonra kırılım hangi yöne oldu, sahte kırılım mıydı?"
+    th = {"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"}
+    bad = _c("find_indicator_events", conditions=["bb_bandwidth<=p10"], then=th,
+             fail_if={"yukarı": "close>bb_mid", "aşağı": "close<bb_mid"})
+    assert "ters yönde" in SC.argument_mismatch(q, bad)
+    ok = _c("find_indicator_events", conditions=["bb_bandwidth<=p10"], then=th,
+            fail_if={"yukarı": "close<bb_mid", "aşağı": "close>bb_mid"})
+    assert SC.argument_mismatch(q, ok) is None
+
+
+def test_repair_drops_condition_duplicated_in_then():
+    q = "TUPRS'ta bant genişliğinin en dar olduğu dönemlerden sonra kırılım hangi yöne oldu?"
+    call = _c("find_indicator_events", conditions=["bb_bandwidth<=p10", "close > bb_upper"],
+              then={"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"})
+    new, fixes = SC.repair_call(q, call)
+    assert json.loads(new["arguments"])["conditions"] == ["bb_bandwidth<=p10"] and "then'de" in fixes[0]

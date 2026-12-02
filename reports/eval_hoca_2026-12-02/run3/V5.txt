@@ -1,0 +1,21 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "pivot": 0, "min_rsi_diff": 10, "price_tol": 0.01, "max_gap": 100, "horizons": [10, 20]}) -> parametreler soruyla uyuşmuyor: soruda pozitif uyumsuzluk soruluyor: kind='bullish'; pivot=0 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (5) kullan; min_rsi_diff=10 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (2.0) kullan; max_gap=100 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (60) kullan.
+  HATA find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bullish", "pivot": 0, "min_rsi_diff": 2.0, "price_tol": 0.01, "max_gap": 60, "horizons": [10, 20]}) -> parametreler soruyla uyuşmuyor: pivot=0 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (5) kullan.
+  OK  find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bullish", "pivot": 5, "min_rsi_diff": 2.0, "price_tol": 0.01, "max_gap": 60, "horizons": [10, 20]})
+
+- 01.01.2024 – 10.09.2026 döneminde SASA'de 4 pozitif RSI uyumsuzluğu olayı bulundu.
+- 10 işlem günü: 1 başarılı, 3 başarısız; ortalama %0,60, medyan -%1,82.
+- 20 işlem günü: 2 başarılı, 2 başarısız; ortalama %1,72, medyan %1,14.
+- Son 3 işlem gününde olay yok (son olay 03.09.2026, 192 işlem günü önce).
+- 20 günde başarı %50,00 (< %60) · başarı ≤ %50? evet → INVESTIGATE
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 20 günde başarı ≥ %60? hayır (%50,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: son 3 işlem gününde olay yok ya da yetersiz.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 11, uydurma 0 | 181.4 sn | kayıt 10f2cd764e45
+İz kaydı: reports/traces/10f2cd764e45.json

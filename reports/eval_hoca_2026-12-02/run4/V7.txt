@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA detect_reversal_events({"ticker": "ASELS", "event": "bb_contraction", "start": "2025-01-01", "end": "2026-01-01", "conditions": ["bb_bandwidth<=p20"]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; bu soru serbest koşul, eşik ya da dönem ayrımı istiyor: find_indicator_events kullan (conditions koşul dili, ör. ['low<=bb_lower']; göreli eşik 'bb_bandwidth<=p10'; olaydan sonraki kırılım için then; dönemler için periods).
+  OK  find_indicator_events({"ticker": "ASELS", "conditions": ["bb_bandwidth<=p20"], "start": "2025-01-01", "end": "2026-01-01", "expect": "up", "horizons": [10], "then": {"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"}})
+
+- 01.01.2025 – 31.12.2025 döneminde ASELS'de 'Bollinger bant genişliği ≤ 0,1173' (dönem 20. yüzdeliği) 7 olay görüldü.
+- Takip 'yukarı' (kapanış > üst Bollinger bandı): 5 olay; 10 işlem günü sonra ortalama %5,90, medyan %9,86; 4 tanesinde beklenen takip yönünde hareket oldu (%80,00).
+- Takip 'aşağı' (kapanış < alt Bollinger bandı): 1 olay; 10 işlem günü sonra ortalama -%0,20, medyan -%0,20; 1 tanesinde beklenen takip yönünde hareket oldu (%100,00).
+- fiyat SMA200'ün üstünde: 6 olay; 10 işlem günü sonra ortalama %4,88, medyan %5,44.
+- Olay günü kapanış > SMA200 sağlanıyor, 10 işlem günü: penceresi tamamlanmış 6 olay; 5 tanesinde beklenen takip yönünde hareket oldu (%83,33).
+- Son 3 işlem gününde olay yok (sonraki 10 işlem gününde en yüksek kapanış 182,97).
+- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 10 günde başarı ≥ %60? evet (%83,33) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Analitik durum: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 16, uydurma 0 | 137.9 sn | kayıt f5d1985bec2e
+İz kaydı: reports/traces/f5d1985bec2e.json

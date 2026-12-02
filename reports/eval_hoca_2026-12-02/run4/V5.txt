@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "price_tol": 0.01, "horizons": [10, 20]}) -> parametreler soruyla uyuşmuyor: soruda pozitif uyumsuzluk soruluyor: kind='bullish'.
+  OK  find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bullish", "price_tol": 0.01, "horizons": [10, 20]})
+
+- 02.10.2024 (dip 4,02, RSI 32,76) → 09.10.2024 (onay günü): 10 işlem günü sonra kapanış 3,82, -%7,06; 20 işlem günü sonra kapanış 3,76, -%8,52.
+- 14.10.2024 (dip 3,80, RSI 29,01) → 31.10.2024 (onay günü): 10 işlem günü sonra kapanış 3,84, -%0,26; 20 işlem günü sonra kapanış 4,16, %8,05.
+- 05.02.2025 (dip 3,46, RSI 22,80) → 28.03.2025 (onay günü): 10 işlem günü sonra kapanış 4,23, %13,10; 20 işlem günü sonra kapanış 4,23, %13,10.
+- 13.10.2025 (dip 3,02, RSI 27,61) → 03.12.2025 (onay günü): 10 işlem günü sonra kapanış 2,85, -%3,39; 20 işlem günü sonra kapanış 2,78, -%5,76.
+- Uyarı: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 20 günde başarı ≥ %60? hayır (%50,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 20 günde başarı ≥ %60? hayır (%50,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay 10'dan az; 20 günde başarı %50,00 (< %60); başarı %50,00 (yanlış pozitif en fazla %40); son 3 işlem gününde olay yok.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 37, uydurma 0 | 159.0 sn | kayıt 890e9e2d8a18
+İz kaydı: reports/traces/890e9e2d8a18.json

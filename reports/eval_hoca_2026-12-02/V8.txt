@@ -1,0 +1,21 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA analyze_price_move({"ticker": "THYAO", "start": "2026-01-01", "end": "2026-03-31", "peers": ["PGSUS"]}) -> parametreler soruyla uyuşmuyor: soruda düşüş analiz ediliyor: mode='fall'.
+  OK  analyze_price_move({"ticker": "THYAO", "start": "2026-01-01", "end": "2026-03-31", "mode": "fall"})
+
+- THYAO 13.02.2026 – 06.03.2026 zirveden dibe düşüş: 347,75 → 276,75, -%20,42, 15 işlem günü (pencere 01.01.2026 – 31.03.2026).
+- RSI(14): hareket sonunda 30,83, en yüksek 81,43 (13.02.2026); RSI > 70 olan gün 3, > 80 olan gün 2.
+- Bollinger: hareket sonunda kapanış bantların içinde (%B 0,05, üst bant 358,53); üst bandın üstünde kapanış 1 gün, alt bandın altında 2 gün.
+- Hacim / 20 günlük ortalama: hareket sonunda 0,94 kat, hareket boyunca ortalama 0,88 kat, en yüksek 1,34 kat (18.02.2026).
+- Aynı tarihlerde: PGSUS -%18,75; sektör (akran ortancası, aynı sektör (Transportation / Airlines)) -%18,75; XU100 -%9,79.
+- Anormal getiri: sektöre göre -1,66 puan, XU100'e göre -10,63 puan.
+- Sonuç: hareket büyük ölçüde sektörel (kural: sektör farkı hisse hareketinin 1/3'ünden küçükse sektörel, 2/3'ünden büyükse ya da sektör ters yöndeyse şirkete özgü; nedensellik değildir).
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD
+ANALİTİK DURUM: HOLD
+
+Eylem: HOLD (model) | durum ok | düzeltme 0 | sayı 16, uydurma 0 | 117.9 sn | kayıt 413f46bcda2d
+İz kaydı: reports/traces/413f46bcda2d.json

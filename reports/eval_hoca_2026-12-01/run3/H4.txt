@@ -1,0 +1,29 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 14 <= 30'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 14 <= 30'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["RSI 14 <= 30", "low <= bb_lower"], "expect": "up", "horizons": [20], "start": "2025-09-01", "end": "2026-09-10"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 14 <= 30'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["RSI 14 <= 30", "low <= bb_lower"], "expect": "down", "horizons": [20], "start": "2025-09-01", "end": "2026-09-10"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 14 <= 30'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+  OK  find_indicator_events({"ticker": "PGSUS", "conditions": ["rsi_14 <= 30", "low <= bb_lower"], "expect": "up", "horizons": [20], "start": "2025-09-01", "end": "2026-09-10"})
+
+- 03.09.2025 (RSI 28,90, en düşük 228,60): 20 işlem günü sonra kapanış 220,30, -%4,63; ortalama -%1,85; 1 başarısız, 4 kaybetmiş.
+- 29.09.2025 (RSI 29,84, en düşük 214,30): 20 işlem günü sonra kapanış 205,80, -%4,37; ortalama -%1,85; 1 başarısız, 4 kaybetmiş.
+- 17.10.2025 (RSI 28,72, en düşük 200,90): 20 işlem günü sonra kapanış 204,00, -%0,87; ortalama -%1,85; 1 başarısız, 4 kaybetmiş.
+- 09.03.2026 (RSI 26,14, en düşük 167,30): 20 işlem günü sonra kapanış 175,00, %0,81 → 1 başarılı; ortalama -%1,85; XU100'e göre -%0,92; 1 başarısız, 4 kaybetmiş.
+- 29.07.2026 (RSI 27,30, en düşük 153,60): 20 işlem günü sonra kapanış 153,30, -%0,20 → 1 başarısız; ortalama -%1,85; XU100'e göre -%8,41; 1 başarısız, 4 kaybetmiş.
+- Son 3 işlem gününde olay: hayır → risk arttı.
+- 20 günde başarı %20,00 (< %50) → başarısız.
+- Ortalama getiri -%1,85, medyan -%0,87; 09.03.2026'de en yüksek kapanış 181,50 (%4,55, 23.03.2026).
+- Olay günü kapanış > SMA200 sağlanıyor: 0 olay; fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen.
+- Penceresi tamamlanmış 5 olay; 20 günde başarı 1/4; başarı ≤ %50.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (5) · 20 günde başarı ≥ %60? hayır (%20,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Analiz tarihinden sonra kalıcı olay yok.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Eylem gerekçesi: son 3 işlem gününde olay yok ve 20 günde başarı %20,00 (< %50).
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 40, uydurma 0 | 129.4 sn | kayıt 2ecee1789830
+İz kaydı: reports/traces/2ecee1789830.json

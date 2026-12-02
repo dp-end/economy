@@ -1,0 +1,16 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 3):
+  HATA detect_reversal_events({"ticker": "ASELS", "event": "crosses_below sma_50", "start": "2025-01-01", "end": "2026-09-10", "horizons": [10], "expect": "up"}) -> detect_reversal_events yalnızca hazır olay türleri içindir; bu soru serbest koşul, eşik ya da dönem ayrımı istiyor: find_indicator_events kullan (conditions koşul dili, ör. ['low<=bb_lower']; göreli eşik 'bb_bandwidth<=p10'; olaydan sonraki kırılım için then; dönemler için periods).
+  HATA find_indicator_events({"ticker": "ASELS", "conditions": ["close < sma_50"], "start": "2025-01-01", "end": "2026-09-10", "expect": "up", "horizons": [10], "split_by": "close>sma_200"}) -> parametreler soruyla uyuşmuyor: soruda SMA50 için kesişme ('keser') var; 'crosses_below' işlemini kullan; soruda dönemlere/rejimlere ayrı sonuç isteniyor: periods ile sorudaki her dönemi ayrı ver ([[başlangıç, bitiş], [başlangıç, bitiş]], tarihler sorudan; yıl -> 01-01 ile 12-31).
+  HATA find_indicator_events({"ticker": "ASELS", "conditions": ["close < sma_50"], "start": "2025-01-01", "end": "2026-09-10", "expect": "up", "horizons": [10], "periods": [["2025-01-01", "2025-12-31"], ["2026-01-01", "2026-09-10"]], "split_by": "close>sma_200"}) -> parametreler soruyla uyuşmuyor: soruda SMA50 için kesişme ('keser') var; 'crosses_below' işlemini kullan.
+
+Cevap denetimden geçmediği için gösterilmiyor (araç çıktısında olmayan tarihler: 2025-01-01, 2026-09-10, 2025-01-01, 2025-12-31, 2026-01-01, 2026-09-10, 10.09.2026; son satırda ANALİTİK DURUM yok).
+ANALİTİK DURUM: ANALYSIS_UNSAFE
+
+Eylem: ANALYSIS_UNSAFE (kural: denetim iki kez geçmedi) | durum withheld | düzeltme 1 | sayı 1, uydurma 0 | 282.2 sn | kayıt 673a42d5bfc2
+İz kaydı: reports/traces/673a42d5bfc2.json

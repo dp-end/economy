@@ -1,0 +1,18 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA detect_reversal_events({"ticker": "ASELS", "event": "crosses_below sma_50", "start": "2025-01-01", "end": "2026-09-10", "horizons": [10], "expect": "up"}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  OK  find_indicator_events({"ticker": "ASELS", "conditions": ["close crosses_below sma_50"], "start": "2025-01-01", "end": "2026-09-10", "expect": "up", "horizons": [10], "periods": [["2025-01-01", "2025-12-31"], ["2026-01-01", "2026-09-10"]]})
+
+- 01.01.2025 – 31.12.2025: 3 olay; 10 işlem günü sonra ortalama %11,72, medyan %12,93; 2 tanesinde başarı, başarısız 1.
+- 01.01.2026 – 10.09.2026: 4 olay; 10 işlem günü sonra ortalama -%1,01, medyan -%0,81; 2 tanesinde başarı, başarısız 2.
+- Son durum (07.07.2026): 10 işlem günü sonra kapanış 370,00, önceki low 383,00 → düşüş %3,39; XU100'e göre -%0,92.
+- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (7) · 10 günde başarı ≥ %60? hayır (%57,14) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 1 | sayı 12, uydurma 0 | 169.3 sn | kayıt de6222c40082
+İz kaydı: reports/traces/de6222c40082.json

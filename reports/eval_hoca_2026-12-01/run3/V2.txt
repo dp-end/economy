@@ -1,0 +1,18 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA detect_reversal_events({"ticker": "ASELS", "event": "crosses_below sma_50", "start": "2025-01-01", "end": "2026-09-10", "horizons": [10, 20]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  OK  find_indicator_events({"ticker": "ASELS", "conditions": ["close crosses_below sma_50"], "start": "2025-01-01", "end": "2026-09-10", "expect": "up", "horizons": [10, 20], "periods": [["2025-01-01", "2025-12-31"], ["2026-01-01", "2026-09-10"]]})
+
+- 01.01.2025 – 31.12.2025: 3 olay; 10 işlem günü sonra ortalama %11,72, 20 işlem günü sonra %13,34; 2 tanesinde başarı, 1 başarısız.
+- 01.01.2026 – 10.09.2026: 4 olay; 10 işlem günü sonra ortalama -%1,01, 20 işlem günü sonra -%4,42; 2 tanesinde başarı, 3 başarısız.
+- Son 3 işlem gününde olay: hayır → backtest dışı.
+- 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (7) · 20 günde başarı ≥ %60? hayır (%42,86) · başarı ≤ %50? evet → INVESTIGATE
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (7) · 20 günde başarı ≥ %60? hayır (%42,86) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günde başarı INVESTIGATE.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 10, uydurma 0 | 122.2 sn | kayıt 2e02524759ff
+İz kaydı: reports/traces/2e02524759ff.json

@@ -1,0 +1,17 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA detect_reversal_events({"ticker": "ASELS", "event": "crosses_below sma_50", "start": "2025-01-01", "end": "2026-09-10", "horizons": [10, 20]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  OK  find_indicator_events({"ticker": "ASELS", "conditions": ["close crosses_below sma_50"], "start": "2025-01-01", "end": "2026-09-10", "expect": "up", "horizons": [10, 20], "periods": [["2025-01-01", "2025-12-31"], ["2026-01-01", "2026-09-10"]]})
+
+- 01.01.2025 – 31.12.2025: 3 olay; 10 işlem günü: 2 başarılı, ortalama %11,72, medyan %12,93; 20 işlem günü: 2 başarılı, ortalama %13,34, medyan %17,40.
+- 01.01.2026 – 10.09.2026: 4 olay; 10 işlem günü: 2 başarılı, ortalama -%1,01, medyan -%0,81; 20 işlem günü: 1 başarılı, ortalama -%4,42, medyan -%6,00.
+- Son durum (05.08.2026): fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA yatay, son 3 günde yüksek hacim var.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (7) · 20 günde başarı ≥ %60? hayır (%42,86) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günde başarı %42,86 (< %50).
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 14, uydurma 0 | 132.7 sn | kayıt 574b07a99b50
+İz kaydı: reports/traces/574b07a99b50.json

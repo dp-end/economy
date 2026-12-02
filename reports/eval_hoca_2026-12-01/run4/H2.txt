@@ -1,0 +1,27 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 30'a indi ya da altına düştü'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA find_indicator_events({"ticker": "KRDMD", "conditions": ["RSI 30'a indi ya da altına düştü", "kapanış alt Bollinger bandına dokundu"], "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10", "expect": "up"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 30'a indi ya da altına düştü'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+  HATA find_indicator_events({"ticker": "KRDMD", "conditions": ["rsi_14>=30", "rsi_14<=30", "close<=bb_lower"], "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10", "expect": "up"}) -> parametreler soruyla uyuşmuyor: rsi_14 için alt sınır 30,00 ve üst sınır 30,00: bu koşullar birlikte yalnızca eşit ya da hiçbir günü seçmez; 'X'e indi ya da altına düştü' tek koşuldur (rsi_14<=X).
+  OK  find_indicator_events({"ticker": "KRDMD", "conditions": ["rsi_14 crosses_below 30", "low<=bb_lower"], "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10", "expect": "up"})
+
+- 02.04.2024: RSI(14) 26,32; gün içi en düşük 21,02; alt Bollinger bandı 21,46; kapanış 21,24 alt bandın dışında; 10 işlem günü sonra kapanış 24,40, %14,88 → beklenen yukarı dönüş oldu (başarılı); 20 işlem günü sonra kapanış 27,52, %29,57 → beklenen yukarı dönüş oldu (başarılı).
+- 06.08.2024: RSI(14) 27,88; gün içi en düşük 25,92; alt Bollinger bandı 27,30; kapanış 25,94 alt bandın dışında; 10 işlem günü sonra kapanış 24,72, -%4,70 → başarısız; 20 işlem günü sonra kapanış 22,70, -%12,49 → başarısız.
+- 14.10.2025: RSI(14) 27,64; gün içi en düşük 24,12; alt Bollinger bandı 25,01; kapanış 24,26 alt bandın dışında; 10 işlem günü sonra kapanış 28,02, %15,50 → başarı; 20 işlem günü sonra kapanış 23,84, -%1,73 → başarısız.
+- Dönem sonu 10.09.2026 itibarıyla 20 günlük penceresi tamamlanmış 3 olay var.
+- 10 işlem günü: 3 olay; 2 tanesinde başarı, ortalama %8,56, medyan %14,88.
+- 20 işlem günü: 3 olay; 1 tanesinde başarı, ortalama %5,12, medyan -%1,73.
+- Olay günü kapanış > SMA200 sağlanıyor: 0 olay.
+- Olay günü kapanış > SMA200 sağlanmıyor: 3 olay.
+- 10 işlem günü sonunda başarılı: 02.04.2024, 14.10.2025; başarısız: 06.08.2024.
+- 20 işlem günü sonunda başarılı: 02.04.2024; başarısız: 06.08.2024, 14.10.2025.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (3) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günde başarı %33,33 (< %60); başarı %50'yi geçemedi; son 3 işlem gününde olay yok.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 35, uydurma 0 | 171.4 sn | kayıt e13aa9bf9124
+İz kaydı: reports/traces/e13aa9bf9124.json

@@ -1,0 +1,20 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "horizons": [10]}) -> parametreler soruyla uyuşmuyor: soruda pozitif uyumsuzluk soruluyor: kind='bullish'.
+  OK  find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bullish", "horizons": [10]})
+
+- 01.01.2024 – 10.09.2026 döneminde SASA'de 44 pozitif RSI uyumsuzluğu adayı var.
+- 10 işlem günü: 4 olay; 1 tanesinde beklenen yukarı dönüş oldu (%25,00); ortalama %0,60, medyan -%1,82.
+- Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.
+- Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.
+- Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.
+- Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65.
+- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 10 günde başarı ≥ %60? hayır (%25,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 10 günde başarı %25,00 (< %50); başarı %50'den düşük.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 43, uydurma 0 | 160.8 sn | kayıt 9b1dc6dc7625
+İz kaydı: reports/traces/9b1dc6dc7625.json

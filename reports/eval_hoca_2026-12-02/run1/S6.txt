@@ -1,0 +1,22 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  calculate_fundamental_change({"ticker": "TUPRS", "start": "2026-04-01", "end": "2026-09-10"})
+
+- 2026/06 son çeyreğinin KAP'ı 04.08.2026 18:24, tepki günü 05.08.2026; pencere 01.04.2026 – 30.06.2026 (son çeyrek).
+- 05.08.2026 (tepki günü) 1/5/20 gün: %4,54 / %15,81 / %34,81; açıklamadan önceki 20 işlem günü getirisi %17,32 (XU100'e göre %22,43); RSI(14) açıklamadan önce 58,18, tepki günü 64,90; 20 işlem gününde RSI > 80 olan gün 4, en yüksek 86,02.
+- Analiz günündeki değerleme: son çeyreğin betimleyicisi.
+- Uyarı: İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.
+- Uyarı: Az çeyrek (iyilesen 1, diger 1 < 10); karşılaştırma yalnızca betimleyici.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: son çeyrek iyileşen ve 26 ≤ 63 işlem günü önce açıklandı → FUNDAMENTAL_IMPROVEMENT_CANDIDATE
+- Eylem gerekçesi: son çeyrek iyileşen ve 26 işlem günü içinde açıklandı.
+ANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE
+
+Denetim notu (harness tarafından eklendi, modelin cevabı değil):
+  - harness araç çıktısında olmayan sayı/tarih içeren 4 satırı çıkardı: Son çeyreğin 01.04.2026 – 01.07.2026: XU100 %1,10, sektöre %0,80, TUPRS %17,32 | 01.07.2026 – 01.09.2026: XU100 %0,80, sektöre %0,90, TUPRS %2,29. | Diğer çeyrekler (1): 01.09.2026 – 01.10.2026 XU100 %0,80, sektöre %0,90, TUPRS %2,29 | 01.10.2026 – 01.12.2026 XU100 %0,80, sektöre %0,90, TUPRS %2,29.
+
+Eylem: FUNDAMENTAL_IMPROVEMENT_CANDIDATE (model) | durum ok | düzeltme 1 | sayı 13, uydurma 0 | 149.8 sn | kayıt c877f9322de6
+İz kaydı: reports/traces/c877f9322de6.json

@@ -1,0 +1,20 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA find_rsi_divergence({"ticker": "PGSUS", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "pivot": 1, "min_rsi_diff": 10, "price_tol": 0.01, "max_gap": 100, "horizons": [20]}) -> parametreler soruyla uyuşmuyor: pivot=1 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (5) kullan; min_rsi_diff=10 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (2.0) kullan; max_gap=100 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (60) kullan.
+  OK  find_rsi_divergence({"ticker": "PGSUS", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "pivot": 5, "min_rsi_diff": 2.0, "price_tol": 0.01, "max_gap": 60, "horizons": [20]})
+
+- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'bearish' RSI uyuşmazlığı olayı var: 35 tepenin ardından 3 uyumsuzluk adayı.
+- 20 işlem günü: 3 olay; 1 tanesinde aşağı dönüş oldu (%33,33); ortalama %2,79, medyan %3,16.
+- Aday: tepeler 15.02.2024 (174,63, RSI 74,26) → 29.02.2024 (175,44, RSI 65,36); onay günü 07.03.2024, kapanış 165,52; 20 işlem günü sonra (04.04.2024) kapanış 162,35, -%1,92 → beklenen düşüş oldu (başarılı); XU100'e göre -%2,74.
+- Aday: tepeler 07.05.2024 (213,40, RSI 77,77) → 22.05.2024 (218,00, RSI 70,20); onay günü 29.05.2024, kapanış 204,60; 20 işlem günü sonra (01.07.2024) kapanış 219,20, %7,14 → beklenen düşüş olmadı (başarısız); XU100'e göre %8,43.
+- Aday: tepeler 11.06.2025 (264,25, RSI 65,07) → 21.07.2025 (265,50, RSI 59,97); onay günü 28.07.2025, kapanış 253,25; 20 işlem günü sonra (25.08.2025) kapanış 261,25, %3,16 → beklenen düşüş olmadı (başarısız); XU100'e göre -%5,72.
+- Kararsız dönemlerde maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (3) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay sayısı 3, bunun tek olayında başarı %33,33; başarı %50'yi geçemedi.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 34, uydurma 0 | 148.7 sn | kayıt 6e0c997055db
+İz kaydı: reports/traces/6e0c997055db.json

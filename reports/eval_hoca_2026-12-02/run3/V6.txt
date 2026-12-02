@@ -1,0 +1,15 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 3):
+  HATA detect_reversal_events({"ticker": "BIMAS", "event": "kapanış üst Bollinger bandının altında", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["close < bb_lower", "hacim_z_skoru > 2"], "horizons": [10, 20], "expect": "up"}) -> detect_reversal_events yalnızca hazır olay türleri içindir; bu soru serbest koşul, eşik ya da dönem ayrımı istiyor: find_indicator_events kullan (conditions koşul dili, ör. ['low<=bb_lower']; göreli eşik 'bb_bandwidth<=p10'; olaydan sonraki kırılım için then; dönemler için periods).
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["close < bb_lower", "hacim_z_skoru > 2"], "start": "2024-01-01", "end": "2026-09-10", "expect": "up", "horizons": [10, 20], "fail_if": {"yukarı": "close > bb_upper", "aşağı": "close < bb_lower"}}) -> parametreler soruyla uyuşmuyor: 'hacim_z_skoru' geçerli bir sütun adı değil; bunu mu demek istedin: vol_z_20; soruda hacim z-skoru koşulu var (eşik 2), conditions'ta yok; sütun adı: vol_z_20 (ör. 'vol_z_20>2'); soruda sahte/yanıltıcı kırılım sorulmuyor: fail_if yazma.
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["close < bb_lower", "vol_z_20 > 2"], "start": "2024-01-01", "end": "2026-09-10", "expect": "up", "horizons": [10, 20], "fail_if": {"yukarı": "close > bb_upper", "aşağı": "close < bb_lower"}}) -> parametreler soruyla uyuşmuyor: soruda sahte/yanıltıcı kırılım sorulmuyor: fail_if yazma.
+
+Hiçbir araç çağrısı başarılı olmadığı için kanıta dayalı bir cevap verilemiyor.
+ANALİTİK DURUM: ANALYSIS_UNSAFE
+
+Eylem: ANALYSIS_UNSAFE (kural: başarılı araç çağrısı yok, cevap kanıta dayanmıyor) | durum no_evidence | düzeltme 0 | sayı 0, uydurma 0 | 144.5 sn | kayıt 2aa23c7b2781
+İz kaydı: reports/traces/2aa23c7b2781.json

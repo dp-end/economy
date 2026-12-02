@@ -1,0 +1,3024 @@
+{
+  "trace_version": 1,
+  "qid": "50cb1d89b1cb",
+  "started_at": "2026-12-02T04:37:50.148+03:00",
+  "ended_at": "2026-12-02T04:39:16.394+03:00",
+  "latency_seconds": 86.2,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "16e4fac002c389e49a7746f81344e2f76f12fe40",
+    "uncommitted_changes": true
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Soruda ay adı varsa ayın tamamını kapsa ('Mart 2026' -> end 2026-03-31). Analiz\n   tarihinden sonrası yoktur.\n   Aracı ve parametrelerini araç açıklamalarından seç; soruda bir tanım parametresi (pencere, eşik) verilmediyse\n   onu yazma, aracın varsayılanını kullan. Araç çıktısında hazır Türkçe satırlar varsa ('lines', 'summary_lines',\n   'pivot_lines', 'line', 'rule_line') cevapta bunları aynen aktar; 'rule_line' varsa kural satırı odur.\n   Sorudaki bir varsayım araç çıktısıyla çelişiyorsa bunu açıkça söyle ve araçtaki değeri yaz.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH. Birden fazla ufuk varsa başarı ve olay sayısı en uzun ufuktan alınır.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD (kural satırı tek madde: 'Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD');\n     düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nGARAN'ın 01.06.2025 – 10.09.2026 dönemindeki toplam getirisi, en büyük düşüşü ve en yüksek kapanışın tarihi nedir?"
+  },
+  "question": "GARAN'ın 01.06.2025 – 10.09.2026 dönemindeki toplam getirisi, en büyük düşüşü ve en yüksek kapanışın tarihi nedir?",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi. summary: dönemin tamamı için toplam getiri, en\n    büyük düşüş (maximum drawdown, MDD) ve tarihleri, en yüksek/en düşük kapanış (satır listesi kesilse de).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).\n    Yalnızca bu hazır olay türleri ve etiketler içindir: sayısal eşik ('RSI 80'in üzerinde', 'hacim z-skoru 2'nin\n    üzerinde'), kesişme ('SMA50'yi aşağı kesti'), birden çok koşul ya da dönem/rejim ayrımı soruluyorsa\n    find_indicator_events kullan.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_indicator_events",
+        "description": "Koşul olayları ve sonraki N işlem günü. conditions: aynı gün sağlanacak koşullar, biçim '<sol> <işlem> <sağ>';\n    sol/sağ: close, high, low, volume, göstergeler (rsi_14, bb_upper, bb_lower, bb_mid, sma_20/50/200, ema_20/50,\n    macd, macd_signal, atr_14, kama, supertrend, vol_z_20, ...) ya da sayı; işlem: >, >=, <, <=, crosses_above,\n    crosses_below. Örnekler: 'RSI 80'in üzerine çıktı' -> ['rsi_14>80']; 'RSI 30'a indi ya da altına düştü ve alt\n    banda dokundu' -> ['rsi_14<=30', 'low<=bb_lower']; 'kapanış üst bandın dışında' -> ['close>bb_upper']; 'RSI 30'u\n    yukarı kesti' -> ['rsi_14 crosses_above 30']. Olay = koşulların art arda sağlandığı günlerin ilki (en az 5 işlem\n    günü arayla). expect: soruda beklenen yön varsa 'up' (sonra yükseldi mi / yukarı dönüş) ya da 'down'; yoksa verme.\n    horizons: 'sonraki N işlem günü' (varsayılan [10, 20]); sonraki N gün analiz tarihine kadarki veriyle ölçülür.\n    start/end olayların aranacağı dönem (sorudaki dönemin tamamı); periods: olaylar dönemlere/rejimlere ayrılıyorsa\n    [['2024-01-01', '2025-03-31'], ['2025-09-01', '2026-09-10']] (start/end yerine), her dönem için ayrı özet.\n    split_by: olay günü bu koşul sağlanıyor / sağlanmıyor diye ayrı özet (varsayılan 'close>sma_200' = trend rejimi).\n    Göreli eşik: 'pN' = göstergenin aranan dönemdeki N. yüzdeliği; 'en dar / en düşük %10' -> 'x<=p10', 'en yüksek\n    %10' -> 'x>=p90' (ör. bant genişliği: 'bb_bandwidth<=p10'); hesaplanan eşik çıktıda yazılır.\n    Olaydan sonra ne oldu ('ardından kırılım hangi yöne'): then = {etiket: koşul}, ör. {'yukarı': 'close>bb_upper',\n    'aşağı': 'close<bb_lower'}; olay gününden sonra (seri sonu + 'within' (20) işlem gününe kadar) ilk sağlanan koşul,\n    getiriler o günden ölçülür, başarı = etiketin yönünde (>/crosses_above yukarı, </crosses_below aşağı) hareket.\n    fail_if = {etiket: koşul}: takip gününden sonra 'fail_days' (10) gün içinde sağlanırsa 'yanıltıcı' (sahte), ör.\n    {'yukarı': 'close<bb_mid', 'aşağı': 'close>bb_mid'}.\n    Çıktı: lines (her olayın hazır Türkçe satırı), summary_lines, rule_line.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "expect": {
+              "type": "string"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "periods": {
+              "items": {},
+              "type": "array"
+            },
+            "split_by": {
+              "type": "string"
+            },
+            "then": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "within": {
+              "type": "integer"
+            },
+            "fail_if": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "fail_days": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "ticker",
+            "conditions"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_rsi_divergence",
+        "description": "RSI(14) uyumsuzluğu adayları. kind='bearish' (negatif: fiyat aynı ya da daha yüksek tepe, RSI daha düşük tepe)\n    ya da 'bullish' (pozitif: fiyat aynı ya da daha düşük dip, RSI daha yüksek dip). Tanım parametreleri: pivot (tepe/dip\n    penceresi, gün), min_rsi_diff (RSI farkı, puan), price_tol (aynı tepe toleransı, oran), max_gap (iki tepe arası en\n    fazla işlem günü). Olay günü = onay günü (pivot gün sonra); horizons: sonraki N işlem günü (varsayılan [20]).\n    pivot_lines dönemdeki bütün pivot tepeleri (dipleri) önceki pivotla karşılaştırır: 'Mart 2025 zirvesi uyumsuzluk\n    muydu' gibi sorular buradan cevaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "pivot": {
+              "type": "integer"
+            },
+            "min_rsi_diff": {
+              "type": "number"
+            },
+            "price_tol": {
+              "type": "number"
+            },
+            "max_gap": {
+              "type": "integer"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "analyze_price_move",
+        "description": "Bir penceredeki fiyat hareketinin analizi ve akran/endeks karşılaştırması. mode='rise': pencerede dipten\n    zirveye yükseliş ('sert yükseliş'), 'fall': zirveden dibe düşüş, 'calendar': pencerenin ilk ve son günü. Çıktı:\n    hareket oranı ve süresi (işlem günü), RSI(14) (hareket sonunda / en yüksek-en düşük, >70 ve >80 gün sayısı),\n    Bollinger konumu (%B, üst bant üstü / alt bant altı kapanış günleri), hacmin 20 günlük ortalamaya oranı (sonda /\n    ortalama / en yüksek); AYNI TARİHLERDE akranların (peers; verilmezse aynı sektör) ve XU100'ün getirisi, hissenin\n    sektöre (akran ortancası) ve endekse göre anormal getirisi (puan farkı), 'sektörel mi şirkete özgü mü' satırı.\n    Ay adıyla verilen pencere ayların tamamıdır ('Ocak–Şubat 2025' -> 2025-01-01..2025-02-28).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "peers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "mode": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker",
+            "start",
+            "end"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de. Her\n    çeyrekte momentum: açıklama öncesi 20 işlem günü getirisi, açıklama anındaki RSI ve RSI > 80 günleri;\n    last_quarter.line son çeyreğin hazır Türkçe özeti (bilanço etkisi ile süren momentumun ayrımı dahil).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.\n    strategy='indicator_rule': tek hissede al-sat kuralı testi ('... ise al, N gün sonra sat'): ticker, conditions\n    (find_indicator_events ile aynı koşul dili, ör. ['close<bb_lower', 'rsi_14<30']), hold_days (N), oos_start\n    (örneklem dışının ilk günü; start..oos_start öncesi örneklem içi, oos_start..end örneklem dışı; verilmezse tek\n    dönem). Her dönem için işlem sayısı, kazanma oranı, maliyet sonrası toplam getiri ve al-tut getirisi; lines ve\n    rule_line hazır Türkçe satırlar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "hold_days": {
+              "type": "integer"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-02T04:37:50.158+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-12-02T04:38:20.993+03:00",
+      "seconds": 30.84,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "a12e11d4-15f3-4f70-8b71-6338ab1a3e17",
+          "name": "get_stock_history",
+          "arguments": "{\"ticker\": \"GARAN\", \"start\": \"2025-06-01\", \"end\": \"2026-09-10\"}"
+        }
+      ],
+      "prompt_tokens": 6019,
+      "completion_tokens": 53
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "a12e11d4-15f3-4f70-8b71-6338ab1a3e17",
+      "started_at": "2026-12-02T04:38:20.993+03:00",
+      "ended_at": "2026-12-02T04:38:21.056+03:00",
+      "name": "get_stock_history",
+      "arguments": "{\"ticker\": \"GARAN\", \"start\": \"2025-06-01\", \"end\": \"2026-09-10\"}",
+      "args": {
+        "ticker": "GARAN",
+        "start": "2025-06-01",
+        "end": "2026-09-10"
+      },
+      "dates": {
+        "start": "2025-06-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "GARAN",
+          "source": "İş Yatırım (herkese açık uç nokta), günlük; Open yok",
+          "start": "2025-06-02",
+          "end": "2026-09-10"
+        },
+        "summary": {
+          "n_trading_days": 321,
+          "first_date": "2025-06-02",
+          "first_close": 103.61,
+          "last_date": "2026-09-10",
+          "last_close": 133.4,
+          "total_return_pct": 28.75,
+          "highest_close": 158.59,
+          "highest_close_date": "2026-02-03",
+          "lowest_close": 103.61,
+          "lowest_close_date": "2025-06-02",
+          "max_drawdown_pct": -24.33,
+          "mdd_peak_date": "2026-02-03",
+          "mdd_peak_close": 158.59,
+          "mdd_trough_date": "2026-05-21",
+          "mdd_trough_close": 120.0,
+          "mdd_recovered": false,
+          "mdd_recovery_date": null,
+          "last_vs_highest_pct": -15.88,
+          "note": "kapanışlara göre; toplam getiri dönemin ilk işlem günü kapanışından son kapanışa; max_drawdown = en yüksek kapanıştan sonraki en derin düşüş (mdd_peak -> mdd_trough)"
+        },
+        "rows": [
+          {
+            "Close": 131.0,
+            "High": 131.3,
+            "Low": 129.2,
+            "Turnover_TL": 4548468708.0,
+            "Volume": 34884907.8345,
+            "date": "2026-08-14"
+          },
+          {
+            "Close": 129.0,
+            "High": 131.8,
+            "Low": 129.0,
+            "Turnover_TL": 3709631345.0,
+            "Volume": 28438061.3051,
+            "date": "2026-08-17"
+          },
+          {
+            "Close": 129.3,
+            "High": 130.1,
+            "Low": 127.8,
+            "Turnover_TL": 2334826010.0,
+            "Volume": 18068332.0952,
+            "date": "2026-08-18"
+          },
+          {
+            "Close": 132.0,
+            "High": 132.8,
+            "Low": 129.0,
+            "Turnover_TL": 3549731462.0,
+            "Volume": 27052787.1204,
+            "date": "2026-08-19"
+          },
+          {
+            "Close": 129.3,
+            "High": 133.4,
+            "Low": 128.8,
+            "Turnover_TL": 4227531776.0,
+            "Volume": 32281091.7532,
+            "date": "2026-08-20"
+          },
+          {
+            "Close": 129.9,
+            "High": 131.9,
+            "Low": 129.2,
+            "Turnover_TL": 3802672797.0,
+            "Volume": 29112262.1707,
+            "date": "2026-08-21"
+          },
+          {
+            "Close": 131.6,
+            "High": 134.8,
+            "Low": 131.2,
+            "Turnover_TL": 5993039615.0,
+            "Volume": 45057399.2361,
+            "date": "2026-08-24"
+          },
+          {
+            "Close": 132.6,
+            "High": 133.6,
+            "Low": 131.5,
+            "Turnover_TL": 5572273571.0,
+            "Volume": 41981704.1309,
+            "date": "2026-08-25"
+          },
+          {
+            "Close": 133.3,
+            "High": 137.3,
+            "Low": 133.1,
+            "Turnover_TL": 8839650191.0,
+            "Volume": 65495870.7146,
+            "date": "2026-08-26"
+          },
+          {
+            "Close": 133.0,
+            "High": 135.6,
+            "Low": 132.2,
+            "Turnover_TL": 5064199197.0,
+            "Volume": 37778153.0686,
+            "date": "2026-08-27"
+          },
+          {
+            "Close": 133.8,
+            "High": 134.5,
+            "Low": 132.6,
+            "Turnover_TL": 4034043468.0,
+            "Volume": 30153407.4927,
+            "date": "2026-08-28"
+          },
+          {
+            "Close": 130.9,
+            "High": 134.0,
+            "Low": 130.0,
+            "Turnover_TL": 4796538946.0,
+            "Volume": 36379859.4269,
+            "date": "2026-08-31"
+          },
+          {
+            "Close": 132.9,
+            "High": 133.8,
+            "Low": 130.9,
+            "Turnover_TL": 4226974642.0,
+            "Volume": 31851454.2495,
+            "date": "2026-09-01"
+          },
+          {
+            "Close": 132.0,
+            "High": 132.7,
+            "Low": 128.0,
+            "Turnover_TL": 3680506118.0,
+            "Volume": 28116929.8549,
+            "date": "2026-09-02"
+          },
+          {
+            "Close": 131.4,
+            "High": 134.4,
+            "Low": 131.4,
+            "Turnover_TL": 3473099564.4,
+            "Volume": 26138489.8693,
+            "date": "2026-09-03"
+          },
+          {
+            "Close": 131.4,
+            "High": 133.4,
+            "Low": 130.4,
+            "Turnover_TL": 3315350834.0,
+            "Volume": 25109255.9964,
+            "date": "2026-09-04"
+          },
+          {
+            "Close": 133.5,
+            "High": 133.5,
+            "Low": 130.8,
+            "Turnover_TL": 4211459153.0,
+            "Volume": 31809324.6297,
+            "date": "2026-09-07"
+          },
+          {
+            "Close": 136.0,
+            "High": 136.0,
+            "Low": 131.8,
+            "Turnover_TL": 6966036790.0,
+            "Volume": 52038552.7741,
+            "date": "2026-09-08"
+          },
+          {
+            "Close": 134.3,
+            "High": 137.8,
+            "Low": 133.8,
+            "Turnover_TL": 7914505261.0,
+            "Volume": 58094507.733,
+            "date": "2026-09-09"
+          },
+          {
+            "Close": 133.4,
+            "High": 136.1,
+            "Low": 132.3,
+            "Turnover_TL": 4231420416.0,
+            "Volume": 31532818.2665,
+            "date": "2026-09-10"
+          }
+        ],
+        "n_rows": 260,
+        "truncated_warning": "321 satır vardı, son 260 satır döndü; daha kısa aralık isteyin",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "rows_note": "260 satırın son 20 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "GARAN",
+          "source": "İş Yatırım (herkese açık uç nokta), günlük; Open yok",
+          "start": "2025-06-02",
+          "end": "2026-09-10"
+        },
+        "summary": {
+          "n_trading_days": 321,
+          "first_date": "2025-06-02",
+          "first_close": 103.61,
+          "last_date": "2026-09-10",
+          "last_close": 133.4,
+          "total_return_pct": 28.75,
+          "highest_close": 158.59,
+          "highest_close_date": "2026-02-03",
+          "lowest_close": 103.61,
+          "lowest_close_date": "2025-06-02",
+          "max_drawdown_pct": -24.33,
+          "mdd_peak_date": "2026-02-03",
+          "mdd_peak_close": 158.59,
+          "mdd_trough_date": "2026-05-21",
+          "mdd_trough_close": 120.0,
+          "mdd_recovered": false,
+          "mdd_recovery_date": null,
+          "last_vs_highest_pct": -15.88,
+          "note": "kapanışlara göre; toplam getiri dönemin ilk işlem günü kapanışından son kapanışa; max_drawdown = en yüksek kapanıştan sonraki en derin düşüş (mdd_peak -> mdd_trough)"
+        },
+        "rows": [
+          {
+            "Close": 138.503,
+            "High": 140.90587,
+            "Low": 137.73404,
+            "Turnover_TL": 2908349678.0,
+            "Volume": 20876480.490661766,
+            "date": "2025-08-29"
+          },
+          {
+            "Close": 140.3292,
+            "High": 142.15535,
+            "Low": 138.50296,
+            "Turnover_TL": 3589495503.0,
+            "Volume": 25571755.118667483,
+            "date": "2025-09-01"
+          },
+          {
+            "Close": 135.1389,
+            "High": 144.07767,
+            "Low": 130.71758,
+            "Turnover_TL": 8272897059.0,
+            "Volume": 60160849.256619215,
+            "date": "2025-09-02"
+          },
+          {
+            "Close": 128.603,
+            "High": 135.71559,
+            "Low": 127.545746,
+            "Turnover_TL": 4909846440.0,
+            "Volume": 37957322.266044155,
+            "date": "2025-09-03"
+          },
+          {
+            "Close": 133.0244,
+            "High": 133.9855,
+            "Low": 129.17972,
+            "Turnover_TL": 4546424269.0,
+            "Volume": 34514044.32613897,
+            "date": "2025-09-04"
+          },
+          {
+            "Close": 133.4088,
+            "High": 137.44568,
+            "Low": 131.39038,
+            "Turnover_TL": 5662368415.0,
+            "Volume": 42139229.874189615,
+            "date": "2025-09-05"
+          },
+          {
+            "Close": 131.4865,
+            "High": 133.79327,
+            "Low": 129.75641,
+            "Turnover_TL": 2823751150.0,
+            "Volume": 21487690.6686959,
+            "date": "2025-09-08"
+          },
+          {
+            "Close": 132.736,
+            "High": 133.9855,
+            "Low": 129.6603,
+            "Turnover_TL": 4715290714.0,
+            "Volume": 35713122.57805733,
+            "date": "2025-09-09"
+          },
+          {
+            "Close": 136.3884,
+            "High": 136.3884,
+            "Low": 132.44766,
+            "Turnover_TL": 3753683364.0,
+            "Volume": 27965238.556007758,
+            "date": "2025-09-10"
+          },
+          {
+            "Close": 132.4477,
+            "High": 141.57867,
+            "Low": 132.35155,
+            "Turnover_TL": 8323680484.0,
+            "Volume": 60803846.04202464,
+            "date": "2025-09-11"
+          },
+          {
+            "Close": 132.5438,
+            "High": 133.40883,
+            "Low": 130.14087,
+            "Turnover_TL": 3210694967.0,
+            "Volume": 24362164.104438096,
+            "date": "2025-09-12"
+          },
+          {
+            "Close": 140.6175,
+            "High": 140.80974,
+            "Low": 129.46806,
+            "Turnover_TL": 11247501188.0,
+            "Volume": 81599517.14275268,
+            "date": "2025-09-15"
+          },
+          {
+            "Close": 143.9816,
+            "High": 144.07767,
+            "Low": 139.75246,
+            "Turnover_TL": 6033094824.0,
+            "Volume": 42586710.02118078,
+            "date": "2025-09-16"
+          },
+          {
+            "Close": 142.7321,
+            "High": 144.36603,
+            "Low": 142.3476,
+            "Turnover_TL": 4355310158.0,
+            "Volume": 30371542.392097354,
+            "date": "2025-09-17"
+          },
+          {
+            "Close": 138.0224,
+            "High": 143.40486,
+            "Low": 136.77287,
+            "Turnover_TL": 3151741996.0,
+            "Volume": 22361766.05435915,
+            "date": "2025-09-18"
+          },
+          {
+            "Close": 142.2515,
+            "High": 142.53983,
+            "Low": 137.83014,
+            "Turnover_TL": 4658251980.0,
+            "Volume": 33143424.573616326,
+            "date": "2025-09-19"
+          },
+          {
+            "Close": 143.7893,
+            "High": 147.53786,
+            "Low": 143.7893,
+            "Turnover_TL": 4919816541.0,
+            "Volume": 33709580.59264338,
+            "date": "2025-09-22"
+          },
+          {
+            "Close": 140.8097,
+            "High": 143.59709,
+            "Low": 139.65636,
+            "Turnover_TL": 3217635966.0,
+            "Volume": 22777406.404743105,
+            "date": "2025-09-23"
+          },
+          {
+            "Close": 140.3292,
+            "High": 142.3476,
+            "Low": 137.25345,
+            "Turnover_TL": 4190026861.0,
+            "Volume": 29925792.089213997,
+            "date": "2025-09-24"
+          },
+          {
+            "Close": 136.9651,
+            "High": 141.57867,
+            "Low": 136.3884,
+            "Turnover_TL": 3735000571.0,
+            "Volume": 27011738.2871769,
+            "date": "2025-09-25"
+          },
+          {
+            "Close": 134.37,
+            "High": 138.59908,
+            "Low": 134.08163,
+            "Turnover_TL": 4352176240.0,
+            "Volume": 31996072.99396716,
+            "date": "2025-09-26"
+          },
+          {
+            "Close": 132.2554,
+            "High": 134.94667,
+            "Low": 132.15932,
+            "Turnover_TL": 3532187824.0,
+            "Volume": 26410014.33631619,
+            "date": "2025-09-29"
+          },
+          {
+            "Close": 134.37,
+            "High": 134.56221,
+            "Low": 132.15932,
+            "Turnover_TL": 3978472816.0,
+            "Volume": 29804272.69661253,
+            "date": "2025-09-30"
+          },
+          {
+            "Close": 140.3292,
+            "High": 141.38644,
+            "Low": 132.92824,
+            "Turnover_TL": 5286629306.0,
+            "Volume": 38346487.57231362,
+            "date": "2025-10-01"
+          },
+          {
+            "Close": 135.0428,
+            "High": 141.09808,
+            "Low": 134.56221,
+            "Turnover_TL": 3889315086.0,
+            "Volume": 28357390.58481122,
+            "date": "2025-10-02"
+          },
+          {
+            "Close": 130.4292,
+            "High": 136.19618,
+            "Low": 130.04477,
+            "Turnover_TL": 5038532077.0,
+            "Volume": 38215287.845712095,
+            "date": "2025-10-03"
+          },
+          {
+            "Close": 127.8341,
+            "High": 131.48651,
+            "Low": 127.353516,
+            "Turnover_TL": 3059623180.0,
+            "Volume": 23610351.435520254,
+            "date": "2025-10-06"
+          },
+          {
+            "Close": 129.2758,
+            "High": 129.27583,
+            "Low": 126.87294,
+            "Turnover_TL": 3577779174.0,
+            "Volume": 27948587.470260806,
+            "date": "2025-10-07"
+          },
+          {
+            "Close": 125.8157,
+            "High": 130.62146,
+            "Low": 125.71955,
+            "Turnover_TL": 4871670001.0,
+            "Volume": 37994757.90466554,
+            "date": "2025-10-08"
+          },
+          {
+            "Close": 124.9506,
+            "High": 128.02632,
+            "Low": 123.50888,
+            "Turnover_TL": 3938415022.0,
+            "Volume": 31348321.489405733,
+            "date": "2025-10-09"
+          },
+          {
+            "Close": 125.0467,
+            "High": 126.200134,
+            "Low": 123.70111,
+            "Turnover_TL": 2382344068.0,
+            "Volume": 19038313.011151228,
+            "date": "2025-10-10"
+          },
+          {
+            "Close": 121.7788,
+            "High": 124.373924,
+            "Low": 120.91376,
+            "Turnover_TL": 2875257893.0,
+            "Volume": 23443597.99311448,
+            "date": "2025-10-13"
+          },
+          {
+            "Close": 114.8585,
+            "High": 122.64384,
+            "Low": 114.762344,
+            "Turnover_TL": 4325334657.0,
+            "Volume": 36371119.65525705,
+            "date": "2025-10-14"
+          },
+          {
+            "Close": 114.1856,
+            "High": 116.68466,
+            "Low": 112.93614,
+            "Turnover_TL": 7259808317.0,
+            "Volume": 63450811.18672581,
+            "date": "2025-10-15"
+          },
+          {
+            "Close": 115.8196,
+            "High": 117.16524,
+            "Low": 113.03226,
+            "Turnover_TL": 5694176341.0,
+            "Volume": 49318067.96432511,
+            "date": "2025-10-16"
+          },
+          {
+            "Close": 113.5128,
+            "High": 115.62739,
+            "Low": 110.91771,
+            "Turnover_TL": 4937830492.0,
+            "Volume": 43509039.864037074,
+            "date": "2025-10-17"
+          },
+          {
+            "Close": 119.3759,
+            "High": 119.856476,
+            "Low": 113.03226,
+            "Turnover_TL": 5625472687.0,
+            "Volume": 48312781.903939076,
+            "date": "2025-10-20"
+          },
+          {
+            "Close": 121.0099,
+            "High": 122.451614,
+            "Low": 118.60698,
+            "Turnover_TL": 4682013616.0,
+            "Volume": 38904078.26061884,
+            "date": "2025-10-21"
+          },
+          {
+            "Close": 121.106,
+            "High": 122.73995,
+            "Low": 120.43318,
+            "Turnover_TL": 3913920675.0,
+            "Volume": 32177937.860462487,
+            "date": "2025-10-22"
+          },
+          {
+            "Close": 121.2982,
+            "High": 124.08559,
+            "Low": 120.43318,
+            "Turnover_TL": 7707880238.0,
+            "Volume": 63097394.592948966,
+            "date": "2025-10-23"
+          },
+          {
+            "Close": 126.4885,
+            "High": 132.44766,
+            "Low": 121.77879,
+            "Turnover_TL": 14530506820.0,
+            "Volume": 113699389.45635746,
+            "date": "2025-10-24"
+          },
+          {
+            "Close": 123.7972,
+            "High": 126.29624,
+            "Low": 123.220535,
+            "Turnover_TL": 4089772138.0,
+            "Volume": 32724310.948844254,
+            "date": "2025-10-27"
+          },
+          {
+            "Close": 123.0283,
+            "High": 124.47004,
+            "Low": 123.0283,
+            "Turnover_TL": 1461809209.0,
+            "Volume": 11806900.871199703,
+            "date": "2025-10-28"
+          },
+          {
+            "Close": 124.9506,
+            "High": 126.200134,
+            "Low": 123.220535,
+            "Turnover_TL": 4871935330.0,
+            "Volume": 39007087.742772706,
+            "date": "2025-10-30"
+          },
+          {
+            "Close": 129.372,
+            "High": 129.372,
+            "Low": 124.181694,
+            "Turnover_TL": 7554836369.0,
+            "Volume": 59605178.80733821,
+            "date": "2025-10-31"
+          },
+          {
+            "Close": 129.2758,
+            "High": 133.50493,
+            "Low": 128.89137,
+            "Turnover_TL": 6554214034.0,
+            "Volume": 49918206.07716414,
+            "date": "2025-11-03"
+          },
+          {
+            "Close": 128.9875,
+            "High": 131.77486,
+            "Low": 128.12245,
+            "Turnover_TL": 5642466704.0,
+            "Volume": 43502149.16919079,
+            "date": "2025-11-04"
+          },
+          {
+            "Close": 129.7564,
+            "High": 131.19815,
+            "Low": 127.16129,
+            "Turnover_TL": 5084880175.0,
+            "Volume": 39316613.790953934,
+            "date": "2025-11-05"
+          },
+          {
+            "Close": 131.2943,
+            "High": 132.15932,
+            "Low": 129.5642,
+            "Turnover_TL": 4517501727.0,
+            "Volume": 34482174.32180821,
+            "date": "2025-11-06"
+          },
+          {
+            "Close": 128.3147,
+            "High": 131.67873,
+            "Low": 126.39236,
+            "Turnover_TL": 4182408135.0,
+            "Volume": 32556643.849659964,
+            "date": "2025-11-07"
+          },
+          {
+            "Close": 125.0467,
+            "High": 129.46806,
+            "Low": 124.56616,
+            "Turnover_TL": 3479223292.0,
+            "Volume": 27503321.82283701,
+            "date": "2025-11-10"
+          },
+          {
+            "Close": 122.74,
+            "High": 126.96906,
+            "Low": 119.3759,
+            "Turnover_TL": 6177059015.0,
+            "Volume": 49946605.38960527,
+            "date": "2025-11-11"
+          },
+          {
+            "Close": 124.0856,
+            "High": 125.81566,
+            "Low": 122.836075,
+            "Turnover_TL": 3203403732.0,
+            "Volume": 25760015.523217842,
+            "date": "2025-11-12"
+          },
+          {
+            "Close": 124.47,
+            "High": 125.81566,
+            "Low": 123.412766,
+            "Turnover_TL": 2465495228.0,
+            "Volume": 19774500.067508534,
+            "date": "2025-11-13"
+          },
+          {
+            "Close": 124.1817,
+            "High": 125.33508,
+            "Low": 122.93219,
+            "Turnover_TL": 2011747802.0,
+            "Volume": 16215221.682694908,
+            "date": "2025-11-14"
+          },
+          {
+            "Close": 123.0283,
+            "High": 125.52732,
+            "Low": 122.25938,
+            "Turnover_TL": 5077903351.0,
+            "Volume": 41045310.512309864,
+            "date": "2025-11-17"
+          },
+          {
+            "Close": 124.1817,
+            "High": 125.14285,
+            "Low": 122.25938,
+            "Turnover_TL": 3681013290.0,
+            "Volume": 29682361.89466162,
+            "date": "2025-11-18"
+          },
+          {
+            "Close": 127.4496,
+            "High": 128.98749,
+            "Low": 124.08559,
+            "Turnover_TL": 5151065481.0,
+            "Volume": 40514554.89888361,
+            "date": "2025-11-19"
+          },
+          {
+            "Close": 130.237,
+            "High": 130.237,
+            "Low": 127.44964,
+            "Turnover_TL": 3415587242.0,
+            "Volume": 26575039.458899178,
+            "date": "2025-11-20"
+          },
+          {
+            "Close": 128.0263,
+            "High": 129.37196,
+            "Low": 126.87294,
+            "Turnover_TL": 3148849532.0,
+            "Volume": 24588129.402053557,
+            "date": "2025-11-21"
+          },
+          {
+            "Close": 129.8525,
+            "High": 130.71758,
+            "Low": 126.87294,
+            "Turnover_TL": 4143869962.0,
+            "Volume": 32127097.374519743,
+            "date": "2025-11-24"
+          },
+          {
+            "Close": 131.4865,
+            "High": 132.92824,
+            "Low": 129.85254,
+            "Turnover_TL": 5086832132.0,
+            "Volume": 38765883.76862245,
+            "date": "2025-11-25"
+          },
+          {
+            "Close": 132.2554,
+            "High": 133.12047,
+            "Low": 130.62146,
+            "Turnover_TL": 3726506220.0,
+            "Volume": 28242884.15412002,
+            "date": "2025-11-26"
+          },
+          {
+            "Close": 133.4088,
+            "High": 134.85056,
+            "Low": 133.02435,
+            "Turnover_TL": 3282008615.0,
+            "Volume": 24514769.175978012,
+            "date": "2025-11-27"
+          },
+          {
+            "Close": 133.5049,
+            "High": 134.17775,
+            "Low": 132.6399,
+            "Turnover_TL": 3425346365.0,
+            "Volume": 25677782.672930066,
+            "date": "2025-11-28"
+          },
+          {
+            "Close": 137.2534,
+            "High": 138.02238,
+            "Low": 131.96709,
+            "Turnover_TL": 5264307184.0,
+            "Volume": 38820872.87739315,
+            "date": "2025-12-01"
+          },
+          {
+            "Close": 136.4845,
+            "High": 138.40685,
+            "Low": 135.52336,
+            "Turnover_TL": 4166588210.0,
+            "Volume": 30425500.43284132,
+            "date": "2025-12-02"
+          },
+          {
+            "Close": 136.2923,
+            "High": 137.73404,
+            "Low": 134.36998,
+            "Turnover_TL": 11083995953.0,
+            "Volume": 81164343.74532723,
+            "date": "2025-12-03"
+          },
+          {
+            "Close": 132.0632,
+            "High": 137.92627,
+            "Low": 131.67873,
+            "Turnover_TL": 5453101755.0,
+            "Volume": 40327731.6203673,
+            "date": "2025-12-04"
+          },
+          {
+            "Close": 136.004,
+            "High": 136.19618,
+            "Low": 131.29428,
+            "Turnover_TL": 4910316681.0,
+            "Volume": 36455118.22463888,
+            "date": "2025-12-05"
+          },
+          {
+            "Close": 135.7156,
+            "High": 138.69519,
+            "Low": 134.85056,
+            "Turnover_TL": 6293555930.0,
+            "Volume": 45949422.499706686,
+            "date": "2025-12-08"
+          },
+          {
+            "Close": 135.1389,
+            "High": 137.15733,
+            "Low": 134.36998,
+            "Turnover_TL": 3888749218.0,
+            "Volume": 28690642.676427472,
+            "date": "2025-12-09"
+          },
+          {
+            "Close": 134.2739,
+            "High": 136.00395,
+            "Low": 132.92824,
+            "Turnover_TL": 4513414661.0,
+            "Volume": 33491716.077188455,
+            "date": "2025-12-10"
+          },
+          {
+            "Close": 133.7933,
+            "High": 135.52336,
+            "Low": 133.2166,
+            "Turnover_TL": 5251529427.0,
+            "Volume": 39049926.71905715,
+            "date": "2025-12-11"
+          },
+          {
+            "Close": 134.9467,
+            "High": 135.52336,
+            "Low": 133.12047,
+            "Turnover_TL": 3437234353.0,
+            "Volume": 25561358.568316456,
+            "date": "2025-12-12"
+          },
+          {
+            "Close": 135.9078,
+            "High": 136.77287,
+            "Low": 134.85056,
+            "Turnover_TL": 3636969020.0,
+            "Volume": 26744668.963330444,
+            "date": "2025-12-15"
+          },
+          {
+            "Close": 134.2739,
+            "High": 136.19618,
+            "Low": 132.83212,
+            "Turnover_TL": 3763173167.0,
+            "Volume": 28024901.820544325,
+            "date": "2025-12-16"
+          },
+          {
+            "Close": 134.7544,
+            "High": 135.61949,
+            "Low": 133.02435,
+            "Turnover_TL": 3369689018.0,
+            "Volume": 25048663.69771724,
+            "date": "2025-12-17"
+          },
+          {
+            "Close": 138.0224,
+            "High": 138.0224,
+            "Low": 135.33113,
+            "Turnover_TL": 4649047009.0,
+            "Volume": 34024952.42117035,
+            "date": "2025-12-18"
+          },
+          {
+            "Close": 136.4845,
+            "High": 138.40685,
+            "Low": 135.90782,
+            "Turnover_TL": 3787053745.0,
+            "Volume": 27623216.39671015,
+            "date": "2025-12-19"
+          },
+          {
+            "Close": 138.4068,
+            "High": 139.17577,
+            "Low": 136.58064,
+            "Turnover_TL": 3887121893.0,
+            "Volume": 28186733.268032853,
+            "date": "2025-12-22"
+          },
+          {
+            "Close": 136.7729,
+            "High": 139.368,
+            "Low": 136.2923,
+            "Turnover_TL": 3503229834.0,
+            "Volume": 25432790.68415091,
+            "date": "2025-12-23"
+          },
+          {
+            "Close": 135.7156,
+            "High": 138.1185,
+            "Low": 135.52336,
+            "Turnover_TL": 2907823318.0,
+            "Volume": 21223990.040176213,
+            "date": "2025-12-24"
+          },
+          {
+            "Close": 135.4272,
+            "High": 136.77287,
+            "Low": 135.04279,
+            "Turnover_TL": 965932356.0,
+            "Volume": 7101485.093630007,
+            "date": "2025-12-25"
+          },
+          {
+            "Close": 133.9855,
+            "High": 135.90782,
+            "Low": 132.35155,
+            "Turnover_TL": 2805416394.0,
+            "Volume": 20995440.24271168,
+            "date": "2025-12-26"
+          },
+          {
+            "Close": 135.9078,
+            "High": 137.06123,
+            "Low": 133.12047,
+            "Turnover_TL": 2988860533.0,
+            "Volume": 22053584.321080934,
+            "date": "2025-12-29"
+          },
+          {
+            "Close": 136.4845,
+            "High": 136.9651,
+            "Low": 134.75444,
+            "Turnover_TL": 2524863997.0,
+            "Volume": 18573958.106663667,
+            "date": "2025-12-30"
+          },
+          {
+            "Close": 137.9263,
+            "High": 138.98355,
+            "Low": 136.9651,
+            "Turnover_TL": 3238524705.0,
+            "Volume": 23452170.06774247,
+            "date": "2025-12-31"
+          },
+          {
+            "Close": 143.8854,
+            "High": 143.88544,
+            "Low": 138.50296,
+            "Turnover_TL": 4570896761.0,
+            "Volume": 32456413.524355464,
+            "date": "2026-01-02"
+          },
+          {
+            "Close": 142.5398,
+            "High": 143.40486,
+            "Low": 142.44371,
+            "Turnover_TL": 5315682461.0,
+            "Volume": 37187544.65342894,
+            "date": "2026-01-05"
+          },
+          {
+            "Close": 144.4621,
+            "High": 144.65437,
+            "Low": 141.48254,
+            "Turnover_TL": 7219971636.0,
+            "Volume": 50295190.29106749,
+            "date": "2026-01-06"
+          },
+          {
+            "Close": 140.5214,
+            "High": 145.23108,
+            "Low": 140.23303,
+            "Turnover_TL": 5212124118.0,
+            "Volume": 36603357.55474045,
+            "date": "2026-01-07"
+          },
+          {
+            "Close": 140.1369,
+            "High": 141.7709,
+            "Low": 139.46413,
+            "Turnover_TL": 3819998374.0,
+            "Volume": 27209215.622797485,
+            "date": "2026-01-08"
+          },
+          {
+            "Close": 139.8486,
+            "High": 141.67477,
+            "Low": 138.88742,
+            "Turnover_TL": 3889840206.0,
+            "Volume": 27703650.53678206,
+            "date": "2026-01-09"
+          },
+          {
+            "Close": 139.9447,
+            "High": 142.25148,
+            "Low": 139.75246,
+            "Turnover_TL": 4551147993.0,
+            "Volume": 32257405.53427222,
+            "date": "2026-01-12"
+          },
+          {
+            "Close": 141.9631,
+            "High": 142.92429,
+            "Low": 139.56023,
+            "Turnover_TL": 4617370010.0,
+            "Volume": 32683576.69687042,
+            "date": "2026-01-13"
+          },
+          {
+            "Close": 140.4253,
+            "High": 142.73206,
+            "Low": 139.84859,
+            "Turnover_TL": 4058691112.0,
+            "Volume": 28811153.199686922,
+            "date": "2026-01-14"
+          },
+          {
+            "Close": 138.8874,
+            "High": 140.71362,
+            "Low": 136.00395,
+            "Turnover_TL": 4664456409.0,
+            "Volume": 33742762.42992406,
+            "date": "2026-01-15"
+          },
+          {
+            "Close": 139.1758,
+            "High": 140.5214,
+            "Low": 135.52336,
+            "Turnover_TL": 7440755472.0,
+            "Volume": 53856146.25149338,
+            "date": "2026-01-16"
+          },
+          {
+            "Close": 142.7321,
+            "High": 143.50099,
+            "Low": 139.75246,
+            "Turnover_TL": 6542872162.0,
+            "Volume": 46086038.122907095,
+            "date": "2026-01-19"
+          },
+          {
+            "Close": 141.0981,
+            "High": 143.11652,
+            "Low": 140.5214,
+            "Turnover_TL": 6214015474.0,
+            "Volume": 43795461.98670493,
+            "date": "2026-01-20"
+          },
+          {
+            "Close": 145.1349,
+            "High": 145.13495,
+            "Low": 141.09808,
+            "Turnover_TL": 6696357719.0,
+            "Volume": 46780754.93230811,
+            "date": "2026-01-21"
+          },
+          {
+            "Close": 142.7321,
+            "High": 146.96115,
+            "Low": 138.7913,
+            "Turnover_TL": 11226508792.0,
+            "Volume": 79106164.75166222,
+            "date": "2026-01-22"
+          },
+          {
+            "Close": 145.4233,
+            "High": 146.48058,
+            "Low": 142.63594,
+            "Turnover_TL": 6564423048.0,
+            "Volume": 45221101.35218499,
+            "date": "2026-01-23"
+          },
+          {
+            "Close": 144.9427,
+            "High": 145.71165,
+            "Low": 141.29031,
+            "Turnover_TL": 8297260096.0,
+            "Volume": 57824488.18534366,
+            "date": "2026-01-26"
+          },
+          {
+            "Close": 141.2903,
+            "High": 145.61554,
+            "Low": 140.71362,
+            "Turnover_TL": 5195444649.0,
+            "Volume": 36409057.07631631,
+            "date": "2026-01-27"
+          },
+          {
+            "Close": 144.4621,
+            "High": 145.90388,
+            "Low": 140.80974,
+            "Turnover_TL": 8427787381.0,
+            "Volume": 58623412.56829195,
+            "date": "2026-01-28"
+          },
+          {
+            "Close": 151.5747,
+            "High": 155.61157,
+            "Low": 145.13495,
+            "Turnover_TL": 11187309042.0,
+            "Volume": 74154716.53589915,
+            "date": "2026-01-29"
+          },
+          {
+            "Close": 155.0349,
+            "High": 155.7077,
+            "Low": 149.26794,
+            "Turnover_TL": 7254006633.0,
+            "Volume": 47449032.2898415,
+            "date": "2026-01-30"
+          },
+          {
+            "Close": 153.8815,
+            "High": 156.47662,
+            "Low": 147.05727,
+            "Turnover_TL": 8950726880.0,
+            "Volume": 59036235.4113192,
+            "date": "2026-02-02"
+          },
+          {
+            "Close": 158.5912,
+            "High": 159.64845,
+            "Low": 151.4786,
+            "Turnover_TL": 7766406576.0,
+            "Volume": 49502871.9596145,
+            "date": "2026-02-03"
+          },
+          {
+            "Close": 155.3232,
+            "High": 163.10861,
+            "Low": 155.131,
+            "Turnover_TL": 7176498382.0,
+            "Volume": 45335639.09525547,
+            "date": "2026-02-04"
+          },
+          {
+            "Close": 148.3068,
+            "High": 153.97762,
+            "Low": 147.63397,
+            "Turnover_TL": 5260653844.0,
+            "Volume": 34840333.84017731,
+            "date": "2026-02-05"
+          },
+          {
+            "Close": 148.7874,
+            "High": 149.17181,
+            "Low": 145.03883,
+            "Turnover_TL": 5334016339.0,
+            "Volume": 36180886.09798139,
+            "date": "2026-02-06"
+          },
+          {
+            "Close": 151.0941,
+            "High": 152.82422,
+            "Low": 149.46017,
+            "Turnover_TL": 4713001979.0,
+            "Volume": 31167506.522490725,
+            "date": "2026-02-09"
+          },
+          {
+            "Close": 149.1718,
+            "High": 152.82422,
+            "Low": 147.9223,
+            "Turnover_TL": 5483242924.0,
+            "Volume": 36440224.424089864,
+            "date": "2026-02-10"
+          },
+          {
+            "Close": 148.499,
+            "High": 150.42133,
+            "Low": 146.6728,
+            "Turnover_TL": 4969567752.0,
+            "Volume": 33387098.304667983,
+            "date": "2026-02-11"
+          },
+          {
+            "Close": 156.9572,
+            "High": 157.14943,
+            "Low": 149.07571,
+            "Turnover_TL": 9649557061.0,
+            "Volume": 62884862.8339983,
+            "date": "2026-02-12"
+          },
+          {
+            "Close": 154.5543,
+            "High": 158.20671,
+            "Low": 153.97762,
+            "Turnover_TL": 4529039313.0,
+            "Volume": 29013732.639717463,
+            "date": "2026-02-13"
+          },
+          {
+            "Close": 155.0349,
+            "High": 157.05331,
+            "Low": 152.0553,
+            "Turnover_TL": 6271136506.0,
+            "Volume": 40613754.35061569,
+            "date": "2026-02-16"
+          },
+          {
+            "Close": 153.1126,
+            "High": 156.18828,
+            "Low": 152.92035,
+            "Turnover_TL": 5433542957.0,
+            "Volume": 35171954.81635446,
+            "date": "2026-02-17"
+          },
+          {
+            "Close": 154.8427,
+            "High": 158.1106,
+            "Low": 152.82422,
+            "Turnover_TL": 6792790498.0,
+            "Volume": 43546510.094409026,
+            "date": "2026-02-18"
+          },
+          {
+            "Close": 149.1718,
+            "High": 155.89993,
+            "Low": 148.11455,
+            "Turnover_TL": 4705080973.0,
+            "Volume": 31222689.147677727,
+            "date": "2026-02-19"
+          },
+          {
+            "Close": 151.5747,
+            "High": 151.5747,
+            "Low": 147.8262,
+            "Turnover_TL": 3567223242.0,
+            "Volume": 23848215.587213024,
+            "date": "2026-02-20"
+          },
+          {
+            "Close": 152.2475,
+            "High": 154.5543,
+            "Low": 151.67084,
+            "Turnover_TL": 5279003469.0,
+            "Volume": 34414411.49308903,
+            "date": "2026-02-23"
+          },
+          {
+            "Close": 153.3048,
+            "High": 155.32324,
+            "Low": 151.09413,
+            "Turnover_TL": 5411945099.0,
+            "Volume": 35236690.14609507,
+            "date": "2026-02-24"
+          },
+          {
+            "Close": 153.9776,
+            "High": 155.22711,
+            "Low": 151.67084,
+            "Turnover_TL": 5482804345.0,
+            "Volume": 35651641.99454223,
+            "date": "2026-02-25"
+          },
+          {
+            "Close": 157.5339,
+            "High": 158.1106,
+            "Low": 152.63199,
+            "Turnover_TL": 4401982597.0,
+            "Volume": 28255112.173623923,
+            "date": "2026-02-26"
+          },
+          {
+            "Close": 153.8815,
+            "High": 158.30283,
+            "Low": 151.76694,
+            "Turnover_TL": 7694646571.0,
+            "Volume": 49466410.48167775,
+            "date": "2026-02-27"
+          },
+          {
+            "Close": 140.6175,
+            "High": 148.59512,
+            "Low": 140.5214,
+            "Turnover_TL": 7027498633.0,
+            "Volume": 48810927.60020081,
+            "date": "2026-03-02"
+          },
+          {
+            "Close": 132.2554,
+            "High": 142.44371,
+            "Low": 131.19815,
+            "Turnover_TL": 5021974033.0,
+            "Volume": 36859820.85535338,
+            "date": "2026-03-03"
+          },
+          {
+            "Close": 133.2166,
+            "High": 135.13892,
+            "Low": 131.00592,
+            "Turnover_TL": 4536216279.0,
+            "Volume": 34062991.59579309,
+            "date": "2026-03-04"
+          },
+          {
+            "Close": 134.7544,
+            "High": 137.44568,
+            "Low": 134.27386,
+            "Turnover_TL": 2951229779.0,
+            "Volume": 21766812.60580163,
+            "date": "2026-03-05"
+          },
+          {
+            "Close": 130.237,
+            "High": 135.23502,
+            "Low": 128.69914,
+            "Turnover_TL": 3128436891.0,
+            "Volume": 23838145.22306622,
+            "date": "2026-03-06"
+          },
+          {
+            "Close": 130.6215,
+            "High": 130.81369,
+            "Low": 124.47004,
+            "Turnover_TL": 3661055211.0,
+            "Volume": 28828557.01507275,
+            "date": "2026-03-09"
+          },
+          {
+            "Close": 135.6195,
+            "High": 136.9651,
+            "Low": 133.50493,
+            "Turnover_TL": 3941832118.0,
+            "Volume": 29191994.698709417,
+            "date": "2026-03-10"
+          },
+          {
+            "Close": 133.8894,
+            "High": 135.71559,
+            "Low": 131.39038,
+            "Turnover_TL": 2600870581.0,
+            "Volume": 19429698.984547876,
+            "date": "2026-03-11"
+          },
+          {
+            "Close": 132.5438,
+            "High": 135.23502,
+            "Low": 130.52534,
+            "Turnover_TL": 3721454836.0,
+            "Volume": 27945047.54282594,
+            "date": "2026-03-12"
+          },
+          {
+            "Close": 127.6419,
+            "High": 131.58261,
+            "Low": 126.96906,
+            "Turnover_TL": 3432647183.0,
+            "Volume": 26743372.509038597,
+            "date": "2026-03-13"
+          },
+          {
+            "Close": 128.8914,
+            "High": 130.33311,
+            "Low": 126.77682,
+            "Turnover_TL": 3897153463.0,
+            "Volume": 30340710.055209823,
+            "date": "2026-03-16"
+          },
+          {
+            "Close": 133.1205,
+            "High": 134.85056,
+            "Low": 129.0836,
+            "Turnover_TL": 3598354194.0,
+            "Volume": 27143304.30487545,
+            "date": "2026-03-17"
+          },
+          {
+            "Close": 130.5253,
+            "High": 135.33113,
+            "Low": 130.5253,
+            "Turnover_TL": 3822281740.0,
+            "Volume": 28752396.25133098,
+            "date": "2026-03-18"
+          },
+          {
+            "Close": 129.8525,
+            "High": 131.00592,
+            "Low": 128.89137,
+            "Turnover_TL": 1739682497.2,
+            "Volume": 13373710.582826592,
+            "date": "2026-03-19"
+          },
+          {
+            "Close": 129.0836,
+            "High": 129.46806,
+            "Low": 124.27782,
+            "Turnover_TL": 6515072632.0,
+            "Volume": 51770422.48484769,
+            "date": "2026-03-23"
+          },
+          {
+            "Close": 124.9506,
+            "High": 128.60303,
+            "Low": 124.66227,
+            "Turnover_TL": 2688404647.0,
+            "Volume": 21290384.222981434,
+            "date": "2026-03-24"
+          },
+          {
+            "Close": 125.3351,
+            "High": 127.64187,
+            "Low": 124.95062,
+            "Turnover_TL": 4018411974.0,
+            "Volume": 31776482.041406725,
+            "date": "2026-03-25"
+          },
+          {
+            "Close": 121.7788,
+            "High": 126.29624,
+            "Low": 121.77879,
+            "Turnover_TL": 3734499472.0,
+            "Volume": 30251282.293673687,
+            "date": "2026-03-26"
+          },
+          {
+            "Close": 121.5866,
+            "High": 123.220535,
+            "Low": 120.72152,
+            "Turnover_TL": 2647668956.0,
+            "Volume": 21692487.38987003,
+            "date": "2026-03-27"
+          },
+          {
+            "Close": 120.6254,
+            "High": 122.3555,
+            "Low": 119.856476,
+            "Turnover_TL": 2178248848.0,
+            "Volume": 17982590.812028434,
+            "date": "2026-03-30"
+          },
+          {
+            "Close": 121.5866,
+            "High": 123.31666,
+            "Low": 120.91376,
+            "Turnover_TL": 3725833398.0,
+            "Volume": 30526904.31140932,
+            "date": "2026-03-31"
+          },
+          {
+            "Close": 123.7972,
+            "High": 127.2574,
+            "Low": 123.31666,
+            "Turnover_TL": 3830414797.0,
+            "Volume": 30762386.036898978,
+            "date": "2026-04-01"
+          },
+          {
+            "Close": 126.2001,
+            "High": 126.200134,
+            "Low": 120.91376,
+            "Turnover_TL": 3276064209.0,
+            "Volume": 26501621.606973123,
+            "date": "2026-04-02"
+          },
+          {
+            "Close": 127.0652,
+            "High": 127.93022,
+            "Low": 124.75839,
+            "Turnover_TL": 2935755975.0,
+            "Volume": 23274401.56389073,
+            "date": "2026-04-03"
+          },
+          {
+            "Close": 130.3331,
+            "High": 131.00592,
+            "Low": 127.06517,
+            "Turnover_TL": 3864064274.0,
+            "Volume": 29790623.156427465,
+            "date": "2026-04-06"
+          },
+          {
+            "Close": 127.1,
+            "High": 131.0,
+            "Low": 126.8,
+            "Turnover_TL": 2933156709.0,
+            "Volume": 22680858.849547256,
+            "date": "2026-04-07"
+          },
+          {
+            "Close": 137.5,
+            "High": 139.8,
+            "Low": 134.3,
+            "Turnover_TL": 7179928557.0,
+            "Volume": 52048834.739680745,
+            "date": "2026-04-08"
+          },
+          {
+            "Close": 136.7,
+            "High": 137.7,
+            "Low": 135.2,
+            "Turnover_TL": 3728362442.0,
+            "Volume": 27312609.91744013,
+            "date": "2026-04-09"
+          },
+          {
+            "Close": 140.4,
+            "High": 140.7,
+            "Low": 137.3,
+            "Turnover_TL": 4861718523.0,
+            "Volume": 34997793.78036929,
+            "date": "2026-04-10"
+          },
+          {
+            "Close": 138.7,
+            "High": 139.1,
+            "Low": 135.9,
+            "Turnover_TL": 5078076836.0,
+            "Volume": 37010873.04398528,
+            "date": "2026-04-13"
+          },
+          {
+            "Close": 140.0,
+            "High": 144.2,
+            "Low": 138.0,
+            "Turnover_TL": 5983622961.0,
+            "Volume": 42446073.3560332,
+            "date": "2026-04-14"
+          },
+          {
+            "Close": 138.8,
+            "High": 140.7,
+            "Low": 138.7,
+            "Turnover_TL": 2804099382.0,
+            "Volume": 20067409.377817854,
+            "date": "2026-04-15"
+          },
+          {
+            "Close": 137.0,
+            "High": 140.5,
+            "Low": 136.6,
+            "Turnover_TL": 3385571790.0,
+            "Volume": 24457099.234986886,
+            "date": "2026-04-16"
+          },
+          {
+            "Close": 146.4,
+            "High": 147.1,
+            "Low": 136.4,
+            "Turnover_TL": 6961880831.8,
+            "Volume": 49171381.17160131,
+            "date": "2026-04-17"
+          },
+          {
+            "Close": 144.0,
+            "High": 147.7,
+            "Low": 142.8,
+            "Turnover_TL": 5542067994.0,
+            "Volume": 38049542.02424925,
+            "date": "2026-04-20"
+          },
+          {
+            "Close": 141.8,
+            "High": 145.8,
+            "Low": 141.8,
+            "Turnover_TL": 2911320247.0,
+            "Volume": 20234926.23509133,
+            "date": "2026-04-21"
+          },
+          {
+            "Close": 139.4,
+            "High": 144.0,
+            "Low": 139.3,
+            "Turnover_TL": 3185835020.0,
+            "Volume": 22544688.49071558,
+            "date": "2026-04-22"
+          },
+          {
+            "Close": 138.0,
+            "High": 139.9,
+            "Low": 136.4,
+            "Turnover_TL": 3142988266.0,
+            "Volume": 22759444.632719267,
+            "date": "2026-04-24"
+          },
+          {
+            "Close": 136.7,
+            "High": 139.4,
+            "Low": 136.2,
+            "Turnover_TL": 3288942634.0,
+            "Volume": 23883973.958825022,
+            "date": "2026-04-27"
+          },
+          {
+            "Close": 134.6,
+            "High": 137.1,
+            "Low": 134.3,
+            "Turnover_TL": 2446296927.0,
+            "Volume": 18070388.599160854,
+            "date": "2026-04-28"
+          },
+          {
+            "Close": 132.7,
+            "High": 136.4,
+            "Low": 132.3,
+            "Turnover_TL": 3296900286.0,
+            "Volume": 24681831.21219381,
+            "date": "2026-04-29"
+          },
+          {
+            "Close": 133.8,
+            "High": 134.8,
+            "Low": 131.0,
+            "Turnover_TL": 3652119115.0,
+            "Volume": 27400620.582806896,
+            "date": "2026-04-30"
+          },
+          {
+            "Close": 129.6,
+            "High": 134.9,
+            "Low": 128.9,
+            "Turnover_TL": 3923118479.0,
+            "Volume": 30032753.153994553,
+            "date": "2026-05-04"
+          },
+          {
+            "Close": 129.4,
+            "High": 130.8,
+            "Low": 128.3,
+            "Turnover_TL": 2995606741.0,
+            "Volume": 23142999.721876714,
+            "date": "2026-05-05"
+          },
+          {
+            "Close": 136.6,
+            "High": 137.5,
+            "Low": 130.9,
+            "Turnover_TL": 10044172025.0,
+            "Volume": 74597991.92685898,
+            "date": "2026-05-06"
+          },
+          {
+            "Close": 137.6,
+            "High": 139.0,
+            "Low": 136.6,
+            "Turnover_TL": 6540218953.0,
+            "Volume": 47414536.7305364,
+            "date": "2026-05-07"
+          },
+          {
+            "Close": 137.3,
+            "High": 138.2,
+            "Low": 134.8,
+            "Turnover_TL": 4686065572.0,
+            "Volume": 34271149.09862142,
+            "date": "2026-05-08"
+          },
+          {
+            "Close": 138.2,
+            "High": 138.6,
+            "Low": 136.1,
+            "Turnover_TL": 5295097621.0,
+            "Volume": 38541194.43473957,
+            "date": "2026-05-11"
+          },
+          {
+            "Close": 133.4,
+            "High": 138.3,
+            "Low": 133.3,
+            "Turnover_TL": 3809106927.0,
+            "Volume": 28038239.04338481,
+            "date": "2026-05-12"
+          },
+          {
+            "Close": 131.5,
+            "High": 134.6,
+            "Low": 130.7,
+            "Turnover_TL": 3808973876.0,
+            "Volume": 28761081.85902518,
+            "date": "2026-05-13"
+          },
+          {
+            "Close": 133.7,
+            "High": 134.2,
+            "Low": 131.0,
+            "Turnover_TL": 3288743054.0,
+            "Volume": 24762580.313377656,
+            "date": "2026-05-14"
+          },
+          {
+            "Close": 129.8,
+            "High": 131.7,
+            "Low": 129.0,
+            "Turnover_TL": 3504087820.0,
+            "Volume": 26965100.308582596,
+            "date": "2026-05-15"
+          },
+          {
+            "Close": 129.3,
+            "High": 130.7,
+            "Low": 126.6,
+            "Turnover_TL": 3465113054.0,
+            "Volume": 26936931.964116357,
+            "date": "2026-05-18"
+          },
+          {
+            "Close": 129.8,
+            "High": 131.1,
+            "Low": 127.6,
+            "Turnover_TL": 3141058528.0,
+            "Volume": 24242548.530501354,
+            "date": "2026-05-20"
+          },
+          {
+            "Close": 120.0,
+            "High": 120.0,
+            "Low": 120.0,
+            "Turnover_TL": 3473765087.0,
+            "Volume": 27267886.140634567,
+            "date": "2026-05-21"
+          },
+          {
+            "Close": 122.3,
+            "High": 123.5,
+            "Low": 116.9,
+            "Turnover_TL": 7284057401.0,
+            "Volume": 59918048.4917782,
+            "date": "2026-05-22"
+          },
+          {
+            "Close": 125.2,
+            "High": 125.6,
+            "Low": 121.7,
+            "Turnover_TL": 4721539978.0,
+            "Volume": 38385567.652821474,
+            "date": "2026-05-25"
+          },
+          {
+            "Close": 122.9,
+            "High": 125.9,
+            "Low": 122.9,
+            "Turnover_TL": 1284889982.0,
+            "Volume": 10332185.963106515,
+            "date": "2026-05-26"
+          },
+          {
+            "Close": 123.1,
+            "High": 126.6,
+            "Low": 122.1,
+            "Turnover_TL": 3621421235.0,
+            "Volume": 29144605.414584287,
+            "date": "2026-06-01"
+          },
+          {
+            "Close": 128.8,
+            "High": 130.0,
+            "Low": 124.2,
+            "Turnover_TL": 3490624677.0,
+            "Volume": 27336925.475177974,
+            "date": "2026-06-02"
+          },
+          {
+            "Close": 125.9,
+            "High": 129.4,
+            "Low": 125.8,
+            "Turnover_TL": 3583111530.0,
+            "Volume": 28021299.043567345,
+            "date": "2026-06-03"
+          },
+          {
+            "Close": 129.5,
+            "High": 129.8,
+            "Low": 125.1,
+            "Turnover_TL": 4423711750.0,
+            "Volume": 34663425.90053205,
+            "date": "2026-06-04"
+          },
+          {
+            "Close": 125.0,
+            "High": 130.3,
+            "Low": 124.9,
+            "Turnover_TL": 3450153277.0,
+            "Volume": 27324267.441215836,
+            "date": "2026-06-05"
+          },
+          {
+            "Close": 129.3,
+            "High": 129.9,
+            "Low": 123.2,
+            "Turnover_TL": 4168158181.0,
+            "Volume": 32688616.519359116,
+            "date": "2026-06-08"
+          },
+          {
+            "Close": 130.4,
+            "High": 131.7,
+            "Low": 129.1,
+            "Turnover_TL": 3784805608.0,
+            "Volume": 29060909.01971022,
+            "date": "2026-06-09"
+          },
+          {
+            "Close": 128.2,
+            "High": 130.7,
+            "Low": 126.3,
+            "Turnover_TL": 2859072389.0,
+            "Volume": 22178481.359376937,
+            "date": "2026-06-10"
+          },
+          {
+            "Close": 129.0,
+            "High": 130.6,
+            "Low": 126.0,
+            "Turnover_TL": 3880992619.0,
+            "Volume": 30160732.834927768,
+            "date": "2026-06-11"
+          },
+          {
+            "Close": 135.9,
+            "High": 138.5,
+            "Low": 131.9,
+            "Turnover_TL": 8384800328.0,
+            "Volume": 61924775.13792162,
+            "date": "2026-06-12"
+          },
+          {
+            "Close": 141.0,
+            "High": 144.4,
+            "Low": 140.4,
+            "Turnover_TL": 6079758523.0,
+            "Volume": 42802842.299054496,
+            "date": "2026-06-15"
+          },
+          {
+            "Close": 140.2,
+            "High": 141.8,
+            "Low": 139.4,
+            "Turnover_TL": 4345423633.0,
+            "Volume": 30872250.598557778,
+            "date": "2026-06-16"
+          },
+          {
+            "Close": 141.0,
+            "High": 141.9,
+            "Low": 139.6,
+            "Turnover_TL": 3654326581.0,
+            "Volume": 25916842.17954355,
+            "date": "2026-06-17"
+          },
+          {
+            "Close": 144.0,
+            "High": 144.8,
+            "Low": 141.0,
+            "Turnover_TL": 6901759591.0,
+            "Volume": 48151251.20173021,
+            "date": "2026-06-18"
+          },
+          {
+            "Close": 143.7,
+            "High": 144.5,
+            "Low": 141.4,
+            "Turnover_TL": 5296233839.0,
+            "Volume": 37003478.27818456,
+            "date": "2026-06-19"
+          },
+          {
+            "Close": 143.7,
+            "High": 145.1,
+            "Low": 142.6,
+            "Turnover_TL": 3421744960.0,
+            "Volume": 23789211.0459134,
+            "date": "2026-06-22"
+          },
+          {
+            "Close": 140.7,
+            "High": 143.4,
+            "Low": 139.5,
+            "Turnover_TL": 3310376963.0,
+            "Volume": 23429827.96254486,
+            "date": "2026-06-23"
+          },
+          {
+            "Close": 140.4,
+            "High": 141.2,
+            "Low": 138.9,
+            "Turnover_TL": 2428639802.0,
+            "Volume": 17364419.481921595,
+            "date": "2026-06-24"
+          },
+          {
+            "Close": 137.6,
+            "High": 144.1,
+            "Low": 137.4,
+            "Turnover_TL": 4344774673.0,
+            "Volume": 30811382.527728137,
+            "date": "2026-06-25"
+          },
+          {
+            "Close": 138.4,
+            "High": 139.0,
+            "Low": 137.1,
+            "Turnover_TL": 2089769629.0,
+            "Volume": 15148637.045037732,
+            "date": "2026-06-26"
+          },
+          {
+            "Close": 137.3,
+            "High": 138.6,
+            "Low": 136.2,
+            "Turnover_TL": 2634986124.0,
+            "Volume": 19195784.365005936,
+            "date": "2026-06-29"
+          },
+          {
+            "Close": 138.0,
+            "High": 138.8,
+            "Low": 136.6,
+            "Turnover_TL": 3598964397.0,
+            "Volume": 26154124.071624786,
+            "date": "2026-06-30"
+          },
+          {
+            "Close": 138.5,
+            "High": 139.7,
+            "Low": 136.3,
+            "Turnover_TL": 4836192633.0,
+            "Volume": 34988841.29763205,
+            "date": "2026-07-01"
+          },
+          {
+            "Close": 138.6,
+            "High": 140.6,
+            "Low": 137.7,
+            "Turnover_TL": 3779370861.0,
+            "Volume": 27151237.89305804,
+            "date": "2026-07-02"
+          },
+          {
+            "Close": 133.5,
+            "High": 139.9,
+            "Low": 133.5,
+            "Turnover_TL": 4740336225.0,
+            "Volume": 34939937.23787692,
+            "date": "2026-07-03"
+          },
+          {
+            "Close": 133.7,
+            "High": 136.0,
+            "Low": 133.3,
+            "Turnover_TL": 2674908118.0,
+            "Volume": 19909997.156680312,
+            "date": "2026-07-06"
+          },
+          {
+            "Close": 134.4,
+            "High": 136.5,
+            "Low": 133.2,
+            "Turnover_TL": 3625178222.0,
+            "Volume": 26815630.132629134,
+            "date": "2026-07-07"
+          },
+          {
+            "Close": 130.4,
+            "High": 134.4,
+            "Low": 129.4,
+            "Turnover_TL": 4259515055.0,
+            "Volume": 32437136.792165462,
+            "date": "2026-07-08"
+          },
+          {
+            "Close": 130.1,
+            "High": 131.7,
+            "Low": 129.0,
+            "Turnover_TL": 2436185276.0,
+            "Volume": 18710669.308694884,
+            "date": "2026-07-09"
+          },
+          {
+            "Close": 129.0,
+            "High": 132.2,
+            "Low": 127.4,
+            "Turnover_TL": 3917280830.0,
+            "Volume": 30166112.1849419,
+            "date": "2026-07-10"
+          },
+          {
+            "Close": 126.7,
+            "High": 128.5,
+            "Low": 125.6,
+            "Turnover_TL": 3140439360.0,
+            "Volume": 24738192.789116718,
+            "date": "2026-07-13"
+          },
+          {
+            "Close": 128.9,
+            "High": 129.2,
+            "Low": 125.7,
+            "Turnover_TL": 2891844440.0,
+            "Volume": 22621341.552132793,
+            "date": "2026-07-14"
+          },
+          {
+            "Close": 128.7,
+            "High": 129.4,
+            "Low": 126.6,
+            "Turnover_TL": 4321735225.0,
+            "Volume": 33821952.15958804,
+            "date": "2026-07-16"
+          },
+          {
+            "Close": 126.8,
+            "High": 128.1,
+            "Low": 125.0,
+            "Turnover_TL": 3713449985.0,
+            "Volume": 29349999.486259416,
+            "date": "2026-07-17"
+          },
+          {
+            "Close": 124.3,
+            "High": 126.9,
+            "Low": 124.0,
+            "Turnover_TL": 4107976053.0,
+            "Volume": 32704211.870074037,
+            "date": "2026-07-20"
+          },
+          {
+            "Close": 124.2,
+            "High": 125.9,
+            "Low": 124.0,
+            "Turnover_TL": 3100495957.0,
+            "Volume": 24797619.465416852,
+            "date": "2026-07-21"
+          },
+          {
+            "Close": 125.9,
+            "High": 127.1,
+            "Low": 124.0,
+            "Turnover_TL": 3692189294.0,
+            "Volume": 29426869.323344227,
+            "date": "2026-07-22"
+          },
+          {
+            "Close": 125.0,
+            "High": 126.8,
+            "Low": 124.3,
+            "Turnover_TL": 3446876247.0,
+            "Volume": 27462742.285536725,
+            "date": "2026-07-23"
+          },
+          {
+            "Close": 126.0,
+            "High": 126.7,
+            "Low": 124.9,
+            "Turnover_TL": 2553134042.0,
+            "Volume": 20291795.821047362,
+            "date": "2026-07-24"
+          },
+          {
+            "Close": 127.1,
+            "High": 129.4,
+            "Low": 126.0,
+            "Turnover_TL": 4943653786.0,
+            "Volume": 38634368.44326352,
+            "date": "2026-07-27"
+          },
+          {
+            "Close": 127.4,
+            "High": 129.4,
+            "Low": 126.5,
+            "Turnover_TL": 3433110983.0,
+            "Volume": 26863573.631825224,
+            "date": "2026-07-28"
+          },
+          {
+            "Close": 126.3,
+            "High": 128.9,
+            "Low": 124.6,
+            "Turnover_TL": 3657967615.0,
+            "Volume": 28841728.745003115,
+            "date": "2026-07-29"
+          },
+          {
+            "Close": 123.1,
+            "High": 126.8,
+            "Low": 123.0,
+            "Turnover_TL": 4419336902.0,
+            "Volume": 35463354.93552244,
+            "date": "2026-07-30"
+          },
+          {
+            "Close": 123.4,
+            "High": 124.3,
+            "Low": 120.0,
+            "Turnover_TL": 7165870552.0,
+            "Volume": 58603584.9096723,
+            "date": "2026-07-31"
+          },
+          {
+            "Close": 127.9,
+            "High": 128.4,
+            "Low": 124.6,
+            "Turnover_TL": 5574517144.0,
+            "Volume": 43911123.62347381,
+            "date": "2026-08-03"
+          },
+          {
+            "Close": 131.8,
+            "High": 132.4,
+            "Low": 126.1,
+            "Turnover_TL": 6195283157.0,
+            "Volume": 47866267.66026161,
+            "date": "2026-08-04"
+          },
+          {
+            "Close": 129.7,
+            "High": 131.7,
+            "Low": 128.0,
+            "Turnover_TL": 4220240819.0,
+            "Volume": 32549019.875364423,
+            "date": "2026-08-05"
+          },
+          {
+            "Close": 127.8,
+            "High": 131.1,
+            "Low": 127.6,
+            "Turnover_TL": 4765179128.0,
+            "Volume": 36864215.808081195,
+            "date": "2026-08-06"
+          },
+          {
+            "Close": 127.0,
+            "High": 129.0,
+            "Low": 126.4,
+            "Turnover_TL": 3772734436.0,
+            "Volume": 29528238.40271745,
+            "date": "2026-08-07"
+          },
+          {
+            "Close": 126.6,
+            "High": 128.1,
+            "Low": 126.4,
+            "Turnover_TL": 2551235421.0,
+            "Volume": 20052941.017881706,
+            "date": "2026-08-10"
+          },
+          {
+            "Close": 126.5,
+            "High": 127.2,
+            "Low": 123.5,
+            "Turnover_TL": 3935320670.0,
+            "Volume": 31346396.613112636,
+            "date": "2026-08-11"
+          },
+          {
+            "Close": 131.0,
+            "High": 131.3,
+            "Low": 125.9,
+            "Turnover_TL": 6162162174.0,
+            "Volume": 47788332.98952283,
+            "date": "2026-08-12"
+          },
+          {
+            "Close": 129.6,
+            "High": 132.0,
+            "Low": 128.6,
+            "Turnover_TL": 3881768918.0,
+            "Volume": 29835433.5541789,
+            "date": "2026-08-13"
+          },
+          {
+            "Close": 131.0,
+            "High": 131.3,
+            "Low": 129.2,
+            "Turnover_TL": 4548468708.0,
+            "Volume": 34884907.834490165,
+            "date": "2026-08-14"
+          },
+          {
+            "Close": 129.0,
+            "High": 131.8,
+            "Low": 129.0,
+            "Turnover_TL": 3709631345.0,
+            "Volume": 28438061.3050611,
+            "date": "2026-08-17"
+          },
+          {
+            "Close": 129.3,
+            "High": 130.1,
+            "Low": 127.8,
+            "Turnover_TL": 2334826010.0,
+            "Volume": 18068332.095154073,
+            "date": "2026-08-18"
+          },
+          {
+            "Close": 132.0,
+            "High": 132.8,
+            "Low": 129.0,
+            "Turnover_TL": 3549731462.0,
+            "Volume": 27052787.120374955,
+            "date": "2026-08-19"
+          },
+          {
+            "Close": 129.3,
+            "High": 133.4,
+            "Low": 128.8,
+            "Turnover_TL": 4227531776.0,
+            "Volume": 32281091.753207084,
+            "date": "2026-08-20"
+          },
+          {
+            "Close": 129.9,
+            "High": 131.9,
+            "Low": 129.2,
+            "Turnover_TL": 3802672797.0,
+            "Volume": 29112262.170707617,
+            "date": "2026-08-21"
+          },
+          {
+            "Close": 131.6,
+            "High": 134.8,
+            "Low": 131.2,
+            "Turnover_TL": 5993039615.0,
+            "Volume": 45057399.23614192,
+            "date": "2026-08-24"
+          },
+          {
+            "Close": 132.6,
+            "High": 133.6,
+            "Low": 131.5,
+            "Turnover_TL": 5572273571.0,
+            "Volume": 41981704.130911395,
+            "date": "2026-08-25"
+          },
+          {
+            "Close": 133.3,
+            "High": 137.3,
+            "Low": 133.1,
+            "Turnover_TL": 8839650191.0,
+            "Volume": 65495870.71462972,
+            "date": "2026-08-26"
+          },
+          {
+            "Close": 133.0,
+            "High": 135.6,
+            "Low": 132.2,
+            "Turnover_TL": 5064199197.0,
+            "Volume": 37778153.06860822,
+            "date": "2026-08-27"
+          },
+          {
+            "Close": 133.8,
+            "High": 134.5,
+            "Low": 132.6,
+            "Turnover_TL": 4034043468.0,
+            "Volume": 30153407.49267476,
+            "date": "2026-08-28"
+          },
+          {
+            "Close": 130.9,
+            "High": 134.0,
+            "Low": 130.0,
+            "Turnover_TL": 4796538946.0,
+            "Volume": 36379859.42690715,
+            "date": "2026-08-31"
+          },
+          {
+            "Close": 132.9,
+            "High": 133.8,
+            "Low": 130.9,
+            "Turnover_TL": 4226974642.0,
+            "Volume": 31851454.249523394,
+            "date": "2026-09-01"
+          },
+          {
+            "Close": 132.0,
+            "High": 132.7,
+            "Low": 128.0,
+            "Turnover_TL": 3680506118.0,
+            "Volume": 28116929.85485103,
+            "date": "2026-09-02"
+          },
+          {
+            "Close": 131.4,
+            "High": 134.4,
+            "Low": 131.4,
+            "Turnover_TL": 3473099564.4,
+            "Volume": 26138489.86927367,
+            "date": "2026-09-03"
+          },
+          {
+            "Close": 131.4,
+            "High": 133.4,
+            "Low": 130.4,
+            "Turnover_TL": 3315350834.0,
+            "Volume": 25109255.996425245,
+            "date": "2026-09-04"
+          },
+          {
+            "Close": 133.5,
+            "High": 133.5,
+            "Low": 130.8,
+            "Turnover_TL": 4211459153.0,
+            "Volume": 31809324.629712157,
+            "date": "2026-09-07"
+          },
+          {
+            "Close": 136.0,
+            "High": 136.0,
+            "Low": 131.8,
+            "Turnover_TL": 6966036790.0,
+            "Volume": 52038552.77410487,
+            "date": "2026-09-08"
+          },
+          {
+            "Close": 134.3,
+            "High": 137.8,
+            "Low": 133.8,
+            "Turnover_TL": 7914505261.0,
+            "Volume": 58094507.73296142,
+            "date": "2026-09-09"
+          },
+          {
+            "Close": 133.4,
+            "High": 136.1,
+            "Low": 132.3,
+            "Turnover_TL": 4231420416.0,
+            "Volume": 31532818.266500734,
+            "date": "2026-09-10"
+          }
+        ],
+        "n_rows": 260,
+        "truncated_warning": "321 satır vardı, son 260 satır döndü; daha kısa aralık isteyin",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"GARAN\", \"source\": \"İş Yatırım (herkese açık uç nokta), günlük; Open yok\", \"start\": \"2025-06-02\", \"end\": \"2026-09-10\"}, \"summary\": {\"n_trading_days\": 321, \"first_date\": \"2025-06-02\", \"first_close\": 103.61, \"last_date\": \"2026-09-10\", \"last_close\": 133.4, \"total_return_pct\": 28.75, \"highest_close\": 158.59, \"highest_close_date\": \"2026-02-03\", \"lowest_close\": 103.61, \"lowest_close_date\": \"2025-06-02\", \"max_drawdown_pct\": -24.33, \"mdd_peak_date\": \"2026-02-03\", \"mdd_peak_close\": 158.59, \"mdd_trough_date\": \"2026-05-21\", \"mdd_trough_close\": 120.0, \"mdd_recovered\": false, \"mdd_recovery_date\": null, \"last_vs_highest_pct\": -15.88, \"note\": \"kapanışlara göre; toplam getiri dönemin ilk işlem günü kapanışından son kapanışa; max_drawdown = en yüksek kapanıştan sonraki en derin düşüş (mdd_peak -> mdd_trough)\"}, \"rows\": [{\"Close\": 131.0, \"High\": 131.3, \"Low\": 129.2, \"Turnover_TL\": 4548468708.0, \"Volume\": 34884907.8345, \"date\": \"2026-08-14\"}, {\"Close\": 129.0, \"High\": 131.8, \"Low\": 129.0, \"Turnover_TL\": 3709631345.0, \"Volume\": 28438061.3051, \"date\": \"2026-08-17\"}, {\"Close\": 129.3, \"High\": 130.1, \"Low\": 127.8, \"Turnover_TL\": 2334826010.0, \"Volume\": 18068332.0952, \"date\": \"2026-08-18\"}, {\"Close\": 132.0, \"High\": 132.8, \"Low\": 129.0, \"Turnover_TL\": 3549731462.0, \"Volume\": 27052787.1204, \"date\": \"2026-08-19\"}, {\"Close\": 129.3, \"High\": 133.4, \"Low\": 128.8, \"Turnover_TL\": 4227531776.0, \"Volume\": 32281091.7532, \"date\": \"2026-08-20\"}, {\"Close\": 129.9, \"High\": 131.9, \"Low\": 129.2, \"Turnover_TL\": 3802672797.0, \"Volume\": 29112262.1707, \"date\": \"2026-08-21\"}, {\"Close\": 131.6, \"High\": 134.8, \"Low\": 131.2, \"Turnover_TL\": 5993039615.0, \"Volume\": 45057399.2361, \"date\": \"2026-08-24\"}, {\"Close\": 132.6, \"High\": 133.6, \"Low\": 131.5, \"Turnover_TL\": 5572273571.0, \"Volume\": 41981704.1309, \"date\": \"2026-08-25\"}, {\"Close\": 133.3, \"High\": 137.3, \"Low\": 133.1, \"Turnover_TL\": 8839650191.0, \"Volume\": 65495870.7146, \"date\": \"2026-08-26\"}, {\"Close\": 133.0, \"High\": 135.6, \"Low\": 132.2, \"Turnover_TL\": 5064199197.0, \"Volume\": 37778153.0686, \"date\": \"2026-08-27\"}, {\"Close\": 133.8, \"High\": 134.5, \"Low\": 132.6, \"Turnover_TL\": 4034043468.0, \"Volume\": 30153407.4927, \"date\": \"2026-08-28\"}, {\"Close\": 130.9, \"High\": 134.0, \"Low\": 130.0, \"Turnover_TL\": 4796538946.0, \"Volume\": 36379859.4269, \"date\": \"2026-08-31\"}, {\"Close\": 132.9, \"High\": 133.8, \"Low\": 130.9, \"Turnover_TL\": 4226974642.0, \"Volume\": 31851454.2495, \"date\": \"2026-09-01\"}, {\"Close\": 132.0, \"High\": 132.7, \"Low\": 128.0, \"Turnover_TL\": 3680506118.0, \"Volume\": 28116929.8549, \"date\": \"2026-09-02\"}, {\"Close\": 131.4, \"High\": 134.4, \"Low\": 131.4, \"Turnover_TL\": 3473099564.4, \"Volume\": 26138489.8693, \"date\": \"2026-09-03\"}, {\"Close\": 131.4, \"High\": 133.4, \"Low\": 130.4, \"Turnover_TL\": 3315350834.0, \"Volume\": 25109255.9964, \"date\": \"2026-09-04\"}, {\"Close\": 133.5, \"High\": 133.5, \"Low\": 130.8, \"Turnover_TL\": 4211459153.0, \"Volume\": 31809324.6297, \"date\": \"2026-09-07\"}, {\"Close\": 136.0, \"High\": 136.0, \"Low\": 131.8, \"Turnover_TL\": 6966036790.0, \"Volume\": 52038552.7741, \"date\": \"2026-09-08\"}, {\"Close\": 134.3, \"High\": 137.8, \"Low\": 133.8, \"Turnover_TL\": 7914505261.0, \"Volume\": 58094507.733, \"date\": \"2026-09-09\"}, {\"Close\": 133.4, \"High\": 136.1, \"Low\": 132.3, \"Turnover_TL\": 4231420416.0, \"Volume\": 31532818.2665, \"date\": \"2026-09-10\"}], \"n_rows\": 260, \"truncated_warning\": \"321 satır vardı, son 260 satır döndü; daha kısa aralık isteyin\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"rows_note\": \"260 satırın son 20 tanesi gösterildi\"}"
+    },
+    {
+      "step": 3,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-02T04:38:21.056+03:00",
+      "n_input_messages": 4,
+      "tools_offered": true,
+      "ended_at": "2026-12-02T04:39:16.386+03:00",
+      "seconds": 55.33,
+      "content": "- GARAN son kapanış 133,40 (10.09.2026).\n- En yüksek kapanış 158,59 (03.02.2026).\n- En büyük düşüş -%24,33 (mdd yüksek kapanış 158,59, en düşük kapanış 120,00).\n- Dönemler: 01.06.2025 – 10.09.2026, 321 işlem günü.\n- Not: toplam getiri hesaplanırken dönem başlangıcı kapanışı (103,61) tekniğe göre kullanıldı; mdd = en yüksek kapanışdan sonraki en derin düşüş.\n- Uyarı: 321 satır vardı, son 260 satır döndü; daha kısa aralık isteyin.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD\nANALİTİK DURUM: HOLD",
+      "tool_calls": [],
+      "prompt_tokens": 8202,
+      "completion_tokens": 271
+    },
+    {
+      "step": 4,
+      "type": "validate",
+      "at": "2026-12-02T04:39:16.394+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "HOLD",
+      "soft": [],
+      "advice": [],
+      "action": "HOLD"
+    }
+  ],
+  "final": {
+    "answer": "- GARAN son kapanış 133,40 (10.09.2026).\n- En yüksek kapanış 158,59 (03.02.2026).\n- En büyük düşüş -%24,33 (mdd yüksek kapanış 158,59, en düşük kapanış 120,00).\n- Dönemler: 01.06.2025 – 10.09.2026, 321 işlem günü.\n- Not: toplam getiri hesaplanırken dönem başlangıcı kapanışı (103,61) tekniğe göre kullanıldı; mdd = en yüksek kapanışdan sonraki en derin düşüş.\n- Uyarı: 321 satır vardı, son 260 satır döndü; daha kısa aralık isteyin.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD\nANALİTİK DURUM: HOLD",
+    "audit_notes": [],
+    "action": "HOLD",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 0,
+    "llm_calls": 2,
+    "error": null,
+    "n_tool_calls": 1,
+    "invalid_tool_calls": 0,
+    "validation": {
+      "numbers": {
+        "n_numbers": 8,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 4,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "HOLD",
+      "action_valid": true,
+      "rule_action": "HOLD",
+      "rule_reason": "betimleyici soru (yalnızca fiyat/hareket araçları), sinyal kuralı yok",
+      "problems": [],
+      "soft": []
+    }
+  },
+  "first_answer": "- GARAN son kapanış 133,40 (10.09.2026).\n- En yüksek kapanış 158,59 (03.02.2026).\n- En büyük düşüş -%24,33 (mdd yüksek kapanış 158,59, en düşük kapanış 120,00).\n- Dönemler: 01.06.2025 – 10.09.2026, 321 işlem günü.\n- Not: toplam getiri hesaplanırken dönem başlangıcı kapanışı (103,61) tekniğe göre kullanıldı; mdd = en yüksek kapanışdan sonraki en derin düşüş.\n- Uyarı: 321 satır vardı, son 260 satır döndü; daha kısa aralık isteyin.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD\nANALİTİK DURUM: HOLD",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

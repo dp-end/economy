@@ -1,0 +1,21 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  find_indicator_events({"ticker": "PGSUS", "conditions": ["rsi_14<=30", "low<=bb_lower"], "expect": "up", "horizons": [20], "start": "2025-09-01", "end": "2026-09-10"})
+
+- 03.09.2025 (5 işlem günü sürdü, son gün 09.09.2025): RSI(14) 28,90, gün içi en düşük 228,60, alt Bollinger 236,55; kapanış 231,00, 20 işlem günü sonra 220,30 (-%4,63); ortalama -%1,85, medyan -%0,87; 1 yukarı, 4 aşağı; başarısız.
+- 29.09.2025: RSI(14) 29,84, gün içi en düşük 214,30, alt Bollinger 215,24; kapanış 215,20, 20 işlem günü sonra 205,80 (-%4,37); ortalama -%1,85, medyan -%0,87; 1 yukarı, 4 aşağı; başarısız.
+- 17.10.2025: RSI(14) 28,72, gün içi en düşük 200,90, alt Bollinger 203,95; kapanış 205,80, 20 işlem günü sonra 204,00 (-%0,87); ortalama -%1,85, medyan -%0,87; 1 yukarı, 4 aşağı; başarısız.
+- 09.03.2026: RSI(14) 26,14, gün içi en düşük 167,30, alt Bollinger 169,69; kapanış 173,60, 20 işlem günü sonra 175,00 (%0,81); ortalama -%1,85, medyan -%0,87; 1 yukarı, 4 aşağı; başarı %20,00 — başarısız.
+- 29.07.2026 (2 işlem günü sürdü, son gün 30.07.2026): RSI(14) 27,30, gün içi en düşük 153,60, alt Bollinger 154,54; kapanış 153,60, 20 işlem günü sonra 153,30 (-%0,20); ortalama -%1,85, medyan -%0,87; 1 yukarı, 4 aşağı; başarısız.
+- 20 işlem günü: penceresi tamamlanmış 5 olay; 1 tanesinde beklenen yukarı dönüş oldu (%20,00); ortalama -%1,85, medyan -%0,87.
+- Olay günü kapanış > SMA200 sağlanıyor: 0 olay.
+- Olay günü kapanış > SMA200 sağlanmıyor: 5 olay.
+- 20 işlem günü sonunda başarılı: 09.03.2026; başarısız: 03.09.2025, 29.09.2025, 17.10.2025, 29.07.2026.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (5) · 20 günde başarı ≥ %60? hayır (%20,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay 5, 20 günde başarı %20,00; başarı %50'yi geçemedi.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 45, uydurma 0 | 100.6 sn | kayıt 53624b71fc40
+İz kaydı: reports/traces/53624b71fc40.json

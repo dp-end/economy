@@ -1,0 +1,23 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA detect_reversal_events({"ticker": "BIMAS", "event": "bb_lower", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["hacim_z-skoru_2'nin_üzerinde", "kapanış_alt_bb_lower"], "horizons": [10, 20]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["kapanış < bb_lower", "hacim_z-skoru_2'nin_üzerinde"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"}) -> parametreler soruyla uyuşmuyor: soruda Bollinger koşulu var, conditions'ta yok; sorudaki her koşulu yaz (ör. sütun adları: rsi_14, bb_lower, bb_upper, sma_50, vol_z_20); soruda hacim z-skoru koşulu var (eşik 2), conditions'ta yok; sorudaki her koşulu yaz (ör. sütun adları: rsi_14, bb_lower, bb_upper, sma_50, vol_z_20).
+  OK  find_indicator_events({"ticker": "BIMAS", "conditions": ["close < bb_lower", "vol_z_20 > 2"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"})
+
+- 01.01.2024 – 10.09.2026 döneminde BIMAS'de 'kapanış < alt Bollinger bandı' ve 'hacim_z-skoru_20 > 2' koşulunu sağlayan 5 olay var.
+- 10 işlem günü sonra kapanış > 0: 3/5, başarısız 2.
+- 20 işlem günü sonra kapanış > 0: 3/5, başarısız 2.
+- Ortalama getiri 10 işlem günü: %3,99; 20 işlem günü: %4,56; medyan 10 günde %5,08; 20 günde %2,22.
+- fiyat SMA200'ün üstünde: 3 olay; 20 günde başarı 2/3.
+- fiyat SMA200'ün altında: 2 olay; 20 günde başarı 1/2.
+- Son 3 işlem gününde olay yok (son olay 03.12.2025, 192 işlem günü önce).
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (5) · 20 günde başarı ≥ %60? evet (%60,00) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günde başarı %60,00; ama 10 günlük penceresi tamamlanmış olay 5, son 3 işlem gününde olay yok.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 9, uydurma 0 | 136.5 sn | kayıt 1c69d2f7c124
+İz kaydı: reports/traces/1c69d2f7c124.json

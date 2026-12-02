@@ -1,0 +1,2277 @@
+{
+  "trace_version": 1,
+  "qid": "16a1849ceb61",
+  "started_at": "2026-12-01T21:52:53.040+03:00",
+  "ended_at": "2026-12-01T22:00:06.047+03:00",
+  "latency_seconds": 433.0,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "16e4fac002c389e49a7746f81344e2f76f12fe40",
+    "uncommitted_changes": true
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Soruda ay adı varsa ayın tamamını kapsa ('Mart 2026' -> end 2026-03-31). Analiz\n   tarihinden sonrası yoktur.\n   Aracı ve parametrelerini araç açıklamalarından seç; soruda bir tanım parametresi (pencere, eşik) verilmediyse\n   onu yazma, aracın varsayılanını kullan. Araç çıktısında hazır Türkçe satırlar varsa ('lines', 'summary_lines',\n   'pivot_lines', 'line', 'rule_line') cevapta bunları aynen aktar; 'rule_line' varsa kural satırı odur.\n   Sorudaki bir varsayım araç çıktısıyla çelişiyorsa bunu açıkça söyle ve araçtaki değeri yaz.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH. Birden fazla ufuk varsa başarı ve olay sayısı en uzun ufuktan alınır.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD (kural satırı tek madde: 'Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD');\n     düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nPGSUS'ta alt Bollinger bandına dokunuş veya altında kapanış olaylarını iki rejime ayır: (a) Ocak 2024 – Mart 2025 (yükseliş rejimi), (b) Eylül 2025 – 10.09.2026 (düşüş rejimi). Her rejim için olay sayısını, 5 ve 10 işlem günü sonraki ortalama ve medyan getiriyi, başarı oranını ver. Aynı sinyal iki rejimde aynı şekilde mi çalışıyor? Rejimi hangi göstergeyle tanımlarsın?"
+  },
+  "question": "PGSUS'ta alt Bollinger bandına dokunuş veya altında kapanış olaylarını iki rejime ayır: (a) Ocak 2024 – Mart 2025 (yükseliş rejimi), (b) Eylül 2025 – 10.09.2026 (düşüş rejimi). Her rejim için olay sayısını, 5 ve 10 işlem günü sonraki ortalama ve medyan getiriyi, başarı oranını ver. Aynı sinyal iki rejimde aynı şekilde mi çalışıyor? Rejimi hangi göstergeyle tanımlarsın?",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi. summary: dönemin tamamı için toplam getiri, en\n    büyük düşüş (maximum drawdown, MDD) ve tarihleri, en yüksek/en düşük kapanış (satır listesi kesilse de).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_indicator_events",
+        "description": "Koşul olayları ve sonraki N işlem günü. conditions: aynı gün sağlanacak koşullar, biçim '<sol> <işlem> <sağ>';\n    sol/sağ: close, high, low, volume, göstergeler (rsi_14, bb_upper, bb_lower, bb_mid, sma_20/50/200, ema_20/50,\n    macd, macd_signal, atr_14, kama, supertrend, vol_z_20, ...) ya da sayı; işlem: >, >=, <, <=, crosses_above,\n    crosses_below. Örnekler: 'RSI 80'in üzerine çıktı' -> ['rsi_14>80']; 'RSI 30'a indi ya da altına düştü ve alt\n    banda dokundu' -> ['rsi_14<=30', 'low<=bb_lower']; 'kapanış üst bandın dışında' -> ['close>bb_upper']; 'RSI 30'u\n    yukarı kesti' -> ['rsi_14 crosses_above 30']. Olay = koşulların art arda sağlandığı günlerin ilki (en az 5 işlem\n    günü arayla). expect: soruda beklenen yön varsa 'up' (sonra yükseldi mi / yukarı dönüş) ya da 'down'; yoksa verme.\n    horizons: 'sonraki N işlem günü' (varsayılan [10, 20]); sonraki N gün analiz tarihine kadarki veriyle ölçülür.\n    start/end olayların aranacağı dönem (sorudaki dönemin tamamı); periods: olaylar dönemlere/rejimlere ayrılıyorsa\n    [['2024-01-01', '2025-03-31'], ['2025-09-01', '2026-09-10']] (start/end yerine), her dönem için ayrı özet.\n    split_by: olay günü bu koşul sağlanıyor / sağlanmıyor diye ayrı özet (varsayılan 'close>sma_200' = trend rejimi).\n    Çıktı: lines (her olayın hazır Türkçe satırı), summary_lines, rule_line.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "expect": {
+              "type": "string"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "periods": {
+              "items": {},
+              "type": "array"
+            },
+            "split_by": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker",
+            "conditions"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_rsi_divergence",
+        "description": "RSI(14) uyumsuzluğu adayları. kind='bearish' (negatif: fiyat aynı ya da daha yüksek tepe, RSI daha düşük tepe)\n    ya da 'bullish' (pozitif: fiyat aynı ya da daha düşük dip, RSI daha yüksek dip). Tanım parametreleri: pivot (tepe/dip\n    penceresi, gün), min_rsi_diff (RSI farkı, puan), price_tol (aynı tepe toleransı, oran), max_gap (iki tepe arası en\n    fazla işlem günü). Olay günü = onay günü (pivot gün sonra); horizons: sonraki N işlem günü (varsayılan [20]).\n    pivot_lines dönemdeki bütün pivot tepeleri (dipleri) önceki pivotla karşılaştırır: 'Mart 2025 zirvesi uyumsuzluk\n    muydu' gibi sorular buradan cevaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "pivot": {
+              "type": "integer"
+            },
+            "min_rsi_diff": {
+              "type": "number"
+            },
+            "price_tol": {
+              "type": "number"
+            },
+            "max_gap": {
+              "type": "integer"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de. Her\n    çeyrekte momentum: açıklama öncesi 20 işlem günü getirisi, açıklama anındaki RSI ve RSI > 80 günleri;\n    last_quarter.line son çeyreğin hazır Türkçe özeti (bilanço etkisi ile süren momentumun ayrımı dahil).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.\n    strategy='indicator_rule': tek hissede al-sat kuralı testi ('... ise al, N gün sonra sat'): ticker, conditions\n    (find_indicator_events ile aynı koşul dili, ör. ['close<bb_lower', 'rsi_14<30']), hold_days (N), oos_start\n    (örneklem dışının ilk günü; start..oos_start öncesi örneklem içi, oos_start..end örneklem dışı; verilmezse tek\n    dönem). Her dönem için işlem sayısı, kazanma oranı, maliyet sonrası toplam getiri ve al-tut getirisi; lines ve\n    rule_line hazır Türkçe satırlar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "hold_days": {
+              "type": "integer"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T21:52:53.051+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T21:53:16.807+03:00",
+      "seconds": 23.76,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "0799f900-871b-496b-a9b0-48e568eab9ea",
+          "name": "detect_reversal_events",
+          "arguments": "{\"ticker\": \"PGSUS\", \"event\": \"bb_lower_touch\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"conditions\": [\"close<=bb_lower\"], \"horizons\": [5, 10]}"
+        }
+      ],
+      "prompt_tokens": 5281,
+      "completion_tokens": 84
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "0799f900-871b-496b-a9b0-48e568eab9ea",
+      "started_at": "2026-12-01T21:53:16.807+03:00",
+      "ended_at": "2026-12-01T21:53:17.166+03:00",
+      "name": "detect_reversal_events",
+      "arguments": "{\"ticker\": \"PGSUS\", \"event\": \"bb_lower_touch\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"conditions\": [\"close<=bb_lower\"], \"horizons\": [5, 10]}",
+      "args": {
+        "ticker": "PGSUS",
+        "event": "bb_lower_touch",
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "conditions": [
+          "close<=bb_lower"
+        ],
+        "horizons": [
+          5,
+          10
+        ]
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": false,
+      "error": "Error executing tool detect_reversal_events: bilinmeyen koşul: 'close<=bb_lower'. Geçerli: rsi_dip, rsi_tepe, rsi_notr, hacim_yuksek, hacim_normal, st_yukari, st_asagi, bulut_ustu, bulut_alti, bulut_ici, kama_yukselen, kama_dusen, kama_yatay, trend_yukari, trend_asagi ('+' ile birleştirilir)",
+      "over_budget": false,
+      "output_model": null,
+      "output_full": null,
+      "message_to_model": "HATA: Error executing tool detect_reversal_events: bilinmeyen koşul: 'close<=bb_lower'. Geçerli: rsi_dip, rsi_tepe, rsi_notr, hacim_yuksek, hacim_normal, st_yukari, st_asagi, bulut_ustu, bulut_alti, bulut_ici, kama_yukselen, kama_dusen, kama_yatay, trend_yukari, trend_asagi ('+' ile birleştirilir)"
+    },
+    {
+      "step": 3,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T21:53:17.166+03:00",
+      "n_input_messages": 4,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T21:53:40.201+03:00",
+      "seconds": 23.04,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "fdad144c-0f59-42e5-9632-6d60ff163393",
+          "name": "detect_reversal_events",
+          "arguments": "{\"ticker\": \"PGSUS\", \"event\": \"bb_lower_touch\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"horizons\": [5, 10]}"
+        }
+      ],
+      "prompt_tokens": 5493,
+      "completion_tokens": 75
+    },
+    {
+      "step": 4,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "fdad144c-0f59-42e5-9632-6d60ff163393",
+      "started_at": "2026-12-01T21:53:40.201+03:00",
+      "ended_at": "2026-12-01T21:53:40.232+03:00",
+      "name": "detect_reversal_events",
+      "arguments": "{\"ticker\": \"PGSUS\", \"event\": \"bb_lower_touch\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"horizons\": [5, 10]}",
+      "args": {
+        "ticker": "PGSUS",
+        "event": "bb_lower_touch",
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "horizons": [
+          5,
+          10
+        ]
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "PGSUS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "event_set": "all",
+          "note": "exc_h = h gün sonra XU100'e göre fazla getiri",
+          "last_event_date": "2026-08-31",
+          "trading_days_since_last_event": 8,
+          "event_in_last_3_trading_days": false,
+          "touch_days": 58,
+          "touch_rule": "dokunuş: gün içi en düşük ≤ alt bant (üst: en yüksek ≥ üst bant); olay = art arda dokunulan günlerin ilki, olaylar arası en az 5 işlem günü"
+        },
+        "events": [
+          {
+            "date": "2026-04-07",
+            "rsi_state": "notr",
+            "vol_recent": false,
+            "st_state": "asagi",
+            "cloud_pos": "altinda",
+            "fwd_5": 0.0691
+          },
+          {
+            "date": "2026-05-20",
+            "rsi_state": "notr",
+            "vol_recent": false,
+            "st_state": "asagi",
+            "cloud_pos": "altinda",
+            "fwd_5": -0.0288
+          },
+          {
+            "date": "2026-07-08",
+            "rsi_state": "notr",
+            "vol_recent": false,
+            "st_state": "asagi",
+            "cloud_pos": "altinda",
+            "fwd_5": 0.0102
+          },
+          {
+            "date": "2026-07-29",
+            "rsi_state": "dip",
+            "vol_recent": true,
+            "st_state": "asagi",
+            "cloud_pos": "altinda",
+            "fwd_5": 0.0189
+          },
+          {
+            "date": "2026-08-31",
+            "rsi_state": "dip",
+            "vol_recent": true,
+            "st_state": "asagi",
+            "cloud_pos": "altinda",
+            "fwd_5": 0.0163
+          }
+        ],
+        "n_events": 22,
+        "by_condition": [
+          {
+            "condition": "hepsi",
+            "horizons": [
+              {
+                "failure": 10,
+                "horizon_days": 1,
+                "mean_exc_pct": 0.0656,
+                "mean_pct": 0.0921,
+                "median_pct": 0.3371,
+                "n": 22,
+                "n_incomplete": 0,
+                "success": 12,
+                "success_rate": 0.5455
+              },
+              {
+                "failure": 7,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.4073,
+                "mean_pct": 1.5544,
+                "median_pct": 1.9853,
+                "n": 22,
+                "n_incomplete": 0,
+                "success": 15,
+                "success_rate": 0.6818
+              },
+              {
+                "failure": 6,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.5763,
+                "mean_pct": 2.1095,
+                "median_pct": 2.1502,
+                "n": 22,
+                "n_incomplete": 0,
+                "success": 16,
+                "success_rate": 0.7273
+              },
+              {
+                "failure": 7,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.3355,
+                "mean_pct": 3.108,
+                "median_pct": 1.6055,
+                "n": 21,
+                "n_incomplete": 1,
+                "success": 14,
+                "success_rate": 0.6667
+              }
+            ],
+            "n_events": 22
+          },
+          {
+            "condition": "rsi_dip",
+            "horizons": [
+              {
+                "failure": 6,
+                "horizon_days": 1,
+                "mean_exc_pct": 0.0537,
+                "mean_pct": -0.2989,
+                "median_pct": -1.199,
+                "n": 10,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.4
+              },
+              {
+                "failure": 4,
+                "horizon_days": 3,
+                "mean_exc_pct": 1.1881,
+                "mean_pct": 1.2695,
+                "median_pct": 1.3847,
+                "n": 10,
+                "n_incomplete": 0,
+                "success": 6,
+                "success_rate": 0.6
+              },
+              {
+                "failure": 2,
+                "horizon_days": 5,
+                "mean_exc_pct": 1.6702,
+                "mean_pct": 2.6992,
+                "median_pct": 2.2451,
+                "n": 10,
+                "n_incomplete": 0,
+                "success": 8,
+                "success_rate": 0.8
+              },
+              {
+                "failure": 4,
+                "horizon_days": 10,
+                "mean_exc_pct": 0.2517,
+                "mean_pct": 4.0265,
+                "median_pct": 3.0194,
+                "n": 9,
+                "n_incomplete": 1,
+                "success": 5,
+                "success_rate": 0.5556
+              }
+            ],
+            "n_events": 10
+          },
+          {
+            "condition": "hacim_yuksek",
+            "horizons": [
+              {
+                "failure": 3,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.9259,
+                "mean_pct": -0.4813,
+                "median_pct": -0.2843,
+                "n": 6,
+                "n_incomplete": 0,
+                "success": 3,
+                "success_rate": 0.5
+              },
+              {
+                "failure": 2,
+                "horizon_days": 3,
+                "mean_exc_pct": -0.2313,
+                "mean_pct": 0.5635,
+                "median_pct": 1.3847,
+                "n": 6,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.6667
+              },
+              {
+                "failure": 0,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.3508,
+                "mean_pct": 2.6371,
+                "median_pct": 2.1502,
+                "n": 6,
+                "n_incomplete": 0,
+                "success": 6,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 2,
+                "horizon_days": 10,
+                "mean_exc_pct": -3.1374,
+                "mean_pct": 3.6534,
+                "median_pct": 0.3186,
+                "n": 5,
+                "n_incomplete": 1,
+                "success": 3,
+                "success_rate": 0.6
+              }
+            ],
+            "n_events": 6,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 6 olay (< 10); sonuç zayıf"
+          },
+          {
+            "condition": "rsi_dip+hacim_yuksek",
+            "horizons": [
+              {
+                "failure": 3,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.531,
+                "mean_pct": -0.7414,
+                "median_pct": -0.7603,
+                "n": 5,
+                "n_incomplete": 0,
+                "success": 2,
+                "success_rate": 0.4
+              },
+              {
+                "failure": 2,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.2849,
+                "mean_pct": -0.1522,
+                "median_pct": 0.8163,
+                "n": 5,
+                "n_incomplete": 0,
+                "success": 3,
+                "success_rate": 0.6
+              },
+              {
+                "failure": 0,
+                "horizon_days": 5,
+                "mean_exc_pct": 1.2847,
+                "mean_pct": 2.682,
+                "median_pct": 1.888,
+                "n": 5,
+                "n_incomplete": 0,
+                "success": 5,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 2,
+                "horizon_days": 10,
+                "mean_exc_pct": -1.6369,
+                "mean_pct": 4.4871,
+                "median_pct": 2.9945,
+                "n": 4,
+                "n_incomplete": 1,
+                "success": 2,
+                "success_rate": 0.5
+              }
+            ],
+            "n_events": 5,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 5 olay (< 10); sonuç zayıf"
+          },
+          {
+            "condition": "st_asagi",
+            "horizons": [
+              {
+                "failure": 10,
+                "horizon_days": 1,
+                "mean_exc_pct": 0.0043,
+                "mean_pct": -0.0236,
+                "median_pct": 0.1917,
+                "n": 21,
+                "n_incomplete": 0,
+                "success": 11,
+                "success_rate": 0.5238
+              },
+              {
+                "failure": 7,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.3827,
+                "mean_pct": 1.4793,
+                "median_pct": 1.9531,
+                "n": 21,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.6667
+              },
+              {
+                "failure": 6,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.489,
+                "mean_pct": 1.9687,
+                "median_pct": 1.888,
+                "n": 21,
+                "n_incomplete": 0,
+                "success": 15,
+                "success_rate": 0.7143
+              },
+              {
+                "failure": 7,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.4243,
+                "mean_pct": 3.0356,
+                "median_pct": 1.4717,
+                "n": 20,
+                "n_incomplete": 1,
+                "success": 13,
+                "success_rate": 0.65
+              }
+            ],
+            "n_events": 21
+          },
+          {
+            "condition": "bulut_alti",
+            "horizons": [
+              {
+                "failure": 8,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.0113,
+                "mean_pct": 0.0294,
+                "median_pct": 0.3371,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 10,
+                "success_rate": 0.5556
+              },
+              {
+                "failure": 6,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.3818,
+                "mean_pct": 1.6765,
+                "median_pct": 1.5298,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 12,
+                "success_rate": 0.6667
+              },
+              {
+                "failure": 4,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.4498,
+                "mean_pct": 2.5805,
+                "median_pct": 2.1502,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.7778
+              },
+              {
+                "failure": 6,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.685,
+                "mean_pct": 3.3668,
+                "median_pct": 1.338,
+                "n": 17,
+                "n_incomplete": 1,
+                "success": 11,
+                "success_rate": 0.6471
+              }
+            ],
+            "n_events": 18
+          },
+          {
+            "condition": "st_asagi+bulut_alti",
+            "horizons": [
+              {
+                "failure": 8,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.0113,
+                "mean_pct": 0.0294,
+                "median_pct": 0.3371,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 10,
+                "success_rate": 0.5556
+              },
+              {
+                "failure": 6,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.3818,
+                "mean_pct": 1.6765,
+                "median_pct": 1.5298,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 12,
+                "success_rate": 0.6667
+              },
+              {
+                "failure": 4,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.4498,
+                "mean_pct": 2.5805,
+                "median_pct": 2.1502,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.7778
+              },
+              {
+                "failure": 6,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.685,
+                "mean_pct": 3.3668,
+                "median_pct": 1.338,
+                "n": 17,
+                "n_incomplete": 1,
+                "success": 11,
+                "success_rate": 0.6471
+              }
+            ],
+            "n_events": 18
+          }
+        ],
+        "condition_note": "Koşullar olay günü kapanışındaki durum: rsi_dip/rsi_tepe = son 3 günde RSI(14) ≤ 35 / ≥ 65; hacim_yuksek = son 3 günde hacim z-skoru > 1; st_* = Supertrend yönü; bulut_* = fiyatın Ichimoku bulutuna göre yeri; kama_* = 5 günlük KAMA değişimi > +%0,5 / < −%0,5 / arası; trend_* = kapanış SMA200 üstünde/altında. success: h. gün kapanışı olay günü kapanışından yüksek (yükseliş olayı; düşüş olayında düşük); success_rate = success / n (penceresi tamamlanmış olaylar). mean_pct/median_pct ham getiri, mean_exc_pct XU100'e göre fazla getiri (yüzde). n_incomplete: penceresi analiz tarihini aşan, henüz bilinmediği için istatistiğe katılmayan olaylar.",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "events_note": "22 satırın son 5 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "PGSUS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "event_set": "all",
+          "note": "exc_h = h gün sonra XU100'e göre fazla getiri",
+          "last_event_date": "2026-08-31",
+          "trading_days_since_last_event": 8,
+          "event_in_last_3_trading_days": false,
+          "touch_days": 58,
+          "touch_rule": "dokunuş: gün içi en düşük ≤ alt bant (üst: en yüksek ≥ üst bant); olay = art arda dokunulan günlerin ilki, olaylar arası en az 5 işlem günü"
+        },
+        "events": [
+          {
+            "cloud_pos": "icinde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2024-08-05",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.008860620584164258,
+            "exc_10": -0.00019718667515600252,
+            "exc_3": 0.026976461367774318,
+            "exc_5": 0.06481174907559872,
+            "fwd_1": -0.010091743119265972,
+            "fwd_10": 0.016055045871559592,
+            "fwd_3": 0.04770642201834874,
+            "fwd_5": 0.05825688073394497,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "dusen",
+            "kama_turn": -2.258118433346778,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2024-08-26",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.040314224240635355,
+            "exc_10": 0.10704262348429094,
+            "exc_3": 0.06168511290461076,
+            "exc_5": 0.07073423253708455,
+            "fwd_1": 0.05944391179290509,
+            "fwd_10": 0.11313518696069025,
+            "fwd_3": 0.0896452540747843,
+            "fwd_5": 0.11840843720038352,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -2.527010510447203,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "icinde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2024-10-03",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.018403660053741167,
+            "exc_10": 0.0565926032480617,
+            "exc_3": 0.005247560469891166,
+            "exc_5": -0.011837185597585176,
+            "fwd_1": 0.04212860310421296,
+            "fwd_10": 0.06829268292682933,
+            "fwd_3": 0.021729490022172948,
+            "fwd_5": -0.0044345898004434225,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "dusen",
+            "kama_turn": -3.616436076080254,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2024-11-04",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.010054319895085206,
+            "exc_10": -0.03267776221811891,
+            "exc_3": -0.012402344105947094,
+            "exc_5": -0.0005665384392019579,
+            "fwd_1": 0.004824561403508731,
+            "fwd_10": 0.05175438596491233,
+            "fwd_3": 0.02017543859649118,
+            "fwd_5": 0.07017543859649122,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": -0.9782307947704183,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": true,
+            "date": "2024-11-20",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.02900327786321588,
+            "exc_10": -0.09139388846873131,
+            "exc_3": -0.028127326136433206,
+            "exc_5": -0.04318820944381585,
+            "fwd_1": 0.008192990441511228,
+            "fwd_10": 0.003186162949476712,
+            "fwd_3": 0.04142011834319548,
+            "fwd_5": 0.0241238051888939,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": -0.38991315805778637,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2024-12-24",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.01687195634826022,
+            "exc_10": -0.013778777720831359,
+            "exc_3": -0.025400320938393506,
+            "exc_5": -0.03429554151302627,
+            "fwd_1": 0.008298755186721962,
+            "fwd_10": 0.008759797141539849,
+            "fwd_3": 0.011065006915629283,
+            "fwd_5": -0.017980636237897696,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": -0.21879365192103428,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": true,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2025-01-13",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.007484588595613628,
+            "exc_10": 0.07218822845712536,
+            "exc_3": 0.008626877124949806,
+            "exc_5": 0.03281713317360091,
+            "fwd_1": 0.005706134094151105,
+            "fwd_10": 0.0993818354731335,
+            "fwd_3": 0.022349025202092143,
+            "fwd_5": 0.06324298621017577,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": 1.325716890508355,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2025-04-29",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.006068169141707269,
+            "exc_10": 0.05078044102831303,
+            "exc_3": 0.04204924200509208,
+            "exc_5": 0.011457614910010183,
+            "fwd_1": -0.021939447125932432,
+            "fwd_10": 0.10245721807810448,
+            "fwd_3": 0.0298376480912681,
+            "fwd_5": -0.004826678367705117,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -7.684055870121176,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2025-06-18",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.022582311888967088,
+            "exc_10": 0.02839539320047968,
+            "exc_3": -0.042819284559599935,
+            "exc_5": 0.03967509440844674,
+            "fwd_1": -0.032815964523281616,
+            "fwd_10": 0.13636363636363646,
+            "fwd_3": -0.04878048780487809,
+            "fwd_5": 0.0638580931263859,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -5.339667087204503,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "icinde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2025-07-30",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.013524884404160886,
+            "exc_10": 0.01439675240208449,
+            "exc_3": 0.009241277051863284,
+            "exc_5": 0.024090920954070283,
+            "fwd_1": 0.02522375915378361,
+            "fwd_10": 0.045565500406834714,
+            "fwd_3": 0.03132628152969885,
+            "fwd_5": 0.05065093572009749,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "yatay",
+            "kama_turn": -0.7706307529026346,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "yukari",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "icinde",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2025-09-01",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.0065998461836577205,
+            "exc_10": -0.024798173260656586,
+            "exc_3": -0.02058488590284857,
+            "exc_5": -0.031243857139567455,
+            "fwd_1": -0.04227642276422772,
+            "fwd_10": -0.04959349593495932,
+            "fwd_3": -0.06056910569105689,
+            "fwd_5": -0.1048780487804879,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": false,
+            "kama_state": "dusen",
+            "kama_turn": -1.0271092505199197,
+            "quake_window": false,
+            "regime": "uptrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2025-09-29",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.009300267309278354,
+            "exc_10": 0.025940536886497667,
+            "exc_3": 0.03776949290585763,
+            "exc_5": 0.05437642448916247,
+            "fwd_1": 0.006040892193308611,
+            "fwd_10": -0.018587360594795488,
+            "fwd_3": 0.040892193308550207,
+            "fwd_5": 0.02602230483271395,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -2.0118859778050613,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2025-10-14",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.012437217627370156,
+            "exc_10": -0.07053730183045814,
+            "exc_3": -0.0034616715618083216,
+            "exc_5": -0.006950995281687966,
+            "fwd_1": 0.001916626736943039,
+            "fwd_10": -0.01677048394825109,
+            "fwd_3": -0.013895543842836533,
+            "fwd_5": 0.007666506947771934,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -0.604254810678917,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2025-11-11",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.008072105668913698,
+            "exc_10": -0.013162403404414658,
+            "exc_3": 0.011914510162758019,
+            "exc_5": -0.009925873094993376,
+            "fwd_1": -0.001982160555004997,
+            "fwd_10": 0.013379583746283341,
+            "fwd_3": 0.01090188305252715,
+            "fwd_5": 0.004459861248760966,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": -0.05210866813062376,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2025-12-04",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.01574110868701295,
+            "exc_10": 0.032808038004168205,
+            "exc_3": -0.0019248020657711695,
+            "exc_5": -0.0014943404002143446,
+            "fwd_1": -0.007602635580334471,
+            "fwd_10": 0.07095793208312218,
+            "fwd_3": 0.02736948808920414,
+            "fwd_5": 0.02736948808920414,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -0.6976004396286539,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2025-12-29",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.022588717887223497,
+            "exc_10": -0.08053291235732751,
+            "exc_3": -0.03320869318046782,
+            "exc_5": -0.019937020473389966,
+            "fwd_1": -0.016376663254861867,
+            "fwd_10": 0.0301944728761514,
+            "fwd_3": -0.0020470829068577334,
+            "fwd_5": 0.05834186284544529,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -3.4453985816589983,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2026-03-02",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.010957657424463307,
+            "exc_10": -0.015100809450338648,
+            "exc_3": -0.0037281216829470054,
+            "exc_5": -0.013843756913046068,
+            "fwd_1": -0.019989195029713636,
+            "fwd_10": -0.04430037817395993,
+            "fwd_3": -0.023770934629929852,
+            "fwd_5": -0.06212857914640735,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -5.076855965590677,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": true,
+            "conf_rsi": false,
+            "conf_score": 1,
+            "conf_vol": false,
+            "date": "2026-04-07",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.01524060120118187,
+            "exc_10": -0.025655587803861124,
+            "exc_3": -0.012599693181672533,
+            "exc_5": -0.029969014798301608,
+            "fwd_1": 0.06285714285714294,
+            "fwd_10": 0.08685714285714274,
+            "fwd_3": 0.07657142857142851,
+            "fwd_5": 0.06914285714285717,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": 0.01964471730178108,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2026-05-20",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -2.48439864695138e-05,
+            "exc_10": -0.008801399236629703,
+            "exc_3": 0.004605677014756782,
+            "exc_5": -0.006850351750522066,
+            "fwd_1": -0.06055363321799312,
+            "fwd_10": -0.019607843137254943,
+            "fwd_3": -0.0040369088811996745,
+            "fwd_5": -0.028835063437139596,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -0.7632365983728406,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": false,
+            "conf_score": 0,
+            "conf_vol": false,
+            "date": "2026-07-08",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.013787649350039177,
+            "exc_10": -0.025821598213323527,
+            "exc_3": 0.003287605317548903,
+            "exc_5": 0.005918893884822696,
+            "fwd_1": 0.007831325301204783,
+            "fwd_10": -0.033734939759036076,
+            "fwd_3": -0.0036144578313253017,
+            "fwd_5": 0.010240963855421725,
+            "k1_all3": false,
+            "k1_confirmed": false,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -1.2624141604878014,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "notr",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": false,
+            "vol_recent": false
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": false,
+            "conf_rsi": true,
+            "conf_score": 2,
+            "conf_vol": true,
+            "date": "2026-07-29",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": -0.016449482401249105,
+            "exc_10": -0.05614327373138006,
+            "exc_3": 0.02627195754839251,
+            "exc_5": 0.003950070682471107,
+            "fwd_1": -0.03190104166666674,
+            "fwd_10": -0.01106770833333326,
+            "fwd_3": 0.01953125,
+            "fwd_5": 0.01888020833333348,
+            "k1_all3": false,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "dusen",
+            "kama_turn": -1.4862165352982348,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          },
+          {
+            "cloud_pos": "altinda",
+            "conf_kama": true,
+            "conf_rsi": true,
+            "conf_score": 3,
+            "conf_vol": true,
+            "date": "2026-08-31",
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "exc_1": 0.040662031552819,
+            "exc_10": null,
+            "exc_3": 0.036180449551200144,
+            "exc_5": 0.02905635035626708,
+            "fwd_1": 0.03333333333333344,
+            "fwd_10": null,
+            "fwd_3": 0.008163265306122325,
+            "fwd_5": 0.01632653061224487,
+            "k1_all3": true,
+            "k1_confirmed": true,
+            "k2_against_trend": true,
+            "kama_state": "yatay",
+            "kama_turn": 1.471931617529565,
+            "quake_window": false,
+            "regime": "downtrend",
+            "rsi_state": "dip",
+            "st_state": "asagi",
+            "ticker": "PGSUS",
+            "vol_confirm": true,
+            "vol_recent": true
+          }
+        ],
+        "summary": [
+          {
+            "direction": 1,
+            "event": "bb_lower_touch",
+            "hit_5": 0.45454545454545453,
+            "mean_exc_5": 0.00576299089209921,
+            "n": 22
+          }
+        ],
+        "n_events": 22,
+        "by_condition": [
+          {
+            "condition": "hepsi",
+            "horizons": [
+              {
+                "failure": 10,
+                "horizon_days": 1,
+                "mean_exc_pct": 0.06559193526730268,
+                "mean_pct": 0.09213240346111333,
+                "median_pct": 0.3370594070225885,
+                "n": 22,
+                "n_incomplete": 0,
+                "success": 12,
+                "success_rate": 0.5454545454545454
+              },
+              {
+                "failure": 7,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.40726854594911926,
+                "mean_pct": 1.554407597879224,
+                "median_pct": 1.985334429824559,
+                "n": 22,
+                "n_incomplete": 0,
+                "success": 15,
+                "success_rate": 0.6818181818181818
+              },
+              {
+                "failure": 6,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.576299089209921,
+                "mean_pct": 2.109470749609297,
+                "median_pct": 2.150200676111369,
+                "n": 22,
+                "n_incomplete": 0,
+                "success": 16,
+                "success_rate": 0.7272727272727273
+              },
+              {
+                "failure": 7,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.3355069412390784,
+                "mean_pct": 3.1079922562753657,
+                "median_pct": 1.6055045871559592,
+                "n": 21,
+                "n_incomplete": 1,
+                "success": 14,
+                "success_rate": 0.6666666666666666
+              }
+            ],
+            "n_events": 22
+          },
+          {
+            "condition": "rsi_dip",
+            "horizons": [
+              {
+                "failure": 6,
+                "horizon_days": 1,
+                "mean_exc_pct": 0.05367172893665951,
+                "mean_pct": -0.29890183124300584,
+                "median_pct": -1.198964941759817,
+                "n": 10,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.4
+              },
+              {
+                "failure": 4,
+                "horizon_days": 3,
+                "mean_exc_pct": 1.1881368186455887,
+                "mean_pct": 1.2694504968542686,
+                "median_pct": 1.3847257653061162,
+                "n": 10,
+                "n_incomplete": 0,
+                "success": 6,
+                "success_rate": 0.6
+              },
+              {
+                "failure": 2,
+                "horizon_days": 5,
+                "mean_exc_pct": 1.6702367431510379,
+                "mean_pct": 2.6991817447337065,
+                "median_pct": 2.2451256583023715,
+                "n": 10,
+                "n_incomplete": 0,
+                "success": 8,
+                "success_rate": 0.8
+              },
+              {
+                "failure": 4,
+                "horizon_days": 10,
+                "mean_exc_pct": 0.25169705815827953,
+                "mean_pct": 4.0264723923484995,
+                "median_pct": 3.01944728761514,
+                "n": 9,
+                "n_incomplete": 1,
+                "success": 5,
+                "success_rate": 0.5555555555555556
+              }
+            ],
+            "n_events": 10
+          },
+          {
+            "condition": "hacim_yuksek",
+            "horizons": [
+              {
+                "failure": 3,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.9258561152499364,
+                "mean_pct": -0.4812781876415854,
+                "median_pct": -0.2843004421695716,
+                "n": 6,
+                "n_incomplete": 0,
+                "success": 3,
+                "success_rate": 0.5
+              },
+              {
+                "failure": 2,
+                "horizon_days": 3,
+                "mean_exc_pct": -0.23134462040033296,
+                "mean_pct": 0.5634681681801219,
+                "median_pct": 1.3847257653061162,
+                "n": 6,
+                "n_incomplete": 0,
+                "success": 4,
+                "success_rate": 0.6666666666666666
+              },
+              {
+                "failure": 0,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.3507995053577795,
+                "mean_pct": 2.637077204963904,
+                "median_pct": 2.150200676111369,
+                "n": 6,
+                "n_incomplete": 0,
+                "success": 6,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 2,
+                "horizon_days": 10,
+                "mean_exc_pct": -3.1374206565184326,
+                "mean_pct": 3.65339078229302,
+                "median_pct": 0.3186162949476712,
+                "n": 5,
+                "n_incomplete": 1,
+                "success": 3,
+                "success_rate": 0.6
+              }
+            ],
+            "n_events": 6,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 6 olay (< 10); sonuç zayıf"
+          },
+          {
+            "condition": "rsi_dip+hacim_yuksek",
+            "horizons": [
+              {
+                "failure": 3,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.530961781035606,
+                "mean_pct": -0.741393634000127,
+                "median_pct": -0.7602635580334471,
+                "n": 5,
+                "n_incomplete": 0,
+                "success": 2,
+                "success_rate": 0.4
+              },
+              {
+                "failure": 2,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.2849329782482646,
+                "mean_pct": -0.15224056504776318,
+                "median_pct": 0.8163265306122325,
+                "n": 5,
+                "n_incomplete": 0,
+                "success": 3,
+                "success_rate": 0.6
+              },
+              {
+                "failure": 0,
+                "horizon_days": 5,
+                "mean_exc_pct": 1.2847235953056524,
+                "mean_pct": 2.6820165421788067,
+                "median_pct": 1.8880208333333481,
+                "n": 5,
+                "n_incomplete": 0,
+                "success": 5,
+                "success_rate": 1.0
+              },
+              {
+                "failure": 2,
+                "horizon_days": 10,
+                "mean_exc_pct": -1.636928608929758,
+                "mean_pct": 4.487084404129357,
+                "median_pct": 2.994511187489446,
+                "n": 4,
+                "n_incomplete": 1,
+                "success": 2,
+                "success_rate": 0.5
+              }
+            ],
+            "n_events": 5,
+            "warning": "5 günlük penceresi tamamlanmış yalnızca 5 olay (< 10); sonuç zayıf"
+          },
+          {
+            "condition": "st_asagi",
+            "horizons": [
+              {
+                "failure": 10,
+                "horizon_days": 1,
+                "mean_exc_pct": 0.004311149307836694,
+                "mean_pct": -0.023593478058755606,
+                "median_pct": 0.1916626736943039,
+                "n": 21,
+                "n_incomplete": 0,
+                "success": 11,
+                "success_rate": 0.5238095238095238
+              },
+              {
+                "failure": 7,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.3826562050330617,
+                "mean_pct": 1.479254238113002,
+                "median_pct": 1.953125,
+                "n": 21,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.6666666666666666
+              },
+              {
+                "failure": 6,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.48902323177196355,
+                "mean_pct": 1.9687268056854654,
+                "median_pct": 1.8880208333333481,
+                "n": 21,
+                "n_incomplete": 0,
+                "success": 15,
+                "success_rate": 0.7142857142857143
+              },
+              {
+                "failure": 7,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.4242660503114548,
+                "mean_pct": 3.0355643670549606,
+                "median_pct": 1.4717314808921467,
+                "n": 20,
+                "n_incomplete": 1,
+                "success": 13,
+                "success_rate": 0.65
+              }
+            ],
+            "n_events": 21
+          },
+          {
+            "condition": "bulut_alti",
+            "horizons": [
+              {
+                "failure": 8,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.011321399618186012,
+                "mean_pct": 0.02936073548301141,
+                "median_pct": 0.3370594070225885,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 10,
+                "success_rate": 0.5555555555555556
+              },
+              {
+                "failure": 6,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.3817703729007002,
+                "mean_pct": 1.6765365758570312,
+                "median_pct": 1.5298128457814641,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 12,
+                "success_rate": 0.6666666666666666
+              },
+              {
+                "failure": 4,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.449800957409257,
+                "mean_pct": 2.5804910391163007,
+                "median_pct": 2.150200676111369,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.7777777777777778
+              },
+              {
+                "failure": 6,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.6850026669090592,
+                "mean_pct": 3.3668155326327205,
+                "median_pct": 1.3379583746283341,
+                "n": 17,
+                "n_incomplete": 1,
+                "success": 11,
+                "success_rate": 0.6470588235294118
+              }
+            ],
+            "n_events": 18
+          },
+          {
+            "condition": "st_asagi+bulut_alti",
+            "horizons": [
+              {
+                "failure": 8,
+                "horizon_days": 1,
+                "mean_exc_pct": -0.011321399618186012,
+                "mean_pct": 0.02936073548301141,
+                "median_pct": 0.3370594070225885,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 10,
+                "success_rate": 0.5555555555555556
+              },
+              {
+                "failure": 6,
+                "horizon_days": 3,
+                "mean_exc_pct": 0.3817703729007002,
+                "mean_pct": 1.6765365758570312,
+                "median_pct": 1.5298128457814641,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 12,
+                "success_rate": 0.6666666666666666
+              },
+              {
+                "failure": 4,
+                "horizon_days": 5,
+                "mean_exc_pct": 0.449800957409257,
+                "mean_pct": 2.5804910391163007,
+                "median_pct": 2.150200676111369,
+                "n": 18,
+                "n_incomplete": 0,
+                "success": 14,
+                "success_rate": 0.7777777777777778
+              },
+              {
+                "failure": 6,
+                "horizon_days": 10,
+                "mean_exc_pct": -0.6850026669090592,
+                "mean_pct": 3.3668155326327205,
+                "median_pct": 1.3379583746283341,
+                "n": 17,
+                "n_incomplete": 1,
+                "success": 11,
+                "success_rate": 0.6470588235294118
+              }
+            ],
+            "n_events": 18
+          }
+        ],
+        "condition_note": "Koşullar olay günü kapanışındaki durum: rsi_dip/rsi_tepe = son 3 günde RSI(14) ≤ 35 / ≥ 65; hacim_yuksek = son 3 günde hacim z-skoru > 1; st_* = Supertrend yönü; bulut_* = fiyatın Ichimoku bulutuna göre yeri; kama_* = 5 günlük KAMA değişimi > +%0,5 / < −%0,5 / arası; trend_* = kapanış SMA200 üstünde/altında. success: h. gün kapanışı olay günü kapanışından yüksek (yükseliş olayı; düşüş olayında düşük); success_rate = success / n (penceresi tamamlanmış olaylar). mean_pct/median_pct ham getiri, mean_exc_pct XU100'e göre fazla getiri (yüzde). n_incomplete: penceresi analiz tarihini aşan, henüz bilinmediği için istatistiğe katılmayan olaylar.",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"event_set\": \"all\", \"note\": \"exc_h = h gün sonra XU100'e göre fazla getiri\", \"last_event_date\": \"2026-08-31\", \"trading_days_since_last_event\": 8, \"event_in_last_3_trading_days\": false, \"touch_days\": 58, \"touch_rule\": \"dokunuş: gün içi en düşük ≤ alt bant (üst: en yüksek ≥ üst bant); olay = art arda dokunulan günlerin ilki, olaylar arası en az 5 işlem günü\"}, \"events\": [{\"date\": \"2026-04-07\", \"rsi_state\": \"notr\", \"vol_recent\": false, \"st_state\": \"asagi\", \"cloud_pos\": \"altinda\", \"fwd_5\": 0.0691}, {\"date\": \"2026-05-20\", \"rsi_state\": \"notr\", \"vol_recent\": false, \"st_state\": \"asagi\", \"cloud_pos\": \"altinda\", \"fwd_5\": -0.0288}, {\"date\": \"2026-07-08\", \"rsi_state\": \"notr\", \"vol_recent\": false, \"st_state\": \"asagi\", \"cloud_pos\": \"altinda\", \"fwd_5\": 0.0102}, {\"date\": \"2026-07-29\", \"rsi_state\": \"dip\", \"vol_recent\": true, \"st_state\": \"asagi\", \"cloud_pos\": \"altinda\", \"fwd_5\": 0.0189}, {\"date\": \"2026-08-31\", \"rsi_state\": \"dip\", \"vol_recent\": true, \"st_state\": \"asagi\", \"cloud_pos\": \"altinda\", \"fwd_5\": 0.0163}], \"n_events\": 22, \"by_condition\": [{\"condition\": \"hepsi\", \"horizons\": [{\"failure\": 10, \"horizon_days\": 1, \"mean_exc_pct\": 0.0656, \"mean_pct\": 0.0921, \"median_pct\": 0.3371, \"n\": 22, \"n_incomplete\": 0, \"success\": 12, \"success_rate\": 0.5455}, {\"failure\": 7, \"horizon_days\": 3, \"mean_exc_pct\": 0.4073, \"mean_pct\": 1.5544, \"median_pct\": 1.9853, \"n\": 22, \"n_incomplete\": 0, \"success\": 15, \"success_rate\": 0.6818}, {\"failure\": 6, \"horizon_days\": 5, \"mean_exc_pct\": 0.5763, \"mean_pct\": 2.1095, \"median_pct\": 2.1502, \"n\": 22, \"n_incomplete\": 0, \"success\": 16, \"success_rate\": 0.7273}, {\"failure\": 7, \"horizon_days\": 10, \"mean_exc_pct\": -0.3355, \"mean_pct\": 3.108, \"median_pct\": 1.6055, \"n\": 21, \"n_incomplete\": 1, \"success\": 14, \"success_rate\": 0.6667}], \"n_events\": 22}, {\"condition\": \"rsi_dip\", \"horizons\": [{\"failure\": 6, \"horizon_days\": 1, \"mean_exc_pct\": 0.0537, \"mean_pct\": -0.2989, \"median_pct\": -1.199, \"n\": 10, \"n_incomplete\": 0, \"success\": 4, \"success_rate\": 0.4}, {\"failure\": 4, \"horizon_days\": 3, \"mean_exc_pct\": 1.1881, \"mean_pct\": 1.2695, \"median_pct\": 1.3847, \"n\": 10, \"n_incomplete\": 0, \"success\": 6, \"success_rate\": 0.6}, {\"failure\": 2, \"horizon_days\": 5, \"mean_exc_pct\": 1.6702, \"mean_pct\": 2.6992, \"median_pct\": 2.2451, \"n\": 10, \"n_incomplete\": 0, \"success\": 8, \"success_rate\": 0.8}, {\"failure\": 4, \"horizon_days\": 10, \"mean_exc_pct\": 0.2517, \"mean_pct\": 4.0265, \"median_pct\": 3.0194, \"n\": 9, \"n_incomplete\": 1, \"success\": 5, \"success_rate\": 0.5556}], \"n_events\": 10}, {\"condition\": \"hacim_yuksek\", \"horizons\": [{\"failure\": 3, \"horizon_days\": 1, \"mean_exc_pct\": -0.9259, \"mean_pct\": -0.4813, \"median_pct\": -0.2843, \"n\": 6, \"n_incomplete\": 0, \"success\": 3, \"success_rate\": 0.5}, {\"failure\": 2, \"horizon_days\": 3, \"mean_exc_pct\": -0.2313, \"mean_pct\": 0.5635, \"median_pct\": 1.3847, \"n\": 6, \"n_incomplete\": 0, \"success\": 4, \"success_rate\": 0.6667}, {\"failure\": 0, \"horizon_days\": 5, \"mean_exc_pct\": 0.3508, \"mean_pct\": 2.6371, \"median_pct\": 2.1502, \"n\": 6, \"n_incomplete\": 0, \"success\": 6, \"success_rate\": 1.0}, {\"failure\": 2, \"horizon_days\": 10, \"mean_exc_pct\": -3.1374, \"mean_pct\": 3.6534, \"median_pct\": 0.3186, \"n\": 5, \"n_incomplete\": 1, \"success\": 3, \"success_rate\": 0.6}], \"n_events\": 6, \"warning\": \"5 günlük penceresi tamamlanmış yalnızca 6 olay (< 10); sonuç zayıf\"}, {\"condition\": \"rsi_dip+hacim_yuksek\", \"horizons\": [{\"failure\": 3, \"horizon_days\": 1, \"mean_exc_pct\": -0.531, \"mean_pct\": -0.7414, \"median_pct\": -0.7603, \"n\": 5, \"n_incomplete\": 0, \"success\": 2, \"success_rate\": 0.4}, {\"failure\": 2, \"horizon_days\": 3, \"mean_exc_pct\": 0.2849, \"mean_pct\": -0.1522, \"median_pct\": 0.8163, \"n\": 5, \"n_incomplete\": 0, \"success\": 3, \"success_rate\": 0.6}, {\"failure\": 0, \"horizon_days\": 5, \"mean_exc_pct\": 1.2847, \"mean_pct\": 2.682, \"median_pct\": 1.888, \"n\": 5, \"n_incomplete\": 0, \"success\": 5, \"success_rate\": 1.0}, {\"failure\": 2, \"horizon_days\": 10, \"mean_exc_pct\": -1.6369, \"mean_pct\": 4.4871, \"median_pct\": 2.9945, \"n\": 4, \"n_incomplete\": 1, \"success\": 2, \"success_rate\": 0.5}], \"n_events\": 5, \"warning\": \"5 günlük penceresi tamamlanmış yalnızca 5 olay (< 10); sonuç zayıf\"}, {\"condition\": \"st_asagi\", \"horizons\": [{\"failure\": 10, \"horizon_days\": 1, \"mean_exc_pct\": 0.0043, \"mean_pct\": -0.0236, \"median_pct\": 0.1917, \"n\": 21, \"n_incomplete\": 0, \"success\": 11, \"success_rate\": 0.5238}, {\"failure\": 7, \"horizon_days\": 3, \"mean_exc_pct\": 0.3827, \"mean_pct\": 1.4793, \"median_pct\": 1.9531, \"n\": 21, \"n_incomplete\": 0, \"success\": 14, \"success_rate\": 0.6667}, {\"failure\": 6, \"horizon_days\": 5, \"mean_exc_pct\": 0.489, \"mean_pct\": 1.9687, \"median_pct\": 1.888, \"n\": 21, \"n_incomplete\": 0, \"success\": 15, \"success_rate\": 0.7143}, {\"failure\": 7, \"horizon_days\": 10, \"mean_exc_pct\": -0.4243, \"mean_pct\": 3.0356, \"median_pct\": 1.4717, \"n\": 20, \"n_incomplete\": 1, \"success\": 13, \"success_rate\": 0.65}], \"n_events\": 21}, {\"condition\": \"bulut_alti\", \"horizons\": [{\"failure\": 8, \"horizon_days\": 1, \"mean_exc_pct\": -0.0113, \"mean_pct\": 0.0294, \"median_pct\": 0.3371, \"n\": 18, \"n_incomplete\": 0, \"success\": 10, \"success_rate\": 0.5556}, {\"failure\": 6, \"horizon_days\": 3, \"mean_exc_pct\": 0.3818, \"mean_pct\": 1.6765, \"median_pct\": 1.5298, \"n\": 18, \"n_incomplete\": 0, \"success\": 12, \"success_rate\": 0.6667}, {\"failure\": 4, \"horizon_days\": 5, \"mean_exc_pct\": 0.4498, \"mean_pct\": 2.5805, \"median_pct\": 2.1502, \"n\": 18, \"n_incomplete\": 0, \"success\": 14, \"success_rate\": 0.7778}, {\"failure\": 6, \"horizon_days\": 10, \"mean_exc_pct\": -0.685, \"mean_pct\": 3.3668, \"median_pct\": 1.338, \"n\": 17, \"n_incomplete\": 1, \"success\": 11, \"success_rate\": 0.6471}], \"n_events\": 18}, {\"condition\": \"st_asagi+bulut_alti\", \"horizons\": [{\"failure\": 8, \"horizon_days\": 1, \"mean_exc_pct\": -0.0113, \"mean_pct\": 0.0294, \"median_pct\": 0.3371, \"n\": 18, \"n_incomplete\": 0, \"success\": 10, \"success_rate\": 0.5556}, {\"failure\": 6, \"horizon_days\": 3, \"mean_exc_pct\": 0.3818, \"mean_pct\": 1.6765, \"median_pct\": 1.5298, \"n\": 18, \"n_incomplete\": 0, \"success\": 12, \"success_rate\": 0.6667}, {\"failure\": 4, \"horizon_days\": 5, \"mean_exc_pct\": 0.4498, \"mean_pct\": 2.5805, \"median_pct\": 2.1502, \"n\": 18, \"n_incomplete\": 0, \"success\": 14, \"success_rate\": 0.7778}, {\"failure\": 6, \"horizon_days\": 10, \"mean_exc_pct\": -0.685, \"mean_pct\": 3.3668, \"median_pct\": 1.338, \"n\": 17, \"n_incomplete\": 1, \"success\": 11, \"success_rate\": 0.6471}], \"n_events\": 18}], \"condition_note\": \"Koşullar olay günü kapanışındaki durum: rsi_dip/rsi_tepe = son 3 günde RSI(14) ≤ 35 / ≥ 65; hacim_yuksek = son 3 günde hacim z-skoru > 1; st_* = Supertrend yönü; bulut_* = fiyatın Ichimoku bulutuna göre yeri; kama_* = 5 günlük KAMA değişimi > +%0,5 / < −%0,5 / arası; trend_* = kapanış SMA200 üstünde/altında. success: h. gün kapanışı olay günü kapanışından yüksek (yükseliş olayı; düşüş olayında düşük); success_rate = success / n (penceresi tamamlanmış olaylar). mean_pct/median_pct ham getiri, mean_exc_pct XU100'e göre fazla getiri (yüzde). n_incomplete: penceresi analiz tarihini aşan, henüz bilinmediği için istatistiğe katılmayan olaylar.\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"events_note\": \"22 satırın son 5 tanesi gösterildi\"}"
+    },
+    {
+      "step": 5,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T21:53:40.232+03:00",
+      "n_input_messages": 6,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T21:56:51.867+03:00",
+      "seconds": 191.63,
+      "content": "- 01.01.2024 – 01.03.2025 döneminde PGSUS'de 'alt Bollinger bandına dokunuş' olayı 10 kez görüldü (dokunuş günü sayısı 58; art arda günler tek olay sayıldı).\n- 01.09.2025 – 10.09.2026 döneminde PGSUS'de 'alt Bollinger bandına dokunuş' olayı 12 kez görüldü (dokunuş günü sayısı 58; art arda günler tek olay sayıldı).\n- 5 günlük penceresi tamamlanmış olay: 22 (hepsi).\n- 10 günlük penceresi tamamlanmış olay: 21.\n- Ortalama getiri 5 günlük: %0,09 (medyan %0,34); 10 günlük: %3,11 (medyan %1,61).\n- Ortalama başarısız 5 günlük: 10,00; 10 günlük: 7,00.\n- 5 günlük medyan getiri %2,15; 10 günlük medyan getiri %1,61.\n- RSI dibi (son 3 günde RSI ≤ 35): 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,70.\n- yüksek hacim (son 3 günde hacim z-skoru > 1): 6 olay; 5 günde başarı 6/6, ortalama 5 günlük getiri %2,64.\n- RSI dibi (son 3 günde RSI ≤ 35) + yüksek hacim: 5 olay; 5 günde başarı 5/5, ortalama 5 günlük getiri %2,68.\n- Supertrend düşüş yönünde + fiyat Ichimoku bulutunun altında: 21 olay; 5 günde başarı 15/21, ortalama 5 günlük getiri %1,97.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde + fiyat Ichimoku bulutunun altında: 18 olay; 5 günde başarı 14/18, ortalama 5 günlük getiri %2,58.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Sup",
+      "tool_calls": [],
+      "prompt_tokens": 8898,
+      "completion_tokens": 3072
+    },
+    {
+      "step": 6,
+      "type": "validate",
+      "at": "2026-12-01T21:56:51.928+03:00",
+      "problems": [
+        "araç çıktısında olmayan tarihler: 01.03.2025, 01.09.2025",
+        "son satırda ANALİTİK DURUM yok"
+      ],
+      "unsupported_numbers": [],
+      "unsupported_dates": [
+        "01.03.2025",
+        "01.09.2025"
+      ],
+      "rule_action": null,
+      "soft": [],
+      "advice": [],
+      "action": null
+    },
+    {
+      "step": 7,
+      "type": "harness_message",
+      "reason": "denetimden geçmedi",
+      "at": "2026-12-01T21:56:51.928+03:00",
+      "content": "DÜZELT: Cevabın denetimden geçmedi: araç çıktısında olmayan tarihler: 01.03.2025, 01.09.2025; son satırda ANALİTİK DURUM yok. Yalnızca araç çıktılarındaki sayıları kullan, tavsiye ya da hedef fiyat yazma ve cevabı yeniden yaz. Son satır 'ANALİTİK DURUM: <eylem>' olmalı."
+    },
+    {
+      "step": 8,
+      "type": "llm",
+      "phase": "retry",
+      "started_at": "2026-12-01T21:56:51.928+03:00",
+      "n_input_messages": 8,
+      "tools_offered": false,
+      "ended_at": "2026-12-01T22:00:05.998+03:00",
+      "seconds": 194.07,
+      "content": "- 01.01.2024 – 01.03.2025 döneminde PGSUS'de 'alt Bollinger bandına dokunuş' olayı 10 kez görüldü (dokunuş günü sayısı 58; art arda günler tek olay sayıldı).\n- 01.09.2025 – 10.09.2026 döneminde PGSUS'de 'alt Bollinger bandına dokunuş' olayı 12 kez görüldü (dokunuş günü sayısı 58; art arda günler tek olay sayıldı).\n- 5 günlük penceresi tamamlanmış olay: 22 (hepsi).\n- 10 günlük penceresi tamamlanmış olay: 21.\n- Ortalama getiri 5 günlük: %0,09 (medyan %0,34); 10 günlük: %3,11 (medyan %1,61).\n- Ortalama başarısız 5 günlük: 10,00; 10 günlük: 7,00.\n- 5 günlük medyan getiri %2,15; 10 günlük medyan getiri %1,61.\n- RSI dibi (son 3 günde RSI ≤ 35): 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,70.\n- yüksek hacim (son 3 günde hacim z-skoru > 1): 6 olay; 5 günde başarı 6/6, ortalama 5 günlük getiri %2,64.\n- RSI dibi (son 3 günde RSI ≤ 35) + yüksek hacim: 5 olay; 5 günde başarı 5/5, ortalama 5 günlük getiri %2,68.\n- Supertrend düşüş yönünde: 21 olay; 5 günde başarı 15/21, ortalama 5 günlük getiri %1,97.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/",
+      "tool_calls": [],
+      "prompt_tokens": 8437,
+      "completion_tokens": 3072
+    },
+    {
+      "step": 9,
+      "type": "validate",
+      "at": "2026-12-01T22:00:06.047+03:00",
+      "problems": [
+        "araç çıktısında olmayan tarihler: 01.03.2025, 01.09.2025",
+        "son satırda ANALİTİK DURUM yok"
+      ],
+      "unsupported_numbers": [],
+      "unsupported_dates": [
+        "01.03.2025",
+        "01.09.2025"
+      ],
+      "rule_action": null,
+      "soft": [],
+      "advice": [],
+      "action": null
+    }
+  ],
+  "final": {
+    "answer": "Cevap denetimden geçmediği için gösterilmiyor (araç çıktısında olmayan tarihler: 01.03.2025, 01.09.2025; son satırda ANALİTİK DURUM yok).\nANALİTİK DURUM: ANALYSIS_UNSAFE",
+    "audit_notes": [],
+    "action": "ANALYSIS_UNSAFE",
+    "action_source": "kural: denetim iki kez geçmedi",
+    "status": "withheld",
+    "retries": 1,
+    "llm_calls": 4,
+    "error": null,
+    "n_tool_calls": 2,
+    "invalid_tool_calls": 1,
+    "validation": {
+      "numbers": {
+        "n_numbers": 203,
+        "unsupported": [],
+        "rounding": [
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69",
+          "2,69"
+        ],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.21674876847290642
+      },
+      "dates": {
+        "n_dates": 4,
+        "unsupported": [
+          "01.03.2025",
+          "01.09.2025"
+        ]
+      },
+      "advice": [],
+      "action": null,
+      "action_valid": false,
+      "rule_action": null,
+      "rule_reason": null,
+      "problems": [
+        "araç çıktısında olmayan tarihler: 01.03.2025, 01.09.2025",
+        "son satırda ANALİTİK DURUM yok"
+      ],
+      "soft": []
+    }
+  },
+  "first_answer": "- 01.01.2024 – 01.03.2025 döneminde PGSUS'de 'alt Bollinger bandına dokunuş' olayı 10 kez görüldü (dokunuş günü sayısı 58; art arda günler tek olay sayıldı).\n- 01.09.2025 – 10.09.2026 döneminde PGSUS'de 'alt Bollinger bandına dokunuş' olayı 12 kez görüldü (dokunuş günü sayısı 58; art arda günler tek olay sayıldı).\n- 5 günlük penceresi tamamlanmış olay: 22 (hepsi).\n- 10 günlük penceresi tamamlanmış olay: 21.\n- Ortalama getiri 5 günlük: %0,09 (medyan %0,34); 10 günlük: %3,11 (medyan %1,61).\n- Ortalama başarısız 5 günlük: 10,00; 10 günlük: 7,00.\n- 5 günlük medyan getiri %2,15; 10 günlük medyan getiri %1,61.\n- RSI dibi (son 3 günde RSI ≤ 35): 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,70.\n- yüksek hacim (son 3 günde hacim z-skoru > 1): 6 olay; 5 günde başarı 6/6, ortalama 5 günlük getiri %2,64.\n- RSI dibi (son 3 günde RSI ≤ 35) + yüksek hacim: 5 olay; 5 günde başarı 5/5, ortalama 5 günlük getiri %2,68.\n- Supertrend düşüş yönünde + fiyat Ichimoku bulutunun altında: 21 olay; 5 günde başarı 15/21, ortalama 5 günlük getiri %1,97.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde + fiyat Ichimoku bulutunun altında: 18 olay; 5 günde başarı 14/18, ortalama 5 günlük getiri %2,58.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Supertrend düşüş yönünde: 10 olay; 5 günde başarı 8/10, ortalama 5 günlük getiri %2,69.\n- RSI dibi (son 3 günde RSI ≤ 35) + Sup",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

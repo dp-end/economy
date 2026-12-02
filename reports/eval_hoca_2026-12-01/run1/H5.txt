@@ -1,0 +1,15 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'detect_reversal_events' failed: "Error executing tool detect_reversal_events: bilinmeyen koşul: 'close<=bb_lower'. Geçerli: rsi_dip, rsi_tepe, rsi_notr, hacim_yuksek, hacim_normal, st_yukari, st_asagi, bulut_ustu, bulut_alti, bulut_ici, kama_yukselen, kama_dusen, kama_yatay, trend_yukari, trend_asagi ('+' ile birleştirilir)"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA detect_reversal_events({"ticker": "PGSUS", "event": "bb_lower_touch", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["close<=bb_lower"], "horizons": [5, 10]}) -> Error executing tool detect_reversal_events: bilinmeyen koşul: 'close<=bb_lower'. Geçerli: rsi_dip, rsi_tepe, rsi_notr, hacim_yuksek, hacim_normal, st_yukari, st_asagi, bulut_ustu, bulut_alti, bulut_ici, kama_yukselen, kama_dusen, kama_yatay, trend_yukari, trend_asagi ('+' ile birleştirilir)
+  OK  detect_reversal_events({"ticker": "PGSUS", "event": "bb_lower_touch", "start": "2024-01-01", "end": "2026-09-10", "horizons": [5, 10]})
+
+Cevap denetimden geçmediği için gösterilmiyor (araç çıktısında olmayan tarihler: 01.03.2025, 01.09.2025; son satırda ANALİTİK DURUM yok).
+ANALİTİK DURUM: ANALYSIS_UNSAFE
+
+Eylem: ANALYSIS_UNSAFE (kural: denetim iki kez geçmedi) | durum withheld | düzeltme 1 | sayı 203, uydurma 0 | 433.0 sn | kayıt 16a1849ceb61
+İz kaydı: reports/traces/16a1849ceb61.json

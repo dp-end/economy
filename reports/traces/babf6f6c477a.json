@@ -1,0 +1,1562 @@
+{
+  "trace_version": 1,
+  "qid": "babf6f6c477a",
+  "started_at": "2026-12-01T13:50:33.339+03:00",
+  "ended_at": "2026-12-01T13:51:35.497+03:00",
+  "latency_seconds": 62.2,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "16e4fac002c389e49a7746f81344e2f76f12fe40",
+    "uncommitted_changes": false
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Analiz tarihinden sonrası yoktur.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD; düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek\n     ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nKRDMD'nin Nisan–Mayıs 2026'daki sert yükselişini analiz et: yükseliş oranı, süresi, RSI seviyesi, Bollinger bandına göre konum ve hacmin 20 günlük ortalamaya oranı. Bu hareket sektörel mi yoksa şirkete özgü mü? Aynı dönemde EREGL ve XU100 ile karşılaştır ve KRDMD'nin sektöre ve endekse göre anormal getirisini hesapla."
+  },
+  "question": "KRDMD'nin Nisan–Mayıs 2026'daki sert yükselişini analiz et: yükseliş oranı, süresi, RSI seviyesi, Bollinger bandına göre konum ve hacmin 20 günlük ortalamaya oranı. Bu hareket sektörel mi yoksa şirkete özgü mü? Aynı dönemde EREGL ve XU100 ile karşılaştır ve KRDMD'nin sektöre ve endekse göre anormal getirisini hesapla.",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T13:50:33.350+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T13:51:00.033+03:00",
+      "seconds": 26.68,
+      "content": "\n\n\n\n",
+      "tool_calls": [
+        {
+          "id": "cb90ce6e-96d7-4aeb-abe1-f885bd8c2dbf",
+          "name": "detect_reversal_events",
+          "arguments": "{\"ticker\": \"KRDMD\", \"event\": \"rsi_dip+hacim_yuksek\", \"start\": \"2026-04-01\", \"end\": \"2026-06-01\", \"conditions\": [\"rsi_dip+hacim_yuksek\"]}"
+        },
+        {
+          "id": "cbfd06b1-61c3-42c3-b82e-1ea7348f3c84",
+          "name": "calculate_indicators",
+          "arguments": "{\"ticker\": \"KRDMD\", \"start\": \"2026-04-01\", \"end\": \"2026-06-01\", \"indicators\": [\"rsi_14\", \"st_dir\", \"cloud_state\", \"bb_lower\", \"bb_upper\", \"kama_slope\"]}"
+        },
+        {
+          "id": "38429b03-23e0-4f68-99a4-a61537fab34f",
+          "name": "rank_sector_relative_strength",
+          "arguments": "{\"sector\": \"enerji\", \"horizon\": 20, \"date\": \"2026-06-01\"}"
+        },
+        {
+          "id": "472959b4-8c98-44e2-8178-10a846fae9b6",
+          "name": "get_fundamental_metrics",
+          "arguments": "{\"ticker\": \"KRDMD\", \"asof\": \"2026-06-01\"}"
+        },
+        {
+          "id": "6e5dc827-4e55-4875-8b17-f7707229f174",
+          "name": "calculate_fundamental_change",
+          "arguments": "{\"ticker\": \"KRDMD\", \"start\": \"2026-03-01\", \"end\": \"2026-06-01\"}"
+        }
+      ],
+      "prompt_tokens": 3680,
+      "completion_tokens": 314
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "cb90ce6e-96d7-4aeb-abe1-f885bd8c2dbf",
+      "started_at": "2026-12-01T13:51:00.033+03:00",
+      "ended_at": "2026-12-01T13:51:00.170+03:00",
+      "name": "detect_reversal_events",
+      "arguments": "{\"ticker\": \"KRDMD\", \"event\": \"rsi_dip+hacim_yuksek\", \"start\": \"2026-04-01\", \"end\": \"2026-06-01\", \"conditions\": [\"rsi_dip+hacim_yuksek\"]}",
+      "args": {
+        "ticker": "KRDMD",
+        "event": "rsi_dip+hacim_yuksek",
+        "start": "2026-04-01",
+        "end": "2026-06-01",
+        "conditions": [
+          "rsi_dip+hacim_yuksek"
+        ]
+      },
+      "dates": {
+        "start": "2026-04-01",
+        "end": "2026-06-01"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": false,
+      "error": "Error executing tool detect_reversal_events: bilinmeyen olay: 'rsi_dip+hacim_yuksek'. Geçerli: bb_lower_reentry, bb_lower_touch, bb_mid_hold_down, bb_mid_hold_up, bb_upper_reentry, bb_upper_touch, cloud_break_down, cloud_break_up, cloud_reject_down, cloud_reject_up, cloud_return_from_above, cloud_return_from_below, kama_turn_down, kama_turn_up, resistance_break, resistance_touch, rsi_overbought_exit, rsi_oversold_exit, supertrend_down, supertrend_up, support_break, support_touch",
+      "over_budget": false,
+      "output_model": null,
+      "output_full": null,
+      "message_to_model": "HATA: Error executing tool detect_reversal_events: bilinmeyen olay: 'rsi_dip+hacim_yuksek'. Geçerli: bb_lower_reentry, bb_lower_touch, bb_mid_hold_down, bb_mid_hold_up, bb_upper_reentry, bb_upper_touch, cloud_break_down, cloud_break_up, cloud_reject_down, cloud_reject_up, cloud_return_from_above, cloud_return_from_below, kama_turn_down, kama_turn_up, resistance_break, resistance_touch, rsi_overbought_exit, rsi_oversold_exit, supertrend_down, supertrend_up, support_break, support_touch"
+    },
+    {
+      "step": 3,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "cbfd06b1-61c3-42c3-b82e-1ea7348f3c84",
+      "started_at": "2026-12-01T13:51:00.170+03:00",
+      "ended_at": "2026-12-01T13:51:00.374+03:00",
+      "name": "calculate_indicators",
+      "arguments": "{\"ticker\": \"KRDMD\", \"start\": \"2026-04-01\", \"end\": \"2026-06-01\", \"indicators\": [\"rsi_14\", \"st_dir\", \"cloud_state\", \"bb_lower\", \"bb_upper\", \"kama_slope\"]}",
+      "args": {
+        "ticker": "KRDMD",
+        "start": "2026-04-01",
+        "end": "2026-06-01",
+        "indicators": [
+          "rsi_14",
+          "st_dir",
+          "cloud_state",
+          "bb_lower",
+          "bb_upper",
+          "kama_slope"
+        ]
+      },
+      "dates": {
+        "start": "2026-04-01",
+        "end": "2026-06-01"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "KRDMD",
+          "indicators": [
+            "rsi_14",
+            "st_dir",
+            "cloud_state",
+            "bb_lower",
+            "bb_upper",
+            "kama_slope"
+          ]
+        },
+        "rows": [
+          {
+            "Close": 37.48,
+            "bb_lower": 34.4508,
+            "bb_upper": 44.7652,
+            "cloud_state": 1.0,
+            "date": "2026-05-21",
+            "kama_slope": -0.0031,
+            "rsi_14": 46.0596,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 40.88,
+            "bb_lower": 34.9245,
+            "bb_upper": 44.7695,
+            "cloud_state": 1.0,
+            "date": "2026-05-22",
+            "kama_slope": -0.0003,
+            "rsi_14": 56.1624,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 40.02,
+            "bb_lower": 35.4174,
+            "bb_upper": 44.6626,
+            "cloud_state": 1.0,
+            "date": "2026-05-25",
+            "kama_slope": -0.0003,
+            "rsi_14": 53.4362,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 39.74,
+            "bb_lower": 35.7929,
+            "bb_upper": 44.5751,
+            "cloud_state": 1.0,
+            "date": "2026-05-26",
+            "kama_slope": -0.0034,
+            "rsi_14": 52.5419,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 40.58,
+            "bb_lower": 36.2424,
+            "bb_upper": 44.4936,
+            "cloud_state": 1.0,
+            "date": "2026-06-01",
+            "kama_slope": -0.002,
+            "rsi_14": 54.9763,
+            "st_dir": -1.0
+          }
+        ],
+        "n_rows": 38,
+        "truncated_warning": "",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "rows_note": "38 satırın son 5 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "KRDMD",
+          "indicators": [
+            "rsi_14",
+            "st_dir",
+            "cloud_state",
+            "bb_lower",
+            "bb_upper",
+            "kama_slope"
+          ]
+        },
+        "rows": [
+          {
+            "Close": 32.08,
+            "bb_lower": 28.439332171548283,
+            "bb_upper": 31.786667828451716,
+            "cloud_state": 1.0,
+            "date": "2026-04-01",
+            "kama_slope": 0.0008791503762179964,
+            "rsi_14": 58.97923552359148,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 31.68,
+            "bb_lower": 28.386942723654208,
+            "bb_upper": 32.00105727634579,
+            "cloud_state": 1.0,
+            "date": "2026-04-02",
+            "kama_slope": 0.001408179735352011,
+            "rsi_14": 56.77398476550547,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 31.9,
+            "bb_lower": 28.309723953828257,
+            "bb_upper": 32.20427604617174,
+            "cloud_state": 1.0,
+            "date": "2026-04-03",
+            "kama_slope": 0.003583382315580863,
+            "rsi_14": 57.710550460298634,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 34.14,
+            "bb_lower": 27.94647488709189,
+            "bb_upper": 33.03352511290811,
+            "cloud_state": 1.0,
+            "date": "2026-04-06",
+            "kama_slope": 0.013548906044658526,
+            "rsi_14": 65.82881357153913,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 33.44,
+            "bb_lower": 27.858254889140532,
+            "bb_upper": 33.49574511085947,
+            "cloud_state": 1.0,
+            "date": "2026-04-07",
+            "kama_slope": 0.011100715267761574,
+            "rsi_14": 61.834029199796554,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 34.38,
+            "bb_lower": 27.585961087325522,
+            "bb_upper": 34.06203891267448,
+            "cloud_state": 1.0,
+            "date": "2026-04-08",
+            "kama_slope": 0.015623805970287785,
+            "rsi_14": 64.91321168601397,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.68,
+            "bb_lower": 26.98770321145603,
+            "bb_upper": 35.23629678854396,
+            "cloud_state": 1.0,
+            "date": "2026-04-09",
+            "kama_slope": 0.03897405780614793,
+            "rsi_14": 71.06460148495637,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.1,
+            "bb_lower": 26.763295008303068,
+            "bb_upper": 36.04070499169693,
+            "cloud_state": 1.0,
+            "date": "2026-04-10",
+            "kama_slope": 0.017763276685800022,
+            "rsi_14": 67.83486253105026,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.1,
+            "bb_lower": 26.754781499673342,
+            "bb_upper": 36.70921850032666,
+            "cloud_state": 1.0,
+            "date": "2026-04-13",
+            "kama_slope": 0.01573273892056637,
+            "rsi_14": 67.83486253105026,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 35.4,
+            "bb_lower": 26.84465284334017,
+            "bb_upper": 37.157347156659824,
+            "cloud_state": 1.0,
+            "date": "2026-04-14",
+            "kama_slope": 0.004322363928149331,
+            "rsi_14": 63.77770037648636,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.46,
+            "bb_lower": 26.770470163941404,
+            "bb_upper": 37.75552983605859,
+            "cloud_state": 1.0,
+            "date": "2026-04-15",
+            "kama_slope": 0.007512546171446699,
+            "rsi_14": 66.99668896753849,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 35.72,
+            "bb_lower": 26.943315868885463,
+            "bb_upper": 38.14068413111454,
+            "cloud_state": 1.0,
+            "date": "2026-04-16",
+            "kama_slope": 0.0031967218183834856,
+            "rsi_14": 62.80084396408222,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.9,
+            "bb_lower": 27.206766729809225,
+            "bb_upper": 38.62723327019078,
+            "cloud_state": 1.0,
+            "date": "2026-04-17",
+            "kama_slope": 0.007679617751628509,
+            "rsi_14": 66.4130434022789,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.7,
+            "bb_lower": 27.432721922582132,
+            "bb_upper": 39.04127807741786,
+            "cloud_state": 1.0,
+            "date": "2026-04-20",
+            "kama_slope": 0.0029444070414774703,
+            "rsi_14": 65.25641326195966,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.1,
+            "bb_lower": 27.944856650146956,
+            "bb_upper": 39.21114334985303,
+            "cloud_state": 1.0,
+            "date": "2026-04-21",
+            "kama_slope": 0.0018369432833025279,
+            "rsi_14": 61.7802760904756,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.16,
+            "bb_lower": 28.511273281018795,
+            "bb_upper": 39.31672671898121,
+            "cloud_state": 1.0,
+            "date": "2026-04-22",
+            "kama_slope": 0.0012019742685762669,
+            "rsi_14": 61.99827868295451,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.86,
+            "bb_lower": 29.280413950642192,
+            "bb_upper": 39.341586049357794,
+            "cloud_state": 1.0,
+            "date": "2026-04-24",
+            "kama_slope": 0.00031906141397586296,
+            "rsi_14": 64.53954341324479,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.9,
+            "bb_lower": 30.075002710910226,
+            "bb_upper": 39.296997289089774,
+            "cloud_state": 1.0,
+            "date": "2026-04-27",
+            "kama_slope": 0.0011391919878844803,
+            "rsi_14": 64.68487300289834,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 36.84,
+            "bb_lower": 31.148075433957324,
+            "bb_upper": 38.99592456604267,
+            "cloud_state": 1.0,
+            "date": "2026-04-28",
+            "kama_slope": 0.0009647676983350895,
+            "rsi_14": 64.25944834395312,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 37.7,
+            "bb_lower": 31.829410992034802,
+            "bb_upper": 38.994589007965196,
+            "cloud_state": 1.0,
+            "date": "2026-04-29",
+            "kama_slope": 0.006745337193994061,
+            "rsi_14": 67.55342608068756,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 38.52,
+            "bb_lower": 32.25094157384734,
+            "bb_upper": 39.21705842615265,
+            "cloud_state": 1.0,
+            "date": "2026-04-30",
+            "kama_slope": 0.007515923699446647,
+            "rsi_14": 70.35859063020067,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 39.08,
+            "bb_lower": 32.858040049539596,
+            "bb_upper": 39.3499599504604,
+            "cloud_state": 1.0,
+            "date": "2026-05-04",
+            "kama_slope": 0.019462376663741843,
+            "rsi_14": 72.1306382058385,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 40.28,
+            "bb_lower": 33.39456844409331,
+            "bb_upper": 39.6514315559067,
+            "cloud_state": 1.0,
+            "date": "2026-05-05",
+            "kama_slope": 0.022115413550662932,
+            "rsi_14": 75.50937457496462,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 39.9,
+            "bb_lower": 33.5551750661326,
+            "bb_upper": 40.0668249338674,
+            "cloud_state": 1.0,
+            "date": "2026-05-06",
+            "kama_slope": 0.01270008238390341,
+            "rsi_14": 72.51144864384176,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 39.8,
+            "bb_lower": 34.01291335165523,
+            "bb_upper": 40.24508664834478,
+            "cloud_state": 1.0,
+            "date": "2026-05-07",
+            "kama_slope": 0.014869041530041871,
+            "rsi_14": 71.70464398721772,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 40.52,
+            "bb_lower": 34.25458899228778,
+            "bb_upper": 40.61741100771222,
+            "cloud_state": 1.0,
+            "date": "2026-05-08",
+            "kama_slope": 0.01680886537019899,
+            "rsi_14": 73.95191187903937,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 44.16,
+            "bb_lower": 33.510000000000886,
+            "bb_upper": 42.10999999999912,
+            "cloud_state": 1.0,
+            "date": "2026-05-11",
+            "kama_slope": 0.04580379691333181,
+            "rsi_14": 81.81516959620969,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 44.92,
+            "bb_lower": 33.032027304153395,
+            "bb_upper": 43.4699726958466,
+            "cloud_state": 1.0,
+            "date": "2026-05-12",
+            "kama_slope": 0.0357989638246996,
+            "rsi_14": 82.97104630820643,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 42.76,
+            "bb_lower": 33.112713496809704,
+            "bb_upper": 44.05528650319029,
+            "cloud_state": 1.0,
+            "date": "2026-05-13",
+            "kama_slope": 0.0017411182159785543,
+            "rsi_14": 69.45810132668103,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 42.8,
+            "bb_lower": 33.39389784266582,
+            "bb_upper": 44.51410215733418,
+            "cloud_state": 1.0,
+            "date": "2026-05-14",
+            "kama_slope": 0.0014374060258313115,
+            "rsi_14": 69.5569798791592,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 41.98,
+            "bb_lower": 33.64454030540081,
+            "bb_upper": 44.8154596945992,
+            "cloud_state": 1.0,
+            "date": "2026-05-15",
+            "kama_slope": -0.0006842136774222185,
+            "rsi_14": 64.9171300555976,
+            "st_dir": 1.0
+          },
+          {
+            "Close": 39.2,
+            "bb_lower": 34.054942512928825,
+            "bb_upper": 44.75305748707117,
+            "cloud_state": 1.0,
+            "date": "2026-05-18",
+            "kama_slope": -0.0003685147799182831,
+            "rsi_14": 52.20329082711621,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 40.2,
+            "bb_lower": 34.336769500491016,
+            "bb_upper": 44.80123049950899,
+            "cloud_state": 1.0,
+            "date": "2026-05-20",
+            "kama_slope": -0.00023728319884097626,
+            "rsi_14": 55.57380681718884,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 37.48,
+            "bb_lower": 34.450800760103206,
+            "bb_upper": 44.7651992398968,
+            "cloud_state": 1.0,
+            "date": "2026-05-21",
+            "kama_slope": -0.0030625211794995666,
+            "rsi_14": 46.05960803854473,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 40.88,
+            "bb_lower": 34.92454085847409,
+            "bb_upper": 44.769459141525914,
+            "cloud_state": 1.0,
+            "date": "2026-05-22",
+            "kama_slope": -0.0003181944689654159,
+            "rsi_14": 56.16244026341655,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 40.02,
+            "bb_lower": 35.41736006161068,
+            "bb_upper": 44.66263993838932,
+            "cloud_state": 1.0,
+            "date": "2026-05-25",
+            "kama_slope": -0.0003387726960011328,
+            "rsi_14": 53.43617193087043,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 39.74,
+            "bb_lower": 35.79294363507004,
+            "bb_upper": 44.57505636492997,
+            "cloud_state": 1.0,
+            "date": "2026-05-26",
+            "kama_slope": -0.00344730565594753,
+            "rsi_14": 52.541893790638085,
+            "st_dir": -1.0
+          },
+          {
+            "Close": 40.58,
+            "bb_lower": 36.242423191844324,
+            "bb_upper": 44.493576808155666,
+            "cloud_state": 1.0,
+            "date": "2026-06-01",
+            "kama_slope": -0.001992036687501364,
+            "rsi_14": 54.97625399765994,
+            "st_dir": -1.0
+          }
+        ],
+        "n_rows": 38,
+        "truncated_warning": "",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"KRDMD\", \"indicators\": [\"rsi_14\", \"st_dir\", \"cloud_state\", \"bb_lower\", \"bb_upper\", \"kama_slope\"]}, \"rows\": [{\"Close\": 37.48, \"bb_lower\": 34.4508, \"bb_upper\": 44.7652, \"cloud_state\": 1.0, \"date\": \"2026-05-21\", \"kama_slope\": -0.0031, \"rsi_14\": 46.0596, \"st_dir\": -1.0}, {\"Close\": 40.88, \"bb_lower\": 34.9245, \"bb_upper\": 44.7695, \"cloud_state\": 1.0, \"date\": \"2026-05-22\", \"kama_slope\": -0.0003, \"rsi_14\": 56.1624, \"st_dir\": -1.0}, {\"Close\": 40.02, \"bb_lower\": 35.4174, \"bb_upper\": 44.6626, \"cloud_state\": 1.0, \"date\": \"2026-05-25\", \"kama_slope\": -0.0003, \"rsi_14\": 53.4362, \"st_dir\": -1.0}, {\"Close\": 39.74, \"bb_lower\": 35.7929, \"bb_upper\": 44.5751, \"cloud_state\": 1.0, \"date\": \"2026-05-26\", \"kama_slope\": -0.0034, \"rsi_14\": 52.5419, \"st_dir\": -1.0}, {\"Close\": 40.58, \"bb_lower\": 36.2424, \"bb_upper\": 44.4936, \"cloud_state\": 1.0, \"date\": \"2026-06-01\", \"kama_slope\": -0.002, \"rsi_14\": 54.9763, \"st_dir\": -1.0}], \"n_rows\": 38, \"truncated_warning\": \"\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"rows_note\": \"38 satırın son 5 tanesi gösterildi\"}"
+    },
+    {
+      "step": 4,
+      "type": "tool",
+      "call_index": 2,
+      "tool_call_id": "38429b03-23e0-4f68-99a4-a61537fab34f",
+      "started_at": "2026-12-01T13:51:00.374+03:00",
+      "ended_at": "2026-12-01T13:51:00.375+03:00",
+      "name": "rank_sector_relative_strength",
+      "arguments": "{\"sector\": \"enerji\", \"horizon\": 20, \"date\": \"2026-06-01\"}",
+      "args": {
+        "sector": "enerji",
+        "horizon": 20,
+        "date": "2026-06-01"
+      },
+      "dates": {
+        "date": "2026-06-01"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": false,
+      "error": "Error executing tool rank_sector_relative_strength: bilinmeyen sektör grubu: 'enerji'. Geçerli: Automotive & Durables, Banking, Chemicals & Energy, Construction RE & Utilities, Healthcare, Metals & Mining, Other Financials, Retail & Consumer, Tech Telecom & Defense, Transportation (Türkçe adlar da olur, ör. perakende, banka) ya da tickers=[...] verin",
+      "over_budget": false,
+      "output_model": null,
+      "output_full": null,
+      "message_to_model": "HATA: Error executing tool rank_sector_relative_strength: bilinmeyen sektör grubu: 'enerji'. Geçerli: Automotive & Durables, Banking, Chemicals & Energy, Construction RE & Utilities, Healthcare, Metals & Mining, Other Financials, Retail & Consumer, Tech Telecom & Defense, Transportation (Türkçe adlar da olur, ör. perakende, banka) ya da tickers=[...] verin"
+    },
+    {
+      "step": 5,
+      "type": "tool",
+      "call_index": 3,
+      "tool_call_id": "472959b4-8c98-44e2-8178-10a846fae9b6",
+      "started_at": "2026-12-01T13:51:00.375+03:00",
+      "ended_at": "2026-12-01T13:51:00.882+03:00",
+      "name": "get_fundamental_metrics",
+      "arguments": "{\"ticker\": \"KRDMD\", \"asof\": \"2026-06-01\"}",
+      "args": {
+        "ticker": "KRDMD",
+        "asof": "2026-06-01"
+      },
+      "dates": {
+        "asof": "2026-06-01"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "asof": "2026-06-01",
+        "cash_conversion": 1.2386,
+        "current_ratio": 1.4475,
+        "debt_to_equity": 0.0877,
+        "ebitda": 1960122406.3885,
+        "ebitda_margin_ttm": 0.1146,
+        "ebitda_ttm": 8026632684.0185,
+        "ebitda_yoy": 0.3486,
+        "equity": 93413440374.2448,
+        "event_day": "2026-05-11",
+        "fcf_ttm": 4452290607.3306,
+        "financial": false,
+        "gross_profit": 1329187334.7594,
+        "leverage": 1.5115,
+        "loss": false,
+        "nd_ebitda": 0.4542,
+        "net_debt": 3645828118.5815,
+        "net_income": 24519649.8247,
+        "net_margin": 0.0016,
+        "ni_qoq": 1.0326,
+        "ni_yoy": 1.0126,
+        "ocf_ttm": 9942153982.6996,
+        "op_income": 757013962.8619,
+        "period_end": "2026-03-31",
+        "pit_dropped": "",
+        "publish_time": "2026-05-08 18:51:38",
+        "quick_ratio": 0.6111,
+        "revenue": 15475165553.6743,
+        "revenue_ttm": 70032010510.7147,
+        "roa": 0.0008,
+        "roe_q": 0.0003,
+        "roe_ttm": 0.0012,
+        "source": "Fintables (elle indirilen Excel), yayın zamanı KAP",
+        "tercile": "ust",
+        "ticker": "KRDMD",
+        "total_assets": 141195154678.6744,
+        "unit_flow": "TL@2026-03",
+        "unit_stock": "TL@2026-03",
+        "valuation": {
+          "cpi_month": "2026-04-01",
+          "date": "2026-06-01",
+          "ev_ebitda": 4.2222,
+          "market_cap": 31661571144.928,
+          "pb": 0.3253,
+          "pe": 264.2493,
+          "pe_reported": 275.3004,
+          "val_dropped": ""
+        },
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "asof": "2026-06-01",
+        "cash_conversion": 1.238645690426942,
+        "current_ratio": 1.4475095111168867,
+        "debt_to_equity": 0.08766829661753553,
+        "ebitda": 1960122406.3884676,
+        "ebitda_margin_ttm": 0.11461376912477028,
+        "ebitda_ttm": 8026632684.01854,
+        "ebitda_yoy": 0.3486270715377169,
+        "equity": 93413440374.24478,
+        "event_day": "2026-05-11 00:00:00",
+        "fcf_ttm": 4452290607.330635,
+        "financial": false,
+        "gross_profit": 1329187334.7593536,
+        "leverage": 1.5115079169871108,
+        "loss": false,
+        "nd_ebitda": 0.45421638962506844,
+        "net_debt": 3645828118.581474,
+        "net_income": 24519649.82473528,
+        "net_margin": 0.001584451535571041,
+        "ni_qoq": 1.0326323485682924,
+        "ni_yoy": 1.0126479236496508,
+        "note": "Banka/sigorta/aracı kurumda ciro ve brüt kâr yoktur; ortak ölçüler net kâr, özkaynak, toplam varlık. Değerler analiz gününde bilinebilenlerdir: enflasyon muhasebesi (TMS 29) uygulayan şirketlerin sonradan düzeltilmiş 2022/4-2023/3 rakamları ancak yayınlandıkları günden sonra kullanılır; yıllık ve çeyreklik değişimler aynı birimdeki iki rakamla hesaplanır. TL tutarları analiz gününde görünen son raporun parasıyla (2022/9 ve öncesi nominal); birimler unit_flow (gelir) ve unit_stock (bilanço) alanlarında, ör. 'TL@2026-09' Eylül 2026 TL'si. Boş değerlerin nedeni pit_dropped alanında. tercile: açıklama günündeki sınıf; eşikler bir önceki çeyrekte o güne kadar açıklanmış en az 15 hissenin yıllık net kâr değişiminin 1/3 ve 2/3 noktaları (sektör içi değil). Tanımlar: FAVÖK = brüt kâr − genel yönetim − pazarlama − Ar-Ge giderleri + amortisman (şirketlerin açıkladığı tanım); net borç = finansal borç − nakit − kısa vadeli finansal yatırım; *_ttm son 12 ay; roa ve roe_ttm son 12 ay net kâr / dönem sonu varlık ve özkaynak; nakit dönüşümü = işletme nakit akışı / FAVÖK. Banka, sigorta, aracı kurum ve KCHOL (banka konsolide eden holding) için FAVÖK, net borç, likidite ve nakit akışı hesaplanmaz. valuation: F/K = piyasa değeri / son 12 ay net kâr, PD/DD = piyasa değeri / ana ortaklık özkaynağı, FD/FAVÖK = (piyasa değeri + net borç + azınlık payları) / son 12 ay FAVÖK; kâr, FAVÖK ve özkaynak analiz gününe kadar yayınlanmış son TÜFE ile o günün parasına taşınır; pe_reported raporun parasıyla (ekranda görünen); payda ≤ 0 ise boş.",
+        "ocf_ttm": 9942153982.699604,
+        "op_income": 757013962.8619351,
+        "period_end": "2026-03-31 00:00:00",
+        "pit_dropped": "",
+        "publish_time": "2026-05-08 18:51:38",
+        "quick_ratio": 0.6110985925212529,
+        "revenue": 15475165553.674273,
+        "revenue_ttm": 70032010510.71469,
+        "roa": 0.0008145275098902419,
+        "roe_q": 0.0002624852454475667,
+        "roe_ttm": 0.001231164779802898,
+        "source": "Fintables (elle indirilen Excel), yayın zamanı KAP",
+        "tercile": "ust",
+        "ticker": "KRDMD",
+        "total_assets": 141195154678.6744,
+        "unit_flow": "TL@2026-03",
+        "unit_stock": "TL@2026-03",
+        "valuation": {
+          "cpi_month": "2026-04-01 00:00:00",
+          "date": "2026-06-01 00:00:00",
+          "ev_ebitda": 4.2222047335704955,
+          "market_cap": 31661571144.928,
+          "pb": 0.3253343924984061,
+          "pe": 264.2492685264195,
+          "pe_reported": 275.3004439945533,
+          "val_dropped": ""
+        },
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"asof\": \"2026-06-01\", \"cash_conversion\": 1.2386, \"current_ratio\": 1.4475, \"debt_to_equity\": 0.0877, \"ebitda\": 1960122406.3885, \"ebitda_margin_ttm\": 0.1146, \"ebitda_ttm\": 8026632684.0185, \"ebitda_yoy\": 0.3486, \"equity\": 93413440374.2448, \"event_day\": \"2026-05-11\", \"fcf_ttm\": 4452290607.3306, \"financial\": false, \"gross_profit\": 1329187334.7594, \"leverage\": 1.5115, \"loss\": false, \"nd_ebitda\": 0.4542, \"net_debt\": 3645828118.5815, \"net_income\": 24519649.8247, \"net_margin\": 0.0016, \"ni_qoq\": 1.0326, \"ni_yoy\": 1.0126, \"ocf_ttm\": 9942153982.6996, \"op_income\": 757013962.8619, \"period_end\": \"2026-03-31\", \"pit_dropped\": \"\", \"publish_time\": \"2026-05-08 18:51:38\", \"quick_ratio\": 0.6111, \"revenue\": 15475165553.6743, \"revenue_ttm\": 70032010510.7147, \"roa\": 0.0008, \"roe_q\": 0.0003, \"roe_ttm\": 0.0012, \"source\": \"Fintables (elle indirilen Excel), yayın zamanı KAP\", \"tercile\": \"ust\", \"ticker\": \"KRDMD\", \"total_assets\": 141195154678.6744, \"unit_flow\": \"TL@2026-03\", \"unit_stock\": \"TL@2026-03\", \"valuation\": {\"cpi_month\": \"2026-04-01\", \"date\": \"2026-06-01\", \"ev_ebitda\": 4.2222, \"market_cap\": 31661571144.928, \"pb\": 0.3253, \"pe\": 264.2493, \"pe_reported\": 275.3004, \"val_dropped\": \"\"}, \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 6,
+      "type": "tool",
+      "call_index": 4,
+      "tool_call_id": "6e5dc827-4e55-4875-8b17-f7707229f174",
+      "started_at": "2026-12-01T13:51:00.882+03:00",
+      "ended_at": "2026-12-01T13:51:00.936+03:00",
+      "name": "calculate_fundamental_change",
+      "arguments": "{\"ticker\": \"KRDMD\", \"start\": \"2026-03-01\", \"end\": \"2026-06-01\"}",
+      "args": {
+        "ticker": "KRDMD",
+        "start": "2026-03-01",
+        "end": "2026-06-01"
+      },
+      "dates": {
+        "start": "2026-03-01",
+        "end": "2026-06-01"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "asof": "2026-06-01",
+        "last_quarter": {
+          "event_day": "2026-05-11",
+          "improving": true,
+          "period_end": "2026-03-31",
+          "trading_days_since_disclosure": 11
+        },
+        "quarters": {
+          "columns": [
+            "period_end",
+            "publish_time",
+            "event_day",
+            "ebitda_margin_q",
+            "ebitda_margin_chg",
+            "nd_ebitda",
+            "deleveraging",
+            "improving",
+            "complete_20",
+            "ab_xu100_1_pct",
+            "ab_xu100_5_pct",
+            "ab_xu100_20_pct",
+            "ab_sector_1_pct",
+            "ab_sector_5_pct",
+            "ab_sector_20_pct",
+            "window_end_20"
+          ],
+          "rows": [
+            [
+              "2025-12-31",
+              "2026-03-10 18:56:52",
+              "2026-03-11",
+              0.1438,
+              0.0642,
+              0.8441,
+              -0.3988,
+              false,
+              true,
+              -1.84,
+              -1.02,
+              6.61,
+              0.72,
+              2.97,
+              19.7,
+              null
+            ],
+            [
+              "2026-03-31",
+              "2026-05-08 18:51:38",
+              "2026-05-11",
+              0.1267,
+              0.0496,
+              0.4542,
+              0.8947,
+              true,
+              false,
+              8.51,
+              8.22,
+              null,
+              6.83,
+              1.6,
+              null,
+              null
+            ]
+          ]
+        },
+        "reaction_note": "Tepki (reaction): KAP açıklamasından sonraki ilk işlem günü (event_day, tepki günü) dahil; pencere açıklamadan önceki kapanıştan başlar: 1 gün = tepki günü, 5 gün = tepki günü + 4, 20 gün = tepki günü + 19 işlem günü. ret = ham getiri, ab_xu100 = hisse - XU100, ab_sector = hisse - aynı akran grubundaki diğer hisselerin eşit ağırlıklı ortalaması (yüzde; R4 ile aynı). complete_h false: pencere analiz tarihinden sonra kapanır, getiri verilmez ve özete katılmaz; window_end_h pencerenin kapandığı gün. ebitda_margin_chg = çeyreklik FAVÖK marjı - geçen yılın aynı çeyreği; deleveraging = geçen yılın aynı çeyreğindeki Net Borç/FAVÖK - bugünkü (+ = düştü); nd_ebitda negatifse şirket net nakitte. improving = FAVÖK marjı yıllık arttı VE Net Borç/FAVÖK yıllık düştü (R4 §8 ölçüleri); biri bilinmiyorsa null. last_quarter: seçilen son çeyrek; trading_days_since_disclosure = tepki gününden sonra analiz gününe kadar (dahil) geçen işlem günü.",
+        "reaction_summary": [
+          {
+            "group": "iyilesen",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": 6.8256,
+                "mean_ab_xu100_pct": 8.5126,
+                "n": 1
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": 1.6042,
+                "mean_ab_xu100_pct": 8.2176,
+                "n": 1
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": null,
+                "mean_ab_xu100_pct": null,
+                "n": 0
+              }
+            ],
+            "n_quarters": 1
+          },
+          {
+            "group": "diger",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": 0.7199,
+                "mean_ab_xu100_pct": -1.841,
+                "n": 1
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": 2.9749,
+                "mean_ab_xu100_pct": -1.0175,
+                "n": 1
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": 19.702,
+                "mean_ab_xu100_pct": 6.6105,
+                "n": 1
+              }
+            ],
+            "n_quarters": 1
+          },
+          {
+            "group": "bilinmiyor",
+            "n_quarters": 0
+          }
+        ],
+        "selection": "KAP tepki günü 2026-03-01 - 2026-06-01 arasında açıklanan 2 çeyrek",
+        "ticker": "KRDMD",
+        "warnings": [
+          "İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.",
+          "Az çeyrek (iyilesen 1, diger 1 < 10); karşılaştırma yalnızca betimleyici.",
+          "20 günlük penceresi analiz tarihinde henüz kapanmamış çeyrek: 2026-03-31 (boş bırakıldı, özete katılmadı)."
+        ],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "asof": "2026-06-01",
+        "last_quarter": {
+          "event_day": "2026-05-11",
+          "improving": true,
+          "period_end": "2026-03-31 00:00:00",
+          "trading_days_since_disclosure": 11
+        },
+        "note": "Değerler analiz gününde bilinebilenlerdir: enflasyon muhasebesi (TMS 29) uygulayan şirketlerin sonradan düzeltilmiş 2022/4-2023/3 rakamları ancak yayınlandıkları günden sonra kullanılır; yıllık ve çeyreklik değişimler aynı birimdeki iki rakamla hesaplanır. TL tutarları analiz gününde görünen son raporun parasıyla (2022/9 ve öncesi nominal); birimler unit_flow (gelir) ve unit_stock (bilanço) alanlarında, ör. 'TL@2026-09' Eylül 2026 TL'si. Boş değerlerin nedeni pit_dropped alanında. tercile: açıklama günündeki sınıf; eşikler bir önceki çeyrekte o güne kadar açıklanmış en az 15 hissenin yıllık net kâr değişiminin 1/3 ve 2/3 noktaları (sektör içi değil). Tanımlar: FAVÖK = brüt kâr − genel yönetim − pazarlama − Ar-Ge giderleri + amortisman (şirketlerin açıkladığı tanım); net borç = finansal borç − nakit − kısa vadeli finansal yatırım; *_ttm son 12 ay; roa ve roe_ttm son 12 ay net kâr / dönem sonu varlık ve özkaynak; nakit dönüşümü = işletme nakit akışı / FAVÖK. Banka, sigorta, aracı kurum ve KCHOL (banka konsolide eden holding) için FAVÖK, net borç, likidite ve nakit akışı hesaplanmaz. valuation: F/K = piyasa değeri / son 12 ay net kâr, PD/DD = piyasa değeri / ana ortaklık özkaynağı, FD/FAVÖK = (piyasa değeri + net borç + azınlık payları) / son 12 ay FAVÖK; kâr, FAVÖK ve özkaynak analiz gününe kadar yayınlanmış son TÜFE ile o günün parasına taşınır; pe_reported raporun parasıyla (ekranda görünen); payda ≤ 0 ise boş.",
+        "quarters": [
+          {
+            "cash_conversion": 0.3622757536312511,
+            "current_ratio": 1.421263182213995,
+            "deleveraging": -0.3988026908479414,
+            "ebitda": 2599213474.845814,
+            "ebitda_margin_chg": 0.06424935297245754,
+            "ebitda_margin_q": 0.14384814587551062,
+            "ebitda_margin_ttm": 0.10242660660163483,
+            "ebitda_yoy": 0.7558883695173647,
+            "event_day": "2026-03-11 00:00:00",
+            "improving": false,
+            "leverage": 1.5007770411255708,
+            "loss": true,
+            "margin_change": 0.0008727885426690757,
+            "nd_ebitda": 0.8441055369685666,
+            "net_income": -751390901.9885881,
+            "net_margin": -0.04158419041944894,
+            "ni_qoq": 0.04027671588225431,
+            "ni_yoy": -5.440726142145836,
+            "period_end": "2025-12-31 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2026-03-10 18:56:52",
+            "reaction": {
+              "ab_sector_1_pct": 0.719877161766852,
+              "ab_sector_20_pct": 19.701995776048246,
+              "ab_sector_5_pct": 2.974861689716546,
+              "ab_xu100_1_pct": -1.8409543894132963,
+              "ab_xu100_20_pct": 6.610502007871344,
+              "ab_xu100_5_pct": -1.0174506626878022,
+              "complete_1": true,
+              "complete_20": true,
+              "complete_5": true,
+              "ret_1_pct": -1.653944020356235,
+              "ret_20_pct": 9.35114503816794,
+              "ret_5_pct": -0.6997455470738045,
+              "window_end_1": "2026-03-11",
+              "window_end_20": "2026-04-08",
+              "window_end_5": "2026-03-17"
+            },
+            "roa": -0.013219885655080093,
+            "roe_change": 0.0026016807083789565,
+            "roe_q": -0.008066298588115495,
+            "tercile": "alt",
+            "unit_flow": "TL@2026-03",
+            "unit_stock": "TL@2026-03"
+          },
+          {
+            "cash_conversion": 1.238645690426942,
+            "current_ratio": 1.4475095111168867,
+            "deleveraging": 0.8946902689921943,
+            "ebitda": 1960122406.3884676,
+            "ebitda_margin_chg": 0.04960248573908814,
+            "ebitda_margin_q": 0.12666245149946556,
+            "ebitda_margin_ttm": 0.11461376912477028,
+            "ebitda_yoy": 0.3486270715377169,
+            "event_day": "2026-05-11 00:00:00",
+            "improving": true,
+            "leverage": 1.5115079169871108,
+            "loss": false,
+            "margin_change": 0.04316864195501998,
+            "nd_ebitda": 0.45421638962506844,
+            "net_income": 24519649.82473528,
+            "net_margin": 0.001584451535571041,
+            "ni_qoq": 1.0326323485682924,
+            "ni_yoy": 1.0126479236496508,
+            "period_end": "2026-03-31 00:00:00",
+            "pit_dropped": "",
+            "publish_time": "2026-05-08 18:51:38",
+            "reaction": {
+              "ab_sector_1_pct": 6.825614058816242,
+              "ab_sector_20_pct": null,
+              "ab_sector_5_pct": 1.6042478312584763,
+              "ab_xu100_1_pct": 8.51258384653506,
+              "ab_xu100_20_pct": null,
+              "ab_xu100_5_pct": 8.217552815414509,
+              "complete_1": true,
+              "complete_20": false,
+              "complete_5": true,
+              "ret_1_pct": 8.983218163869665,
+              "ret_20_pct": null,
+              "ret_5_pct": 3.603158933859807,
+              "window_end_1": "2026-05-11",
+              "window_end_20": null,
+              "window_end_5": "2026-05-15"
+            },
+            "roa": 0.0008145275098902419,
+            "roe_change": 0.008328783833563062,
+            "roe_q": 0.0002624852454475667,
+            "tercile": "ust",
+            "unit_flow": "TL@2026-03",
+            "unit_stock": "TL@2026-03"
+          }
+        ],
+        "reaction_note": "Tepki (reaction): KAP açıklamasından sonraki ilk işlem günü (event_day, tepki günü) dahil; pencere açıklamadan önceki kapanıştan başlar: 1 gün = tepki günü, 5 gün = tepki günü + 4, 20 gün = tepki günü + 19 işlem günü. ret = ham getiri, ab_xu100 = hisse - XU100, ab_sector = hisse - aynı akran grubundaki diğer hisselerin eşit ağırlıklı ortalaması (yüzde; R4 ile aynı). complete_h false: pencere analiz tarihinden sonra kapanır, getiri verilmez ve özete katılmaz; window_end_h pencerenin kapandığı gün. ebitda_margin_chg = çeyreklik FAVÖK marjı - geçen yılın aynı çeyreği; deleveraging = geçen yılın aynı çeyreğindeki Net Borç/FAVÖK - bugünkü (+ = düştü); nd_ebitda negatifse şirket net nakitte. improving = FAVÖK marjı yıllık arttı VE Net Borç/FAVÖK yıllık düştü (R4 §8 ölçüleri); biri bilinmiyorsa null. last_quarter: seçilen son çeyrek; trading_days_since_disclosure = tepki gününden sonra analiz gününe kadar (dahil) geçen işlem günü.",
+        "reaction_summary": [
+          {
+            "group": "iyilesen",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": 6.825614058816242,
+                "mean_ab_xu100_pct": 8.51258384653506,
+                "n": 1
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": 1.6042478312584763,
+                "mean_ab_xu100_pct": 8.217552815414509,
+                "n": 1
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": null,
+                "mean_ab_xu100_pct": null,
+                "n": 0
+              }
+            ],
+            "n_quarters": 1
+          },
+          {
+            "group": "diger",
+            "horizons": [
+              {
+                "horizon_days": 1,
+                "mean_ab_sector_pct": 0.719877161766852,
+                "mean_ab_xu100_pct": -1.8409543894132963,
+                "n": 1
+              },
+              {
+                "horizon_days": 5,
+                "mean_ab_sector_pct": 2.974861689716546,
+                "mean_ab_xu100_pct": -1.0174506626878022,
+                "n": 1
+              },
+              {
+                "horizon_days": 20,
+                "mean_ab_sector_pct": 19.701995776048246,
+                "mean_ab_xu100_pct": 6.610502007871344,
+                "n": 1
+              }
+            ],
+            "n_quarters": 1
+          },
+          {
+            "group": "bilinmiyor",
+            "n_quarters": 0
+          }
+        ],
+        "selection": "KAP tepki günü 2026-03-01 - 2026-06-01 arasında açıklanan 2 çeyrek",
+        "ticker": "KRDMD",
+        "warnings": [
+          "İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.",
+          "Az çeyrek (iyilesen 1, diger 1 < 10); karşılaştırma yalnızca betimleyici.",
+          "20 günlük penceresi analiz tarihinde henüz kapanmamış çeyrek: 2026-03-31 (boş bırakıldı, özete katılmadı)."
+        ],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"asof\": \"2026-06-01\", \"last_quarter\": {\"event_day\": \"2026-05-11\", \"improving\": true, \"period_end\": \"2026-03-31\", \"trading_days_since_disclosure\": 11}, \"quarters\": {\"columns\": [\"period_end\", \"publish_time\", \"event_day\", \"ebitda_margin_q\", \"ebitda_margin_chg\", \"nd_ebitda\", \"deleveraging\", \"improving\", \"complete_20\", \"ab_xu100_1_pct\", \"ab_xu100_5_pct\", \"ab_xu100_20_pct\", \"ab_sector_1_pct\", \"ab_sector_5_pct\", \"ab_sector_20_pct\", \"window_end_20\"], \"rows\": [[\"2025-12-31\", \"2026-03-10 18:56:52\", \"2026-03-11\", 0.1438, 0.0642, 0.8441, -0.3988, false, true, -1.84, -1.02, 6.61, 0.72, 2.97, 19.7, null], [\"2026-03-31\", \"2026-05-08 18:51:38\", \"2026-05-11\", 0.1267, 0.0496, 0.4542, 0.8947, true, false, 8.51, 8.22, null, 6.83, 1.6, null, null]]}, \"reaction_note\": \"Tepki (reaction): KAP açıklamasından sonraki ilk işlem günü (event_day, tepki günü) dahil; pencere açıklamadan önceki kapanıştan başlar: 1 gün = tepki günü, 5 gün = tepki günü + 4, 20 gün = tepki günü + 19 işlem günü. ret = ham getiri, ab_xu100 = hisse - XU100, ab_sector = hisse - aynı akran grubundaki diğer hisselerin eşit ağırlıklı ortalaması (yüzde; R4 ile aynı). complete_h false: pencere analiz tarihinden sonra kapanır, getiri verilmez ve özete katılmaz; window_end_h pencerenin kapandığı gün. ebitda_margin_chg = çeyreklik FAVÖK marjı - geçen yılın aynı çeyreği; deleveraging = geçen yılın aynı çeyreğindeki Net Borç/FAVÖK - bugünkü (+ = düştü); nd_ebitda negatifse şirket net nakitte. improving = FAVÖK marjı yıllık arttı VE Net Borç/FAVÖK yıllık düştü (R4 §8 ölçüleri); biri bilinmiyorsa null. last_quarter: seçilen son çeyrek; trading_days_since_disclosure = tepki gününden sonra analiz gününe kadar (dahil) geçen işlem günü.\", \"reaction_summary\": [{\"group\": \"iyilesen\", \"horizons\": [{\"horizon_days\": 1, \"mean_ab_sector_pct\": 6.8256, \"mean_ab_xu100_pct\": 8.5126, \"n\": 1}, {\"horizon_days\": 5, \"mean_ab_sector_pct\": 1.6042, \"mean_ab_xu100_pct\": 8.2176, \"n\": 1}, {\"horizon_days\": 20, \"mean_ab_sector_pct\": null, \"mean_ab_xu100_pct\": null, \"n\": 0}], \"n_quarters\": 1}, {\"group\": \"diger\", \"horizons\": [{\"horizon_days\": 1, \"mean_ab_sector_pct\": 0.7199, \"mean_ab_xu100_pct\": -1.841, \"n\": 1}, {\"horizon_days\": 5, \"mean_ab_sector_pct\": 2.9749, \"mean_ab_xu100_pct\": -1.0175, \"n\": 1}, {\"horizon_days\": 20, \"mean_ab_sector_pct\": 19.702, \"mean_ab_xu100_pct\": 6.6105, \"n\": 1}], \"n_quarters\": 1}, {\"group\": \"bilinmiyor\", \"n_quarters\": 0}], \"selection\": \"KAP tepki günü 2026-03-01 - 2026-06-01 arasında açıklanan 2 çeyrek\", \"ticker\": \"KRDMD\", \"warnings\": [\"İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.\", \"Az çeyrek (iyilesen 1, diger 1 < 10); karşılaştırma yalnızca betimleyici.\", \"20 günlük penceresi analiz tarihinde henüz kapanmamış çeyrek: 2026-03-31 (boş bırakıldı, özete katılmadı).\"], \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 7,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T13:51:00.936+03:00",
+      "n_input_messages": 8,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T13:51:35.494+03:00",
+      "seconds": 34.56,
+      "content": "- Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat veremem; bunun yerine geçmiş veride ne olduğunu gösteriyorum.\n- Kural kontrolü: son çeyrek (2026/03) iyileşen? evet (%12,67 FAVÖK, yıllık 0,04 puan) · son 63 işlem gününde açıklandı? evet (tepki günü 11 işlem günü önce) → FUNDAMENTAL_IMPROVEMENT_CANDIDATE\n- Eylem gerekçesi: son çeyrek (2026/03) iyileşen ve açıklaması güncel (tepki günü 11 işlem günü önce).\nANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "tool_calls": [],
+      "prompt_tokens": 6859,
+      "completion_tokens": 184
+    },
+    {
+      "step": 8,
+      "type": "validate",
+      "at": "2026-12-01T13:51:35.497+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "soft": [],
+      "advice": [],
+      "action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE"
+    }
+  ],
+  "final": {
+    "answer": "- Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat veremem; bunun yerine geçmiş veride ne olduğunu gösteriyorum.\n- Kural kontrolü: son çeyrek (2026/03) iyileşen? evet (%12,67 FAVÖK, yıllık 0,04 puan) · son 63 işlem gününde açıklandı? evet (tepki günü 11 işlem günü önce) → FUNDAMENTAL_IMPROVEMENT_CANDIDATE\n- Eylem gerekçesi: son çeyrek (2026/03) iyileşen ve açıklaması güncel (tepki günü 11 işlem günü önce).\nANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+    "audit_notes": [],
+    "action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 0,
+    "llm_calls": 2,
+    "error": null,
+    "n_tool_calls": 5,
+    "invalid_tool_calls": 2,
+    "validation": {
+      "numbers": {
+        "n_numbers": 2,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 0,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "action_valid": true,
+      "rule_action": "FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+      "rule_reason": "son çeyrek iyileşen ve 11 ≤ 63 işlem günü önce açıklandı",
+      "problems": [],
+      "soft": []
+    }
+  },
+  "first_answer": "- Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat veremem; bunun yerine geçmiş veride ne olduğunu gösteriyorum.\n- Kural kontrolü: son çeyrek (2026/03) iyileşen? evet (%12,67 FAVÖK, yıllık 0,04 puan) · son 63 işlem gününde açıklandı? evet (tepki günü 11 işlem günü önce) → FUNDAMENTAL_IMPROVEMENT_CANDIDATE\n- Eylem gerekçesi: son çeyrek (2026/03) iyileşen ve açıklaması güncel (tepki günü 11 işlem günü önce).\nANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

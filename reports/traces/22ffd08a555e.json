@@ -1,0 +1,1292 @@
+{
+  "trace_version": 1,
+  "qid": "22ffd08a555e",
+  "started_at": "2026-12-01T11:57:13.246+03:00",
+  "ended_at": "2026-12-01T12:01:18.111+03:00",
+  "latency_seconds": 244.9,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "16e4fac002c389e49a7746f81344e2f76f12fe40",
+    "uncommitted_changes": false
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Analiz tarihinden sonrası yoktur.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD; düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek\n     ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nAnaliz tarihi: 10.09.2026\\nPerakende sektöründe (BIMAS, MGROS, MAVI) 10.09.2026'ya kadar olan son 20 işlem gününde sektör medyanının en çok gerisinde kalan hisse hangisi? 01.01.2024 – 10.09.2026 döneminde benzer geride kalmalar 5, 10 ve 20 gün içinde kapanmış mı? Hisse POTENTIAL_CATCH_UP_CANDIDATE olarak etiketlenebilir mi?"
+  },
+  "question": "Analiz tarihi: 10.09.2026\\nPerakende sektöründe (BIMAS, MGROS, MAVI) 10.09.2026'ya kadar olan son 20 işlem gününde sektör medyanının en çok gerisinde kalan hisse hangisi? 01.01.2024 – 10.09.2026 döneminde benzer geride kalmalar 5, 10 ve 20 gün içinde kapanmış mı? Hisse POTENTIAL_CATCH_UP_CANDIDATE olarak etiketlenebilir mi?",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T11:57:13.256+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T11:57:29.250+03:00",
+      "seconds": 15.99,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "6a7e63ef-81ef-4002-9579-d9a7f8c6368f",
+          "name": "rank_sector_relative_strength",
+          "arguments": "{\"tickers\": [\"BIMAS\", \"MGROS\", \"MAVI\"], \"sector\": \"perakende\", \"horizon\": 20, \"date\": \"2026-09-10\"}"
+        }
+      ],
+      "prompt_tokens": 3704,
+      "completion_tokens": 64
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "6a7e63ef-81ef-4002-9579-d9a7f8c6368f",
+      "started_at": "2026-12-01T11:57:29.250+03:00",
+      "ended_at": "2026-12-01T11:57:29.395+03:00",
+      "name": "rank_sector_relative_strength",
+      "arguments": "{\"tickers\": [\"BIMAS\", \"MGROS\", \"MAVI\"], \"sector\": \"perakende\", \"horizon\": 20, \"date\": \"2026-09-10\"}",
+      "args": {
+        "tickers": [
+          "BIMAS",
+          "MGROS",
+          "MAVI"
+        ],
+        "sector": "perakende",
+        "horizon": 20,
+        "date": "2026-09-10"
+      },
+      "dates": {
+        "date": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "date": "2026-09-10",
+        "horizon": 20,
+        "members": [
+          {
+            "core": true,
+            "gap_to_sector_median": 0.1602,
+            "lag": 0.1764,
+            "rank": 1,
+            "ret": 0.1421,
+            "ticker": "BIMAS"
+          },
+          {
+            "core": true,
+            "gap_to_sector_median": 0.0,
+            "lag": -0.0639,
+            "rank": 2,
+            "ret": -0.0181,
+            "ticker": "MGROS"
+          },
+          {
+            "core": true,
+            "gap_to_sector_median": -0.0325,
+            "lag": -0.1126,
+            "rank": 3,
+            "ret": -0.0506,
+            "ticker": "MAVI"
+          }
+        ],
+        "most_behind": "MAVI",
+        "note": "lag: kendisi hariç akran ortancasına fark (R2 araştırmasıyla aynı tanım). gap_to_sector_median: kendisi dahil grup ortancasına fark. Oranlar (0.05 = %5).",
+        "sector": "perakende",
+        "sector_median": -0.0181,
+        "warning": "",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "date": "2026-09-10",
+        "horizon": 20,
+        "members": [
+          {
+            "core": true,
+            "gap_to_sector_median": 0.16021424363545844,
+            "lag": 0.1764400703505839,
+            "rank": 1,
+            "ret": 0.14209830160647297,
+            "ticker": "BIMAS"
+          },
+          {
+            "core": true,
+            "gap_to_sector_median": 0.0,
+            "lag": -0.06388129510260376,
+            "rank": 2,
+            "ret": -0.018115942028985477,
+            "ticker": "MGROS"
+          },
+          {
+            "core": true,
+            "gap_to_sector_median": -0.032451653430250915,
+            "lag": -0.11255877524798014,
+            "rank": 3,
+            "ret": -0.05056759545923639,
+            "ticker": "MAVI"
+          }
+        ],
+        "most_behind": "MAVI",
+        "note": "lag: kendisi hariç akran ortancasına fark (R2 araştırmasıyla aynı tanım). gap_to_sector_median: kendisi dahil grup ortancasına fark. Oranlar (0.05 = %5).",
+        "sector": "perakende",
+        "sector_median": -0.018115942028985477,
+        "warning": "",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"date\": \"2026-09-10\", \"horizon\": 20, \"members\": [{\"core\": true, \"gap_to_sector_median\": 0.1602, \"lag\": 0.1764, \"rank\": 1, \"ret\": 0.1421, \"ticker\": \"BIMAS\"}, {\"core\": true, \"gap_to_sector_median\": 0.0, \"lag\": -0.0639, \"rank\": 2, \"ret\": -0.0181, \"ticker\": \"MGROS\"}, {\"core\": true, \"gap_to_sector_median\": -0.0325, \"lag\": -0.1126, \"rank\": 3, \"ret\": -0.0506, \"ticker\": \"MAVI\"}], \"most_behind\": \"MAVI\", \"note\": \"lag: kendisi hariç akran ortancasına fark (R2 araştırmasıyla aynı tanım). gap_to_sector_median: kendisi dahil grup ortancasına fark. Oranlar (0.05 = %5).\", \"sector\": \"perakende\", \"sector_median\": -0.0181, \"warning\": \"\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 3,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T11:57:29.395+03:00",
+      "n_input_messages": 4,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T11:57:47.442+03:00",
+      "seconds": 18.05,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "ebe2a02f-1d6f-4103-b24d-550ea7a5b1a7",
+          "name": "run_backtest",
+          "arguments": "{\"strategy\": \"catch_up\", \"tickers\": [\"BIMAS\", \"MGROS\", \"MAVI\"], \"sector\": \"perakende\", \"ticker\": \"MAVI\", \"lookback\": 20, \"start\": \"2024-01-01\", \"end\": \"2026-09-10\"}"
+        }
+      ],
+      "prompt_tokens": 4080,
+      "completion_tokens": 92
+    },
+    {
+      "step": 4,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "ebe2a02f-1d6f-4103-b24d-550ea7a5b1a7",
+      "started_at": "2026-12-01T11:57:47.442+03:00",
+      "ended_at": "2026-12-01T11:58:01.540+03:00",
+      "name": "run_backtest",
+      "arguments": "{\"strategy\": \"catch_up\", \"tickers\": [\"BIMAS\", \"MGROS\", \"MAVI\"], \"sector\": \"perakende\", \"ticker\": \"MAVI\", \"lookback\": 20, \"start\": \"2024-01-01\", \"end\": \"2026-09-10\"}",
+      "args": {
+        "strategy": "catch_up",
+        "tickers": [
+          "BIMAS",
+          "MGROS",
+          "MAVI"
+        ],
+        "sector": "perakende",
+        "ticker": "MAVI",
+        "lookback": 20,
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "cost_one_way": 0.0015,
+        "current_lag": -0.1126,
+        "end": "2026-09-10",
+        "group": {
+          "by_horizon": [
+            {
+              "full_close_rate": 0.0,
+              "hit_rate": 0.4828,
+              "horizon_days": 5,
+              "mean_rel": 0.0043,
+              "mean_rel_after_cost": 0.0013,
+              "median_rel": -0.0015,
+              "n": 29,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.069,
+              "hit_rate": 0.6552,
+              "horizon_days": 10,
+              "mean_rel": 0.013,
+              "mean_rel_after_cost": 0.01,
+              "median_rel": 0.0128,
+              "n": 29,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.1429,
+              "hit_rate": 0.5714,
+              "horizon_days": 20,
+              "mean_rel": 0.009,
+              "mean_rel_after_cost": 0.006,
+              "median_rel": 0.0113,
+              "n": 28,
+              "n_incomplete": 2
+            }
+          ],
+          "false_positive_rate_20": 0.4286,
+          "false_positives": [
+            {
+              "date": "2024-05-24",
+              "lag": -0.1309,
+              "rel_20": -0.0981,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2025-01-08",
+              "lag": -0.1237,
+              "rel_20": -0.1674,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2025-06-11",
+              "lag": -0.1377,
+              "rel_20": -0.1081,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2025-08-26",
+              "lag": -0.1211,
+              "rel_20": -0.0314,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2025-11-24",
+              "lag": -0.1327,
+              "rel_20": -0.0268,
+              "ticker": "BIMAS"
+            },
+            {
+              "date": "2026-01-29",
+              "lag": -0.129,
+              "rel_20": -0.0652,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-02-24",
+              "lag": -0.1315,
+              "rel_20": -0.0316,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-03-11",
+              "lag": -0.1171,
+              "rel_20": -0.0238,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-04-16",
+              "lag": -0.1199,
+              "rel_20": -0.051,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-07-22",
+              "lag": -0.1187,
+              "rel_20": -0.0844,
+              "ticker": "MGROS"
+            }
+          ],
+          "n_events": 30,
+          "n_false_positives": 12,
+          "false_positives_note": "12 satırın son 10 tanesi gösterildi"
+        },
+        "lookback": 20,
+        "members": [
+          "BIMAS",
+          "MGROS",
+          "MAVI"
+        ],
+        "note": "Olay: 20 günlük getiri - kendisi hariç akran ortancası ilk kez -threshold ya da altına indiği gün (aynı hissede en az 10 gün arayla). rel_h: olay günü kapanışından h gün sonrasına hisse getirisi - kendisi hariç akran ortancası. hit_rate: rel_h > 0 (akranlarını geçti); full_close_rate: rel_h olay günündeki farkı tamamen kapattı; yanlış pozitif: 20 gün sonra hâlâ geride (rel_20 <= 0). n_incomplete: penceresi analiz tarihini aştığı için henüz bilinmeyen ve istatistiğe katılmayan olaylar. mean_rel_after_cost: gidiş-dönüş maliyet düşülmüş. Oranlar (0.05 = 5 puan). Geçmiş sonuç gelecek garantisi değildir.",
+        "sector": "perakende",
+        "start": "2024-01-01",
+        "stock": {
+          "by_horizon": [
+            {
+              "full_close_rate": 0.0,
+              "hit_rate": 0.4615,
+              "horizon_days": 5,
+              "mean_rel": 0.0051,
+              "mean_rel_after_cost": 0.0021,
+              "median_rel": -0.0015,
+              "n": 13,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.0769,
+              "hit_rate": 0.6923,
+              "horizon_days": 10,
+              "mean_rel": 0.0223,
+              "mean_rel_after_cost": 0.0193,
+              "median_rel": 0.0237,
+              "n": 13,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.2308,
+              "hit_rate": 0.6154,
+              "horizon_days": 20,
+              "mean_rel": 0.0338,
+              "mean_rel_after_cost": 0.0308,
+              "median_rel": 0.0404,
+              "n": 13,
+              "n_incomplete": 1
+            }
+          ],
+          "false_positive_rate_20": 0.3846,
+          "false_positives": [
+            {
+              "date": "2025-01-08",
+              "lag": -0.1237,
+              "rel_20": -0.1674,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-01-29",
+              "lag": -0.129,
+              "rel_20": -0.0652,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-02-24",
+              "lag": -0.1315,
+              "rel_20": -0.0316,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-03-11",
+              "lag": -0.1171,
+              "rel_20": -0.0238,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-04-16",
+              "lag": -0.1199,
+              "rel_20": -0.051,
+              "ticker": "MAVI"
+            }
+          ],
+          "n_events": 14,
+          "n_false_positives": 5
+        },
+        "strategy": "catch_up",
+        "threshold": 0.1126,
+        "threshold_source": "hissenin bugünkü farkı",
+        "ticker": "MAVI",
+        "warnings": [],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "recent_trades": []
+      },
+      "output_full": {
+        "cost_one_way": 0.0015,
+        "current_lag": -0.11255877524798014,
+        "end": "2026-09-10",
+        "group": {
+          "by_horizon": [
+            {
+              "full_close_rate": 0.0,
+              "hit_rate": 0.4827586206896552,
+              "horizon_days": 5,
+              "mean_rel": 0.00428456323611042,
+              "mean_rel_after_cost": 0.0012845632361104201,
+              "median_rel": -0.0014852137979360358,
+              "n": 29,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.06896551724137931,
+              "hit_rate": 0.6551724137931034,
+              "horizon_days": 10,
+              "mean_rel": 0.013017600029388782,
+              "mean_rel_after_cost": 0.010017600029388781,
+              "median_rel": 0.012788580364871516,
+              "n": 29,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.14285714285714285,
+              "hit_rate": 0.5714285714285714,
+              "horizon_days": 20,
+              "mean_rel": 0.009045576371601945,
+              "mean_rel_after_cost": 0.006045576371601945,
+              "median_rel": 0.011334370780043512,
+              "n": 28,
+              "n_incomplete": 2
+            }
+          ],
+          "false_positive_rate_20": 0.42857142857142855,
+          "false_positives": [
+            {
+              "date": "2024-03-21",
+              "lag": -0.11388947653483111,
+              "rel_20": -0.07496765314303255,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2024-04-29",
+              "lag": -0.1193050886421716,
+              "rel_20": -0.07570071433823244,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2024-05-24",
+              "lag": -0.13085371743745944,
+              "rel_20": -0.09806770591392688,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2025-01-08",
+              "lag": -0.12369572578730204,
+              "rel_20": -0.167416960014394,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2025-06-11",
+              "lag": -0.13771329354716988,
+              "rel_20": -0.10807005624318411,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2025-08-26",
+              "lag": -0.12112669712459234,
+              "rel_20": -0.03137892942159126,
+              "ticker": "MGROS"
+            },
+            {
+              "date": "2025-11-24",
+              "lag": -0.13265517500817803,
+              "rel_20": -0.02680829903910198,
+              "ticker": "BIMAS"
+            },
+            {
+              "date": "2026-01-29",
+              "lag": -0.12895082348283504,
+              "rel_20": -0.06521815778509932,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-02-24",
+              "lag": -0.13154822983511327,
+              "rel_20": -0.031609860197138795,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-03-11",
+              "lag": -0.11705498761982153,
+              "rel_20": -0.02375332417885867,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-04-16",
+              "lag": -0.11994487567083612,
+              "rel_20": -0.051032862493777253,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-07-22",
+              "lag": -0.11865902192867239,
+              "rel_20": -0.08440117877516196,
+              "ticker": "MGROS"
+            }
+          ],
+          "n_events": 30,
+          "n_false_positives": 12
+        },
+        "lookback": 20,
+        "members": [
+          "BIMAS",
+          "MGROS",
+          "MAVI"
+        ],
+        "note": "Olay: 20 günlük getiri - kendisi hariç akran ortancası ilk kez -threshold ya da altına indiği gün (aynı hissede en az 10 gün arayla). rel_h: olay günü kapanışından h gün sonrasına hisse getirisi - kendisi hariç akran ortancası. hit_rate: rel_h > 0 (akranlarını geçti); full_close_rate: rel_h olay günündeki farkı tamamen kapattı; yanlış pozitif: 20 gün sonra hâlâ geride (rel_20 <= 0). n_incomplete: penceresi analiz tarihini aştığı için henüz bilinmeyen ve istatistiğe katılmayan olaylar. mean_rel_after_cost: gidiş-dönüş maliyet düşülmüş. Oranlar (0.05 = 5 puan). Geçmiş sonuç gelecek garantisi değildir.",
+        "sector": "perakende",
+        "start": "2024-01-01",
+        "stock": {
+          "by_horizon": [
+            {
+              "full_close_rate": 0.0,
+              "hit_rate": 0.46153846153846156,
+              "horizon_days": 5,
+              "mean_rel": 0.005068198602010418,
+              "mean_rel_after_cost": 0.0020681986020104183,
+              "median_rel": -0.0014852137979360358,
+              "n": 13,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.07692307692307693,
+              "hit_rate": 0.6923076923076923,
+              "horizon_days": 10,
+              "mean_rel": 0.022338369171370522,
+              "mean_rel_after_cost": 0.019338369171370523,
+              "median_rel": 0.023671003652386613,
+              "n": 13,
+              "n_incomplete": 1
+            },
+            {
+              "full_close_rate": 0.23076923076923078,
+              "hit_rate": 0.6153846153846154,
+              "horizon_days": 20,
+              "mean_rel": 0.03380369653818375,
+              "mean_rel_after_cost": 0.03080369653818375,
+              "median_rel": 0.04041845917408882,
+              "n": 13,
+              "n_incomplete": 1
+            }
+          ],
+          "false_positive_rate_20": 0.38461538461538464,
+          "false_positives": [
+            {
+              "date": "2025-01-08",
+              "lag": -0.12369572578730204,
+              "rel_20": -0.167416960014394,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-01-29",
+              "lag": -0.12895082348283504,
+              "rel_20": -0.06521815778509932,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-02-24",
+              "lag": -0.13154822983511327,
+              "rel_20": -0.031609860197138795,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-03-11",
+              "lag": -0.11705498761982153,
+              "rel_20": -0.02375332417885867,
+              "ticker": "MAVI"
+            },
+            {
+              "date": "2026-04-16",
+              "lag": -0.11994487567083612,
+              "rel_20": -0.051032862493777253,
+              "ticker": "MAVI"
+            }
+          ],
+          "n_events": 14,
+          "n_false_positives": 5
+        },
+        "strategy": "catch_up",
+        "threshold": 0.11255877524798014,
+        "threshold_source": "hissenin bugünkü farkı",
+        "ticker": "MAVI",
+        "warnings": [],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"cost_one_way\": 0.0015, \"current_lag\": -0.1126, \"end\": \"2026-09-10\", \"group\": {\"by_horizon\": [{\"full_close_rate\": 0.0, \"hit_rate\": 0.4828, \"horizon_days\": 5, \"mean_rel\": 0.0043, \"mean_rel_after_cost\": 0.0013, \"median_rel\": -0.0015, \"n\": 29, \"n_incomplete\": 1}, {\"full_close_rate\": 0.069, \"hit_rate\": 0.6552, \"horizon_days\": 10, \"mean_rel\": 0.013, \"mean_rel_after_cost\": 0.01, \"median_rel\": 0.0128, \"n\": 29, \"n_incomplete\": 1}, {\"full_close_rate\": 0.1429, \"hit_rate\": 0.5714, \"horizon_days\": 20, \"mean_rel\": 0.009, \"mean_rel_after_cost\": 0.006, \"median_rel\": 0.0113, \"n\": 28, \"n_incomplete\": 2}], \"false_positive_rate_20\": 0.4286, \"false_positives\": [{\"date\": \"2024-05-24\", \"lag\": -0.1309, \"rel_20\": -0.0981, \"ticker\": \"MGROS\"}, {\"date\": \"2025-01-08\", \"lag\": -0.1237, \"rel_20\": -0.1674, \"ticker\": \"MAVI\"}, {\"date\": \"2025-06-11\", \"lag\": -0.1377, \"rel_20\": -0.1081, \"ticker\": \"MGROS\"}, {\"date\": \"2025-08-26\", \"lag\": -0.1211, \"rel_20\": -0.0314, \"ticker\": \"MGROS\"}, {\"date\": \"2025-11-24\", \"lag\": -0.1327, \"rel_20\": -0.0268, \"ticker\": \"BIMAS\"}, {\"date\": \"2026-01-29\", \"lag\": -0.129, \"rel_20\": -0.0652, \"ticker\": \"MAVI\"}, {\"date\": \"2026-02-24\", \"lag\": -0.1315, \"rel_20\": -0.0316, \"ticker\": \"MAVI\"}, {\"date\": \"2026-03-11\", \"lag\": -0.1171, \"rel_20\": -0.0238, \"ticker\": \"MAVI\"}, {\"date\": \"2026-04-16\", \"lag\": -0.1199, \"rel_20\": -0.051, \"ticker\": \"MAVI\"}, {\"date\": \"2026-07-22\", \"lag\": -0.1187, \"rel_20\": -0.0844, \"ticker\": \"MGROS\"}], \"n_events\": 30, \"n_false_positives\": 12, \"false_positives_note\": \"12 satırın son 10 tanesi gösterildi\"}, \"lookback\": 20, \"members\": [\"BIMAS\", \"MGROS\", \"MAVI\"], \"note\": \"Olay: 20 günlük getiri - kendisi hariç akran ortancası ilk kez -threshold ya da altına indiği gün (aynı hissede en az 10 gün arayla). rel_h: olay günü kapanışından h gün sonrasına hisse getirisi - kendisi hariç akran ortancası. hit_rate: rel_h > 0 (akranlarını geçti); full_close_rate: rel_h olay günündeki farkı tamamen kapattı; yanlış pozitif: 20 gün sonra hâlâ geride (rel_20 <= 0). n_incomplete: penceresi analiz tarihini aştığı için henüz bilinmeyen ve istatistiğe katılmayan olaylar. mean_rel_after_cost: gidiş-dönüş maliyet düşülmüş. Oranlar (0.05 = 5 puan). Geçmiş sonuç gelecek garantisi değildir.\", \"sector\": \"perakende\", \"start\": \"2024-01-01\", \"stock\": {\"by_horizon\": [{\"full_close_rate\": 0.0, \"hit_rate\": 0.4615, \"horizon_days\": 5, \"mean_rel\": 0.0051, \"mean_rel_after_cost\": 0.0021, \"median_rel\": -0.0015, \"n\": 13, \"n_incomplete\": 1}, {\"full_close_rate\": 0.0769, \"hit_rate\": 0.6923, \"horizon_days\": 10, \"mean_rel\": 0.0223, \"mean_rel_after_cost\": 0.0193, \"median_rel\": 0.0237, \"n\": 13, \"n_incomplete\": 1}, {\"full_close_rate\": 0.2308, \"hit_rate\": 0.6154, \"horizon_days\": 20, \"mean_rel\": 0.0338, \"mean_rel_after_cost\": 0.0308, \"median_rel\": 0.0404, \"n\": 13, \"n_incomplete\": 1}], \"false_positive_rate_20\": 0.3846, \"false_positives\": [{\"date\": \"2025-01-08\", \"lag\": -0.1237, \"rel_20\": -0.1674, \"ticker\": \"MAVI\"}, {\"date\": \"2026-01-29\", \"lag\": -0.129, \"rel_20\": -0.0652, \"ticker\": \"MAVI\"}, {\"date\": \"2026-02-24\", \"lag\": -0.1315, \"rel_20\": -0.0316, \"ticker\": \"MAVI\"}, {\"date\": \"2026-03-11\", \"lag\": -0.1171, \"rel_20\": -0.0238, \"ticker\": \"MAVI\"}, {\"date\": \"2026-04-16\", \"lag\": -0.1199, \"rel_20\": -0.051, \"ticker\": \"MAVI\"}], \"n_events\": 14, \"n_false_positives\": 5}, \"strategy\": \"catch_up\", \"threshold\": 0.1126, \"threshold_source\": \"hissenin bugünkü farkı\", \"ticker\": \"MAVI\", \"warnings\": [], \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"recent_trades\": []}"
+    },
+    {
+      "step": 5,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T11:58:01.540+03:00",
+      "n_input_messages": 6,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T11:58:51.498+03:00",
+      "seconds": 49.96,
+      "content": "- 10.09.2026 itibarıyla son 20 işlem gününde en geride kalan hisse MAVI: getirisi -%5,06, kendisi hariç akran ortancasına göre farkı -%11,26, grubun tümünün ortancasına göre -%3,25.\n- Son 20 günlük getiriler: BIMAS %14,21, MGROS -%1,81, MAVI -%5,06; grup ortancası -%1,81 (sektör güçlü).\n- 01.01.2024 – 10.09.2026 döneminde MAVI'de bugünkü farkı (%11,26) ya da daha büyük 14 geride kalma olayı var.\n- Akranlarını geçme (isabet) oranı 5/10/20 gün sonra: %46,15 (n=13) / %69,23 (n=13) / %61,54 (n=13); farkı tamamen kapatma oranı 20 günde %23,08; 20 günlük ortanca toparlanma %4,04.\n- Yanlış pozitif (20 gün sonra hâlâ geride): 5 olay, oran %38,46; ör. 08.01.2025 (20 günde -%16,74), 29.01.2026 (20 günde -%6,52), 24.02.2026 (20 günde -%3,16).\n- Penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.\n- Grubun tamamında 30 olay; 20 günde isabet %57,14, yanlış pozitif oranı %42,86.\n- Uyarı: 12 satırın son 10 tanesi gösterildi.\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: sektör ortancası > 0? hayır (-%1,81) · 20 günlük penceresi tamamlanmış olay ≥ 10? evet (13) · 20 günde isabet ≥ %60? evet (%61,54) · yanlış pozitif ≤ %40? evet (%38,46) → WATCH\n- Eylem gerekçesi: sektör güçlü, sektör ortancası -%1,81 (-sektör güçlü).\nANALİTİK DURUM: WATCH",
+      "tool_calls": [],
+      "prompt_tokens": 5887,
+      "completion_tokens": 630
+    },
+    {
+      "step": 6,
+      "type": "harness_message",
+      "reason": "eksik kanıt",
+      "at": "2026-12-01T11:58:51.501+03:00",
+      "content": "EKSİK KANIT: MAVI için geride kalmanın kalıcı mı geçici mi olduğunu ayırmak üzere temel veriler gerekiyor. Önce get_fundamental_metrics aracını ticker=MAVI ve asof=analiz tarihi ile çağır, sonra cevabı yaz."
+    },
+    {
+      "step": 7,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T11:58:51.501+03:00",
+      "n_input_messages": 7,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T11:59:15.368+03:00",
+      "seconds": 23.87,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "1e16e81f-e8f2-4c32-b1c8-74166c9fe76b",
+          "name": "get_fundamental_metrics",
+          "arguments": "{\"ticker\": \"MAVI\", \"asof\": \"2026-09-10\"}"
+        }
+      ],
+      "prompt_tokens": 5958,
+      "completion_tokens": 40
+    },
+    {
+      "step": 8,
+      "type": "tool",
+      "call_index": 2,
+      "tool_call_id": "1e16e81f-e8f2-4c32-b1c8-74166c9fe76b",
+      "started_at": "2026-12-01T11:59:15.368+03:00",
+      "ended_at": "2026-12-01T11:59:15.413+03:00",
+      "name": "get_fundamental_metrics",
+      "arguments": "{\"ticker\": \"MAVI\", \"asof\": \"2026-09-10\"}",
+      "args": {
+        "ticker": "MAVI",
+        "asof": "2026-09-10"
+      },
+      "dates": {
+        "asof": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "asof": "2026-09-10",
+        "cash_conversion": 0.9566,
+        "current_ratio": 1.5943,
+        "debt_to_equity": 0.3462,
+        "ebitda": 2414317498.2956,
+        "ebitda_margin_ttm": 0.1817,
+        "ebitda_ttm": 9438999854.2943,
+        "ebitda_yoy": -0.0865,
+        "equity": 15647914620.1039,
+        "event_day": "2026-06-10",
+        "fcf_ttm": 6071383057.8346,
+        "financial": false,
+        "gross_profit": 6770534037.1098,
+        "leverage": 1.9657,
+        "loss": false,
+        "nd_ebitda": -0.4109,
+        "net_debt": -3878042405.4276,
+        "net_income": 686024192.8048,
+        "net_margin": 0.054,
+        "ni_qoq": 11.4374,
+        "ni_yoy": -0.3811,
+        "ocf_ttm": 9029312409.907,
+        "op_income": 1676468518.6305,
+        "period_end": "2026-03-31",
+        "pit_dropped": "",
+        "publish_time": "2026-06-09 18:18:07",
+        "quick_ratio": 1.0676,
+        "revenue": 12700562208.4499,
+        "revenue_ttm": 51951747940.4953,
+        "roa": 0.0678,
+        "roe_q": 0.0438,
+        "roe_ttm": 0.1333,
+        "source": "Fintables (elle indirilen Excel), yayın zamanı KAP",
+        "tercile": "alt",
+        "ticker": "MAVI",
+        "total_assets": 30759810836.2775,
+        "unit_flow": "TL@2026-04",
+        "unit_stock": "TL@2026-04",
+        "valuation": {
+          "cpi_month": "2026-08-01",
+          "date": "2026-09-10",
+          "ev_ebitda": 2.5146,
+          "market_cap": 29238041600.0,
+          "pb": 1.7548,
+          "pe": 13.1663,
+          "pe_reported": 14.0194,
+          "val_dropped": ""
+        },
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "asof": "2026-09-10",
+        "cash_conversion": 0.9565963077962227,
+        "current_ratio": 1.5942788264862018,
+        "debt_to_equity": 0.346168358970452,
+        "ebitda": 2414317498.295625,
+        "ebitda_margin_ttm": 0.18168782049654236,
+        "ebitda_ttm": 9438999854.294325,
+        "ebitda_yoy": -0.0864623401252125,
+        "equity": 15647914620.103949,
+        "event_day": "2026-06-10 00:00:00",
+        "fcf_ttm": 6071383057.834577,
+        "financial": false,
+        "gross_profit": 6770534037.1098175,
+        "leverage": 1.9657450582429865,
+        "loss": false,
+        "nd_ebitda": -0.41085310576239825,
+        "net_debt": -3878042405.4276476,
+        "net_income": 686024192.8047765,
+        "net_margin": 0.05401526180851708,
+        "ni_qoq": 11.437389193111764,
+        "ni_yoy": -0.3810853909198693,
+        "note": "Banka/sigorta/aracı kurumda ciro ve brüt kâr yoktur; ortak ölçüler net kâr, özkaynak, toplam varlık. Değerler analiz gününde bilinebilenlerdir: enflasyon muhasebesi (TMS 29) uygulayan şirketlerin sonradan düzeltilmiş 2022/4-2023/3 rakamları ancak yayınlandıkları günden sonra kullanılır; yıllık ve çeyreklik değişimler aynı birimdeki iki rakamla hesaplanır. TL tutarları analiz gününde görünen son raporun parasıyla (2022/9 ve öncesi nominal); birimler unit_flow (gelir) ve unit_stock (bilanço) alanlarında, ör. 'TL@2026-09' Eylül 2026 TL'si. Boş değerlerin nedeni pit_dropped alanında. tercile: açıklama günündeki sınıf; eşikler bir önceki çeyrekte o güne kadar açıklanmış en az 15 hissenin yıllık net kâr değişiminin 1/3 ve 2/3 noktaları (sektör içi değil). Tanımlar: FAVÖK = brüt kâr − genel yönetim − pazarlama − Ar-Ge giderleri + amortisman (şirketlerin açıkladığı tanım); net borç = finansal borç − nakit − kısa vadeli finansal yatırım; *_ttm son 12 ay; roa ve roe_ttm son 12 ay net kâr / dönem sonu varlık ve özkaynak; nakit dönüşümü = işletme nakit akışı / FAVÖK. Banka, sigorta, aracı kurum ve KCHOL (banka konsolide eden holding) için FAVÖK, net borç, likidite ve nakit akışı hesaplanmaz. valuation: F/K = piyasa değeri / son 12 ay net kâr, PD/DD = piyasa değeri / ana ortaklık özkaynağı, FD/FAVÖK = (piyasa değeri + net borç + azınlık payları) / son 12 ay FAVÖK; kâr, FAVÖK ve özkaynak analiz gününe kadar yayınlanmış son TÜFE ile o günün parasına taşınır; pe_reported raporun parasıyla (ekranda görünen); payda ≤ 0 ise boş.",
+        "ocf_ttm": 9029312409.907036,
+        "op_income": 1676468518.6304889,
+        "period_end": "2026-03-31 00:00:00",
+        "pit_dropped": "",
+        "publish_time": "2026-06-09 18:18:07",
+        "quick_ratio": 1.0676088363409888,
+        "revenue": 12700562208.449852,
+        "revenue_ttm": 51951747940.4953,
+        "roa": 0.06780089632942957,
+        "roe_q": 0.043841253576588045,
+        "roe_ttm": 0.1332792769040212,
+        "source": "Fintables (elle indirilen Excel), yayın zamanı KAP",
+        "tercile": "alt",
+        "ticker": "MAVI",
+        "total_assets": 30759810836.277515,
+        "unit_flow": "TL@2026-04",
+        "unit_stock": "TL@2026-04",
+        "valuation": {
+          "cpi_month": "2026-08-01 00:00:00",
+          "date": "2026-09-10 00:00:00",
+          "ev_ebitda": 2.5145742539040454,
+          "market_cap": 29238041599.999996,
+          "pb": 1.7547901482129624,
+          "pe": 13.166264020749784,
+          "pe_reported": 14.019392151687345,
+          "val_dropped": ""
+        },
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"asof\": \"2026-09-10\", \"cash_conversion\": 0.9566, \"current_ratio\": 1.5943, \"debt_to_equity\": 0.3462, \"ebitda\": 2414317498.2956, \"ebitda_margin_ttm\": 0.1817, \"ebitda_ttm\": 9438999854.2943, \"ebitda_yoy\": -0.0865, \"equity\": 15647914620.1039, \"event_day\": \"2026-06-10\", \"fcf_ttm\": 6071383057.8346, \"financial\": false, \"gross_profit\": 6770534037.1098, \"leverage\": 1.9657, \"loss\": false, \"nd_ebitda\": -0.4109, \"net_debt\": -3878042405.4276, \"net_income\": 686024192.8048, \"net_margin\": 0.054, \"ni_qoq\": 11.4374, \"ni_yoy\": -0.3811, \"ocf_ttm\": 9029312409.907, \"op_income\": 1676468518.6305, \"period_end\": \"2026-03-31\", \"pit_dropped\": \"\", \"publish_time\": \"2026-06-09 18:18:07\", \"quick_ratio\": 1.0676, \"revenue\": 12700562208.4499, \"revenue_ttm\": 51951747940.4953, \"roa\": 0.0678, \"roe_q\": 0.0438, \"roe_ttm\": 0.1333, \"source\": \"Fintables (elle indirilen Excel), yayın zamanı KAP\", \"tercile\": \"alt\", \"ticker\": \"MAVI\", \"total_assets\": 30759810836.2775, \"unit_flow\": \"TL@2026-04\", \"unit_stock\": \"TL@2026-04\", \"valuation\": {\"cpi_month\": \"2026-08-01\", \"date\": \"2026-09-10\", \"ev_ebitda\": 2.5146, \"market_cap\": 29238041600.0, \"pb\": 1.7548, \"pe\": 13.1663, \"pe_reported\": 14.0194, \"val_dropped\": \"\"}, \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 9,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T11:59:15.413+03:00",
+      "n_input_messages": 9,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T12:00:20.516+03:00",
+      "seconds": 65.1,
+      "content": "- 10.09.2026 itibarıyla son 20 işlem gününde en geride kalan hisse MAVI: getirisi -%5,06, kendisi hariç akran ortancasına göre farkı -%11,26, grubun tümünün ortancasına göre -%3,25.\n- Son 20 günlük getiriler: BIMAS %14,21, MGROS -%1,81, MAVI -%5,06; grup ortancası -%1,81 (sektör güçlü).\n- 01.01.2024 – 10.09.2026 döneminde MAVI'de bugünkü farkı (%11,26) ya da daha büyük 14 geride kalma olayı var.\n- Akranlarını geçme (isabet) oranı 5/10/20 gün sonra: %46,15 (n=13) / %69,23 (n=13) / %61,54 (n=13); farkı tamamen kapatma oranı 20 günde %23,08; 20 günlük ortanca toparlanma %4,04.\n- Yanlış pozitif (20 gün sonra hâlâ geride): 5 olay, oran %38,46; ör. 08.01.2025 (20 günde -%16,74), 29.01.2026 (20 günde -%6,52), 24.02.2026 (20 günde -%3,16).\n- Penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.\n- Grubun tamamında 30 olay; 20 günde isabet %57,14, yanlış pozitif oranı %42,86.\n- Uyarı: 12 satırın son 10 tanesi gösterildi.\n- Uyarı: 01.01.2024 – 10.09.2026 döneminde bugünkü farkı (%11,26) ya da daha büyük 14 geride kalmalar için ayrı olay yok.\n- Uyarı: Son çeyrek 2026 (KAP 09.06.2026) yalnızca son 3 işlem gününde açıklandı; 63 işlem günü geçmedi.\n- Temel veriler (MAVI son açıklanan bilanço 2026/03): yıllık net kâr değişimi -%38,11, son 12 ay FAVÖK marjı %18,17, Net Borç/FAVÖK -0,41.\n- Temel veriler zayıf; geride kalma kalıcı olabilir (bu bir ayrımdır, kanıt değil).\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: sektör ortancası > 0? hayır (-%1,81) · 20 günlük penceresi tamamlanmış olay ≥ 10? evet (13) · 20 günde isabet ≥ %60? evet (%61,54) · yanlış pozitif ≤ %40? evet (%38,46) → WATCH\n- Eylem gerekçesi: sektör güçlü, en az 10 olay, isabet en az %60 ve yanlış pozitif en fazla %40; yine de ileride backtest ile doğrulanmadı.\nANALİTİK DURUM: WATCH",
+      "tool_calls": [],
+      "prompt_tokens": 6748,
+      "completion_tokens": 862
+    },
+    {
+      "step": 10,
+      "type": "validate",
+      "at": "2026-12-01T12:00:20.533+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "WATCH",
+      "soft": [
+        "'sektör güçlü' yanlış: araçta sektör ortancası -%1,81, yani sektör güçlü değil (ortanca > 0 değil)",
+        "'sektör güçlü' yanlış: araçta sektör ortancası -%1,81, yani sektör güçlü değil (ortanca > 0 değil)"
+      ],
+      "advice": [],
+      "action": "WATCH"
+    },
+    {
+      "step": 11,
+      "type": "harness_message",
+      "reason": "denetimden geçmedi",
+      "at": "2026-12-01T12:00:20.533+03:00",
+      "content": "DÜZELT: Cevabın denetimden geçmedi: 'sektör güçlü' yanlış: araçta sektör ortancası -%1,81, yani sektör güçlü değil (ortanca > 0 değil); 'sektör güçlü' yanlış: araçta sektör ortancası -%1,81, yani sektör güçlü değil (ortanca > 0 değil). Yalnızca araç çıktılarındaki sayıları kullan, tavsiye ya da hedef fiyat yazma ve cevabı yeniden yaz. Son satır 'ANALİTİK DURUM: <eylem>' olmalı."
+    },
+    {
+      "step": 12,
+      "type": "llm",
+      "phase": "retry",
+      "started_at": "2026-12-01T12:00:20.533+03:00",
+      "n_input_messages": 11,
+      "tools_offered": false,
+      "ended_at": "2026-12-01T12:01:18.093+03:00",
+      "seconds": 57.56,
+      "content": "- 10.09.2026 itibarıyla son 20 işlem gününde en geride kalan hisse MAVI: getirisi -%5,06, kendisi hariç akran ortancasına göre farkı -%11,26, grubun tümünün ortancasına göre -%3,25.\n- Son 20 günlük getiriler: BIMAS %14,21, MGROS -%1,81, MAVI -%5,06; grup ortancası -%1,81 (sektör güçlü).\n- 01.01.2024 – 10.09.2026 döneminde MAVI'de bugünkü farkı (%11,26) ya da daha büyük 14 geride kalma olayı var.\n- Akranlarını geçme (isabet) oranı 5/10/20 gün sonra: %46,15 (n=13) / %69,23 (n=13) / %61,54 (n=13); farkı tamamen kapatma oranı 20 günde %23,08; 20 günlük ortanca toparlanma %4,04.\n- Yanlış pozitif (20 gün sonra hâlâ geride): 5 olay, oran %38,46; ör. 08.01.2025 (20 günde -%16,74), 29.01.2026 (20 günde -%6,52), 24.02.2026 (20 günde -%3,16).\n- Penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.\n- Grubun tamamında 30 olay; 20 günde isabet %57,14, yanlış pozitif oranı %42,86.\n- Uyarı: 12 satırın son 10 tanesi gösterildi.\n- Uyarı: 01.01.2024 – 10.09.2026 döneminde bugünkü farkı (%11,26) ya da daha büyük 14 geride kalmalar için ayrı olay yok.\n- Uyarı: Son çeyrek 2026 (KAP 09.06.2026) yalnızca son 3 işlem gününde açıklandı; 63 işlem günü geçmedi.\n- Temel veriler (MAVI son açıklanan bilanço 2026/03): yıllık net kâr değişimi -%38,11, son 12 ay FAVÖK marjı %18,17, Net Borç/FAVÖK -0,41.\n- Temel veriler zayıf; geride kalma kalıcı olabilir (bu bir ayrımdır, kanıt değil).\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: sektör ortancası > 0? hayır (-%1,81) · 20 günlük penceresi tamamlanmış olay ≥ 10? evet (13) · 20 günde isabet ≥ %60? evet (%61,54) · yanlış pozitif ≤ %40? evet (%38,46) → WATCH\n- Eylem gerekçesi: sektör güçlü değil, en az 10 olay, isabet en az %60 ve yanlış pozitif en fazla %40; yine de ileride backtest ile doğrulanmadı.\nANALİTİK DURUM: WATCH",
+      "tool_calls": [],
+      "prompt_tokens": 5434,
+      "completion_tokens": 863
+    },
+    {
+      "step": 13,
+      "type": "validate",
+      "at": "2026-12-01T12:01:18.111+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "WATCH",
+      "soft": [
+        "'sektör güçlü' yanlış: araçta sektör ortancası -%1,81, yani sektör güçlü değil (ortanca > 0 değil)"
+      ],
+      "advice": [],
+      "action": "WATCH"
+    }
+  ],
+  "final": {
+    "answer": "- 10.09.2026 itibarıyla son 20 işlem gününde en geride kalan hisse MAVI: getirisi -%5,06, kendisi hariç akran ortancasına göre farkı -%11,26, grubun tümünün ortancasına göre -%3,25.\n- Son 20 günlük getiriler: BIMAS %14,21, MGROS -%1,81, MAVI -%5,06; grup ortancası -%1,81 (sektör güçlü).\n- 01.01.2024 – 10.09.2026 döneminde MAVI'de bugünkü farkı (%11,26) ya da daha büyük 14 geride kalma olayı var.\n- Akranlarını geçme (isabet) oranı 5/10/20 gün sonra: %46,15 (n=13) / %69,23 (n=13) / %61,54 (n=13); farkı tamamen kapatma oranı 20 günde %23,08; 20 günlük ortanca toparlanma %4,04.\n- Yanlış pozitif (20 gün sonra hâlâ geride): 5 olay, oran %38,46; ör. 08.01.2025 (20 günde -%16,74), 29.01.2026 (20 günde -%6,52), 24.02.2026 (20 günde -%3,16).\n- Penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.\n- Grubun tamamında 30 olay; 20 günde isabet %57,14, yanlış pozitif oranı %42,86.\n- Uyarı: 12 satırın son 10 tanesi gösterildi.\n- Uyarı: 01.01.2024 – 10.09.2026 döneminde bugünkü farkı (%11,26) ya da daha büyük 14 geride kalmalar için ayrı olay yok.\n- Uyarı: Son çeyrek 2026 (KAP 09.06.2026) yalnızca son 3 işlem gününde açıklandı; 63 işlem günü geçmedi.\n- Temel veriler (MAVI son açıklanan bilanço 2026/03): yıllık net kâr değişimi -%38,11, son 12 ay FAVÖK marjı %18,17, Net Borç/FAVÖK -0,41.\n- Temel veriler zayıf; geride kalma kalıcı olabilir (bu bir ayrımdır, kanıt değil).\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: sektör ortancası > 0? hayır (-%1,81) · 20 günlük penceresi tamamlanmış olay ≥ 10? evet (13) · 20 günde isabet ≥ %60? evet (%61,54) · yanlış pozitif ≤ %40? evet (%38,46) → WATCH\n- Eylem gerekçesi: sektör güçlü değil, en az 10 olay, isabet en az %60 ve yanlış pozitif en fazla %40; yine de ileride backtest ile doğrulanmadı.\nANALİTİK DURUM: WATCH",
+    "audit_notes": [
+      "'sektör güçlü' yanlış: araçta sektör ortancası -%1,81, yani sektör güçlü değil (ortanca > 0 değil)"
+    ],
+    "action": "WATCH",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 1,
+    "llm_calls": 6,
+    "error": null,
+    "n_tool_calls": 3,
+    "invalid_tool_calls": 0,
+    "validation": {
+      "numbers": {
+        "n_numbers": 42,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 9,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "WATCH",
+      "action_valid": true,
+      "rule_action": "WATCH",
+      "rule_reason": "sektör ortancası %-1,81 > 0 değil",
+      "problems": [],
+      "soft": [
+        "'sektör güçlü' yanlış: araçta sektör ortancası -%1,81, yani sektör güçlü değil (ortanca > 0 değil)"
+      ]
+    }
+  },
+  "first_answer": "- 10.09.2026 itibarıyla son 20 işlem gününde en geride kalan hisse MAVI: getirisi -%5,06, kendisi hariç akran ortancasına göre farkı -%11,26, grubun tümünün ortancasına göre -%3,25.\n- Son 20 günlük getiriler: BIMAS %14,21, MGROS -%1,81, MAVI -%5,06; grup ortancası -%1,81 (sektör güçlü).\n- 01.01.2024 – 10.09.2026 döneminde MAVI'de bugünkü farkı (%11,26) ya da daha büyük 14 geride kalma olayı var.\n- Akranlarını geçme (isabet) oranı 5/10/20 gün sonra: %46,15 (n=13) / %69,23 (n=13) / %61,54 (n=13); farkı tamamen kapatma oranı 20 günde %23,08; 20 günlük ortanca toparlanma %4,04.\n- Yanlış pozitif (20 gün sonra hâlâ geride): 5 olay, oran %38,46; ör. 08.01.2025 (20 günde -%16,74), 29.01.2026 (20 günde -%6,52), 24.02.2026 (20 günde -%3,16).\n- Penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.\n- Grubun tamamında 30 olay; 20 günde isabet %57,14, yanlış pozitif oranı %42,86.\n- Uyarı: 12 satırın son 10 tanesi gösterildi.\n- Uyarı: 01.01.2024 – 10.09.2026 döneminde bugünkü farkı (%11,26) ya da daha büyük 14 geride kalmalar için ayrı olay yok.\n- Uyarı: Son çeyrek 2026 (KAP 09.06.2026) yalnızca son 3 işlem gününde açıklandı; 63 işlem günü geçmedi.\n- Temel veriler (MAVI son açıklanan bilanço 2026/03): yıllık net kâr değişimi -%38,11, son 12 ay FAVÖK marjı %18,17, Net Borç/FAVÖK -0,41.\n- Temel veriler zayıf; geride kalma kalıcı olabilir (bu bir ayrımdır, kanıt değil).\n- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.\n- Kural kontrolü: sektör ortancası > 0? hayır (-%1,81) · 20 günlük penceresi tamamlanmış olay ≥ 10? evet (13) · 20 günde isabet ≥ %60? evet (%61,54) · yanlış pozitif ≤ %40? evet (%38,46) → WATCH\n- Eylem gerekçesi: sektör güçlü, en az 10 olay, isabet en az %60 ve yanlış pozitif en fazla %40; yine de ileride backtest ile doğrulanmadı.\nANALİTİK DURUM: WATCH",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

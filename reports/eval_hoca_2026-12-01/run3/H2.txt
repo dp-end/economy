@@ -1,0 +1,23 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 30'a indi ya da altına düştü'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA find_indicator_events({"ticker": "KRDMD", "conditions": ["RSI 30'a indi ya da altına düştü", "kapanış alt Bollinger bandına dokundu"], "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10", "expect": "up"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'RSI 30'a indi ya da altına düştü'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+  OK  find_indicator_events({"ticker": "KRDMD", "conditions": ["rsi_14>=30", "rsi_14<=30", "close<=bb_lower"], "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10", "expect": "up"})
+
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (0) · son 3 işlem gününde olay? hayır → INVESTIGATE
+- 10 işlem günü: penceresi tamamlanmış 0 olay
+- 20 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanıyor: 0 olay
+- Olay günü kapanış > SMA200 sağlanıyor, 10 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanıyor, 20 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanmıyor: 0 olay
+- Olay günü kapanış > SMA200 sağlanmıyor, 10 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanmıyor, 20 işlem günü: penceresi tamamlanmış 0 olay
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 1 | sayı 1, uydurma 0 | 102.3 sn | kayıt b74b5df7f746
+İz kaydı: reports/traces/b74b5df7f746.json

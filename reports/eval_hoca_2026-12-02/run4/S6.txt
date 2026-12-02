@@ -1,0 +1,22 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  calculate_fundamental_change({"ticker": "TUPRS", "start": "2026-04-01", "end": "2026-09-10"})
+
+- 2026/03 (KAP): 06.05.2026 18:18:37 - 07.05.2026, F/K -5,16 / -5,33 / -7,43; XU100'e göre anormal -%5,16 / -%5,33 / -%7,43; açıklamadan önceki 20 işlem günü XU100'e göre %22,43; RSI(14) kapanış 58,18, tepki günü 64,90; açıklamadan önceki 20 işlem gününde RSI > 80 olan gün 5 (17.07.2026 – 23.07.2026), en yüksek RSI 86,02; tepki günü dahil sonraki 20 işlem gününde RSI > 80 olan gün 4 (19.08.2026 – 24.08.2026), en yüksek RSI 84,84.
+- 2026/06 (KAP): 04.08.2026 18:24:32 - 05.08.2026, F/K %4,54 / %15,81 / %34,81; XU100'e göre anormal %4,54 / %15,81 / %34,81; açıklamadan önceki 20 işlem günü XU100'e göre %22,43; RSI(14) kapanış 58,18, tepki günü 64,90; açıklamadan önceki 20 işlem gününde RSI > 80 olan gün 5 (17.07.2026 – 23.07.2026), en yüksek RSI 86,02; tepki günü dahil sonraki 20 işlem gününde RSI > 80 olan gün 4 (19.08.2026 – 24.08.2026), en yüksek RSI 84,84.
+- 2026/06 (tepki günü): XU100'e göre anormal getiri 1/5/20 gün: %4,54 / %15,81 / %34,81; açıklamadan önceki 20 işlem günü getirisi %17,32 (XU100'e göre %22,43); RSI(14) açıklamadan önceki kapanışta 58,18, tepki günü 64,90; açıklamadan önceki 20 işlem gününde RSI > 80 olan gün 5 (17.07.2026 – 23.07.2026), en yüksek RSI 86,02; tepki günü dahil sonraki 20 işlem gününde RSI > 80 olan gün 4 (19.08.2026 – 24.08.2026), en yüksek RSI 84,84. Ayrım: tepki günü (1 gün) anormal getirisi bilanço haberine en yakın ölçüdür; açıklamadan önceki 20 işlem günü getirisi zaten süren momentumu gösterir; 5 ve 20 günlük pencereler bilanço etkisini, süren momentumu ve başka haberleri birlikte içerir, tam ayrıştırılamaz.
+- Son çeyrek (2026/06): F/K 4,65 / 15,93 / 38,76; XU100'e göre anormal 4,54 / 15,81 / 34,81; iyileşen (FAVÖK marjı yıllık arttı ve Net Borç/FAVÖK yıllık düştü); 26 işlem günü önce açıklandı.
+- 5 günlük pencerede F/K 19,26 / 15,81; 20 günlük pencerede F/K 34,85 / 34,80; az çeyrek (iyilesen 1, diger 1 < 10); karşılaştırma yalnızca betimleyici.
+- İlişki nedensellik değildir: 'iyi bilanço = fiyat artar' denemez; tepki aynı günkü piyasa ve sektör haberlerini de içerir.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: son çeyrek iyileşen ve 26 ≤ 63 işlem günü önce açıklandı → FUNDAMENTAL_IMPROVEMENT_CANDIDATE
+ANALİTİK DURUM: FUNDAMENTAL_IMPROVEMENT_CANDIDATE
+
+Denetim notu (harness tarafından eklendi, modelin cevabı değil):
+  - cevapta 'F/K' etiketi var ama araç çıktısında F/K yok; sayıları araçtaki etiketleriyle yaz (ör. ham getiri, XU100'e göre anormal getiri)
+
+Eylem: FUNDAMENTAL_IMPROVEMENT_CANDIDATE (model) | durum ok | düzeltme 1 | sayı 55, uydurma 0 | 173.4 sn | kayıt 23bdc3b02b17
+İz kaydı: reports/traces/23bdc3b02b17.json

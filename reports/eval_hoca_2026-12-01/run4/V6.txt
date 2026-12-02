@@ -1,0 +1,22 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'kapanış < bb_lower'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'hacim_z-skoru_2'nin_üzerinde'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'hacim_z_scor_2'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (4, geçersiz 4):
+  HATA detect_reversal_events({"ticker": "BIMAS", "event": "bb_lower", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["hacim_z-skoru_2'nin_üzerinde", "kapanış_alt_bb_lower"], "horizons": [10, 20]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["kapanış < bb_lower", "hacim_z-skoru_2'nin_üzerinde"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'kapanış < bb_lower'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["close < bb_lower", "hacim_z-skoru_2'nin_üzerinde"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'hacim_z-skoru_2'nin_üzerinde'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["close < bb_lower", "hacim_z_scor_2"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'hacim_z_scor_2'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+
+- Araç hatası: veri sorusu çözülemedi.
+- Bu istek çalışmanın veri evreninde karşılanamıyor; analiz yapılamadı.
+- Eylem gerekçesi: veri sorusu çalışmanın veri evreninde karşılanamıyor; analiz yapılamadı.
+ANALİTİK DURUM: ANALYSIS_UNSAFE
+
+Eylem: ANALYSIS_UNSAFE (kural: başarılı araç çağrısı yok; model araç hatasını açıkladı) | durum ok | düzeltme 0 | sayı 0, uydurma 0 | 158.9 sn | kayıt 58cae73a1bd4
+İz kaydı: reports/traces/58cae73a1bd4.json

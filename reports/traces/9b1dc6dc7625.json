@@ -1,0 +1,993 @@
+{
+  "trace_version": 1,
+  "qid": "9b1dc6dc7625",
+  "started_at": "2026-12-02T03:01:39.505+03:00",
+  "ended_at": "2026-12-02T03:04:20.290+03:00",
+  "latency_seconds": 160.8,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "16e4fac002c389e49a7746f81344e2f76f12fe40",
+    "uncommitted_changes": true
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Soruda ay adı varsa ayın tamamını kapsa ('Mart 2026' -> end 2026-03-31). Analiz\n   tarihinden sonrası yoktur.\n   Aracı ve parametrelerini araç açıklamalarından seç; soruda bir tanım parametresi (pencere, eşik) verilmediyse\n   onu yazma, aracın varsayılanını kullan. Araç çıktısında hazır Türkçe satırlar varsa ('lines', 'summary_lines',\n   'pivot_lines', 'line', 'rule_line') cevapta bunları aynen aktar; 'rule_line' varsa kural satırı odur.\n   Sorudaki bir varsayım araç çıktısıyla çelişiyorsa bunu açıkça söyle ve araçtaki değeri yaz.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH. Birden fazla ufuk varsa başarı ve olay sayısı en uzun ufuktan alınır.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD (kural satırı tek madde: 'Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD');\n     düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nSASA'da 01.01.2024 – 10.09.2026 döneminde pozitif RSI uyumsuzluğu (fiyat aynı ya da daha düşük dip yaparken RSI'ın daha yüksek dip yapması) adaylarını bul. Her adaydan sonraki 10 işlem günü getirisi nedir?"
+  },
+  "question": "SASA'da 01.01.2024 – 10.09.2026 döneminde pozitif RSI uyumsuzluğu (fiyat aynı ya da daha düşük dip yaparken RSI'ın daha yüksek dip yapması) adaylarını bul. Her adaydan sonraki 10 işlem günü getirisi nedir?",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi. summary: dönemin tamamı için toplam getiri, en\n    büyük düşüş (maximum drawdown, MDD) ve tarihleri, en yüksek/en düşük kapanış (satır listesi kesilse de).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).\n    Yalnızca bu hazır olay türleri ve etiketler içindir: sayısal eşik ('RSI 80'in üzerinde', 'hacim z-skoru 2'nin\n    üzerinde'), kesişme ('SMA50'yi aşağı kesti'), birden çok koşul ya da dönem/rejim ayrımı soruluyorsa\n    find_indicator_events kullan.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_indicator_events",
+        "description": "Koşul olayları ve sonraki N işlem günü. conditions: aynı gün sağlanacak koşullar, biçim '<sol> <işlem> <sağ>';\n    sol/sağ: close, high, low, volume, göstergeler (rsi_14, bb_upper, bb_lower, bb_mid, sma_20/50/200, ema_20/50,\n    macd, macd_signal, atr_14, kama, supertrend, vol_z_20, ...) ya da sayı; işlem: >, >=, <, <=, crosses_above,\n    crosses_below. Örnekler: 'RSI 80'in üzerine çıktı' -> ['rsi_14>80']; 'RSI 30'a indi ya da altına düştü ve alt\n    banda dokundu' -> ['rsi_14<=30', 'low<=bb_lower']; 'kapanış üst bandın dışında' -> ['close>bb_upper']; 'RSI 30'u\n    yukarı kesti' -> ['rsi_14 crosses_above 30']. Olay = koşulların art arda sağlandığı günlerin ilki (en az 5 işlem\n    günü arayla). expect: soruda beklenen yön varsa 'up' (sonra yükseldi mi / yukarı dönüş) ya da 'down'; yoksa verme.\n    horizons: 'sonraki N işlem günü' (varsayılan [10, 20]); sonraki N gün analiz tarihine kadarki veriyle ölçülür.\n    start/end olayların aranacağı dönem (sorudaki dönemin tamamı); periods: olaylar dönemlere/rejimlere ayrılıyorsa\n    [['2024-01-01', '2025-03-31'], ['2025-09-01', '2026-09-10']] (start/end yerine), her dönem için ayrı özet.\n    split_by: olay günü bu koşul sağlanıyor / sağlanmıyor diye ayrı özet (varsayılan 'close>sma_200' = trend rejimi).\n    Göreli eşik: 'pN' = göstergenin aranan dönemdeki N. yüzdeliği; 'en dar / en düşük %10' -> 'x<=p10', 'en yüksek\n    %10' -> 'x>=p90' (ör. bant genişliği: 'bb_bandwidth<=p10'); hesaplanan eşik çıktıda yazılır.\n    Olaydan sonra ne oldu ('ardından kırılım hangi yöne'): then = {etiket: koşul}, ör. {'yukarı': 'close>bb_upper',\n    'aşağı': 'close<bb_lower'}; olay gününden sonra (seri sonu + 'within' (20) işlem gününe kadar) ilk sağlanan koşul,\n    getiriler o günden ölçülür, başarı = etiketin yönünde (>/crosses_above yukarı, </crosses_below aşağı) hareket.\n    fail_if = {etiket: koşul}: takip gününden sonra 'fail_days' (10) gün içinde sağlanırsa 'yanıltıcı' (sahte), ör.\n    {'yukarı': 'close<bb_mid', 'aşağı': 'close>bb_mid'}.\n    Çıktı: lines (her olayın hazır Türkçe satırı), summary_lines, rule_line.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "expect": {
+              "type": "string"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "periods": {
+              "items": {},
+              "type": "array"
+            },
+            "split_by": {
+              "type": "string"
+            },
+            "then": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "within": {
+              "type": "integer"
+            },
+            "fail_if": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "fail_days": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "ticker",
+            "conditions"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_rsi_divergence",
+        "description": "RSI(14) uyumsuzluğu adayları. kind='bearish' (negatif: fiyat aynı ya da daha yüksek tepe, RSI daha düşük tepe)\n    ya da 'bullish' (pozitif: fiyat aynı ya da daha düşük dip, RSI daha yüksek dip). Tanım parametreleri: pivot (tepe/dip\n    penceresi, gün), min_rsi_diff (RSI farkı, puan), price_tol (aynı tepe toleransı, oran), max_gap (iki tepe arası en\n    fazla işlem günü). Olay günü = onay günü (pivot gün sonra); horizons: sonraki N işlem günü (varsayılan [20]).\n    pivot_lines dönemdeki bütün pivot tepeleri (dipleri) önceki pivotla karşılaştırır: 'Mart 2025 zirvesi uyumsuzluk\n    muydu' gibi sorular buradan cevaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "pivot": {
+              "type": "integer"
+            },
+            "min_rsi_diff": {
+              "type": "number"
+            },
+            "price_tol": {
+              "type": "number"
+            },
+            "max_gap": {
+              "type": "integer"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "analyze_price_move",
+        "description": "Bir penceredeki fiyat hareketinin analizi ve akran/endeks karşılaştırması. mode='rise': pencerede dipten\n    zirveye yükseliş ('sert yükseliş'), 'fall': zirveden dibe düşüş, 'calendar': pencerenin ilk ve son günü. Çıktı:\n    hareket oranı ve süresi (işlem günü), RSI(14) (hareket sonunda / en yüksek-en düşük, >70 ve >80 gün sayısı),\n    Bollinger konumu (%B, üst bant üstü / alt bant altı kapanış günleri), hacmin 20 günlük ortalamaya oranı (sonda /\n    ortalama / en yüksek); AYNI TARİHLERDE akranların (peers; verilmezse aynı sektör) ve XU100'ün getirisi, hissenin\n    sektöre (akran ortancası) ve endekse göre anormal getirisi (puan farkı), 'sektörel mi şirkete özgü mü' satırı.\n    Ay adıyla verilen pencere ayın tamamıdır ('Nisan–Mayıs 2026' -> 2026-04-01..2026-05-31).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "peers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "mode": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker",
+            "start",
+            "end"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de. Her\n    çeyrekte momentum: açıklama öncesi 20 işlem günü getirisi, açıklama anındaki RSI ve RSI > 80 günleri;\n    last_quarter.line son çeyreğin hazır Türkçe özeti (bilanço etkisi ile süren momentumun ayrımı dahil).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.\n    strategy='indicator_rule': tek hissede al-sat kuralı testi ('... ise al, N gün sonra sat'): ticker, conditions\n    (find_indicator_events ile aynı koşul dili, ör. ['close<bb_lower', 'rsi_14<30']), hold_days (N), oos_start\n    (örneklem dışının ilk günü; start..oos_start öncesi örneklem içi, oos_start..end örneklem dışı; verilmezse tek\n    dönem). Her dönem için işlem sayısı, kazanma oranı, maliyet sonrası toplam getiri ve al-tut getirisi; lines ve\n    rule_line hazır Türkçe satırlar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "hold_days": {
+              "type": "integer"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-02T03:01:39.515+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-12-02T03:02:10.609+03:00",
+      "seconds": 31.09,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "71be0f6e-655b-493d-b178-17485f0186c9",
+          "name": "find_rsi_divergence",
+          "arguments": "{\"ticker\": \"SASA\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"kind\": \"bearish\", \"horizons\": [10]}"
+        }
+      ],
+      "prompt_tokens": 6042,
+      "completion_tokens": 71
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "71be0f6e-655b-493d-b178-17485f0186c9",
+      "started_at": "2026-12-02T03:02:10.609+03:00",
+      "ended_at": "2026-12-02T03:02:10.610+03:00",
+      "name": "find_rsi_divergence",
+      "arguments": "{\"ticker\": \"SASA\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"kind\": \"bearish\", \"horizons\": [10]}",
+      "args": null,
+      "dates": {},
+      "data_ceiling": "2026-09-10",
+      "ok": false,
+      "error": "parametreler soruyla uyuşmuyor: soruda pozitif uyumsuzluk soruluyor: kind='bullish'.",
+      "over_budget": false,
+      "output_model": null,
+      "output_full": null,
+      "message_to_model": "HATA: parametreler soruyla uyuşmuyor: soruda pozitif uyumsuzluk soruluyor: kind='bullish'."
+    },
+    {
+      "step": 3,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-02T03:02:10.610+03:00",
+      "n_input_messages": 4,
+      "tools_offered": true,
+      "ended_at": "2026-12-02T03:02:43.414+03:00",
+      "seconds": 32.8,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "381d6eca-a0cc-468a-a4f1-e959de9a7106",
+          "name": "find_rsi_divergence",
+          "arguments": "{\"ticker\": \"SASA\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"kind\": \"bullish\", \"horizons\": [10]}"
+        }
+      ],
+      "prompt_tokens": 6161,
+      "completion_tokens": 71
+    },
+    {
+      "step": 4,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "381d6eca-a0cc-468a-a4f1-e959de9a7106",
+      "started_at": "2026-12-02T03:02:43.414+03:00",
+      "ended_at": "2026-12-02T03:02:43.691+03:00",
+      "name": "find_rsi_divergence",
+      "arguments": "{\"ticker\": \"SASA\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"kind\": \"bullish\", \"horizons\": [10]}",
+      "args": {
+        "ticker": "SASA",
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "kind": "bullish",
+        "horizons": [
+          10
+        ]
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "SASA",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "kind": "bullish",
+          "definition": "pivot 5 gün, iki dip arası 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 2 puan; olay = onay günü (pivot + 5 işlem günü)",
+          "n_pivots": 43,
+          "n_events": 4,
+          "expected_direction": "yukarı dönüş",
+          "last_event_date": "2025-12-03",
+          "trading_days_since_last_event": 192,
+          "event_in_last_3_trading_days": false
+        },
+        "summary": [
+          {
+            "horizon_days": 10,
+            "n": 4,
+            "n_incomplete": 0,
+            "up": "1",
+            "down": "3",
+            "mean_pct": 0.6,
+            "median_pct": -1.82,
+            "success": 1,
+            "failure": 3,
+            "success_rate": 0.25
+          }
+        ],
+        "summary_lines": [
+          "pivot 5 gün, iki dip arası 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 2 puan; olay = onay günü (pivot + 5 işlem günü): 43 dip, 4 uyumsuzluk adayı",
+          "10 işlem günü: penceresi tamamlanmış 4 olay; 1 tanesinde beklenen yukarı dönüş oldu (%25,00); ortalama %0,60, medyan -%1,82"
+        ],
+        "lines": [
+          "Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.",
+          "Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.",
+          "Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.",
+          "Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65."
+        ],
+        "pivot_lines": [
+          "12.09.2024 dip: kapanış 4,14, RSI 26,53; önceki dip 26.08.2024 (kapanış 4,56, RSI 29,79, 12 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -3,26 puan → uyumsuzluk yok.",
+          "02.10.2024 dip: kapanış 4,02, RSI 32,76; önceki dip 12.09.2024 (kapanış 4,14, RSI 26,53, 14 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 6,22 puan → uyumsuzluk VAR.",
+          "14.10.2024 dip: kapanış 3,80, RSI 29,01; önceki dip 02.10.2024 (kapanış 4,02, RSI 32,76, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -3,75 puan → uyumsuzluk yok.",
+          "23.10.2024 dip: kapanış 3,82, RSI 34,47; önceki dip 14.10.2024 (kapanış 3,80, RSI 29,01, 7 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 5,46 puan → uyumsuzluk VAR.",
+          "05.11.2024 dip: kapanış 3,69, RSI 32,27; önceki dip 23.10.2024 (kapanış 3,82, RSI 34,47, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -2,20 puan → uyumsuzluk yok.",
+          "13.01.2025 dip: kapanış 3,87, RSI 36,80; önceki dip 05.11.2024 (kapanış 3,69, RSI 32,27, 48 işlem günü önce): fiyat daha yüksek, RSI farkı 4,54 puan → uyumsuzluk yok.",
+          "05.02.2025 dip: kapanış 3,46, RSI 22,80; önceki dip 13.01.2025 (kapanış 3,87, RSI 36,80, 17 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -14,00 puan → uyumsuzluk yok.",
+          "21.03.2025 dip: kapanış 3,31, RSI 35,35; önceki dip 05.02.2025 (kapanış 3,46, RSI 22,80, 32 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 12,55 puan → uyumsuzluk VAR.",
+          "21.04.2025 dip: kapanış 4,06, RSI 59,14; önceki dip 21.03.2025 (kapanış 3,31, RSI 35,35, 19 işlem günü önce): fiyat daha yüksek, RSI farkı 23,79 puan → uyumsuzluk yok.",
+          "20.05.2025 dip: kapanış 3,54, RSI 33,52; önceki dip 21.04.2025 (kapanış 4,06, RSI 59,14, 18 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -25,62 puan → uyumsuzluk yok.",
+          "02.06.2025 dip: kapanış 3,20, RSI 25,84; önceki dip 20.05.2025 (kapanış 3,54, RSI 33,52, 9 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -7,67 puan → uyumsuzluk yok.",
+          "23.06.2025 dip: kapanış 2,78, RSI 20,08; önceki dip 02.06.2025 (kapanış 3,20, RSI 25,84, 13 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -5,76 puan → uyumsuzluk yok.",
+          "08.07.2025 dip: kapanış 3,00, RSI 40,33; önceki dip 23.06.2025 (kapanış 2,78, RSI 20,08, 11 işlem günü önce): fiyat daha yüksek, RSI farkı 20,25 puan → uyumsuzluk yok.",
+          "29.07.2025 dip: kapanış 3,08, RSI 43,64; önceki dip 08.07.2025 (kapanış 3,00, RSI 40,33, 14 işlem günü önce): fiyat daha yüksek, RSI farkı 3,31 puan → uyumsuzluk yok.",
+          "12.09.2025 dip: kapanış 3,60, RSI 37,56; önceki dip 29.07.2025 (kapanış 3,08, RSI 43,64, 33 işlem günü önce): fiyat daha yüksek, RSI farkı -6,09 puan → uyumsuzluk yok.",
+          "13.10.2025 dip: kapanış 3,02, RSI 27,61; önceki dip 12.09.2025 (kapanış 3,60, RSI 37,56, 21 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -9,94 puan → uyumsuzluk yok.",
+          "26.11.2025 dip: kapanış 2,91, RSI 40,65; önceki dip 13.10.2025 (kapanış 3,02, RSI 27,61, 31 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 13,04 puan → uyumsuzluk VAR.",
+          "23.12.2025 dip: kapanış 2,71, RSI 31,73; önceki dip 26.11.2025 (kapanış 2,91, RSI 40,65, 19 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -8,92 puan → uyumsuzluk yok.",
+          "14.01.2026 dip: kapanış 2,32, RSI 27,49; önceki dip 23.12.2025 (kapanış 2,71, RSI 31,73, 15 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -4,25 puan → uyumsuzluk yok.",
+          "06.02.2026 dip: kapanış 2,42, RSI 39,10; önceki dip 14.01.2026 (kapanış 2,32, RSI 27,49, 17 işlem günü önce): fiyat daha yüksek, RSI farkı 11,62 puan → uyumsuzluk yok.",
+          "09.03.2026 dip: kapanış 2,18, RSI 31,65; önceki dip 06.02.2026 (kapanış 2,42, RSI 39,10, 21 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -7,45 puan → uyumsuzluk yok.",
+          "22.04.2026 dip: kapanış 2,97, RSI 66,09; önceki dip 09.03.2026 (kapanış 2,18, RSI 31,65, 31 işlem günü önce): fiyat daha yüksek, RSI farkı 34,44 puan → uyumsuzluk yok.",
+          "05.05.2026 dip: kapanış 2,99, RSI 55,73; önceki dip 22.04.2026 (kapanış 2,97, RSI 66,09, 7 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -10,37 puan → uyumsuzluk yok.",
+          "21.05.2026 dip: kapanış 2,53, RSI 38,84; önceki dip 05.05.2026 (kapanış 2,99, RSI 55,73, 11 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -16,89 puan → uyumsuzluk yok.",
+          "05.06.2026 dip: kapanış 2,49, RSI 39,22; önceki dip 21.05.2026 (kapanış 2,53, RSI 38,84, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 0,38 puan → uyumsuzluk yok.",
+          "08.07.2026 dip: kapanış 2,23, RSI 28,77; önceki dip 05.06.2026 (kapanış 2,49, RSI 39,22, 23 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -10,45 puan → uyumsuzluk yok.",
+          "29.07.2026 dip: kapanış 2,45, RSI 44,88; önceki dip 08.07.2026 (kapanış 2,23, RSI 28,77, 14 işlem günü önce): fiyat daha yüksek, RSI farkı 16,11 puan → uyumsuzluk yok.",
+          "10.08.2026 dip: kapanış 2,33, RSI 38,13; önceki dip 29.07.2026 (kapanış 2,45, RSI 44,88, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -6,75 puan → uyumsuzluk yok.",
+          "18.08.2026 dip: kapanış 2,25, RSI 36,86; önceki dip 10.08.2026 (kapanış 2,33, RSI 38,13, 6 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -1,26 puan → uyumsuzluk yok.",
+          "03.09.2026 dip: kapanış 2,23, RSI 37,37; önceki dip 18.08.2026 (kapanış 2,25, RSI 36,86, 12 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 0,51 puan → uyumsuzluk yok."
+        ],
+        "rule_line": "Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 10 günde başarı ≥ %60? hayır (%25,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "pivot_lines_note": "43 satırın son 30 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "SASA",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "kind": "bullish",
+          "definition": "pivot 5 gün, iki dip arası 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 2 puan; olay = onay günü (pivot + 5 işlem günü)",
+          "n_pivots": 43,
+          "n_events": 4,
+          "expected_direction": "yukarı dönüş",
+          "note": "Pivot tepe (dip): kapanışın önceki ve sonraki 'pivot' işlem gününün tek en yükseği (en düşüğü); pivot ancak 'pivot' gün sonra bilinir, bu yüzden olay günü = onay günü (pivot + 'pivot' işlem günü) ve sonraki getiri onay günü kapanışından ölçülür (geleceğe bakma yok). Negatif (bearish) uyumsuzluk: ardışık iki pivot tepe arası 5..max_gap işlem günü, ikinci tepenin kapanışı ≥ ilk tepe × (1 - price_tol) (aynı ya da daha yüksek tepe) ve RSI(14) ikinci tepede en az min_rsi_diff puan daha düşük. Pozitif (bullish): dipler için aynası. success_h: negatifte h gün sonra kapanış onay günü kapanışından düşük, pozitifte yüksek.",
+          "last_event_date": "2025-12-03",
+          "trading_days_since_last_event": 192,
+          "event_in_last_3_trading_days": false
+        },
+        "events": [
+          {
+            "close": 4.11,
+            "close_10": 3.82,
+            "complete_10": true,
+            "date": "2024-10-09",
+            "end_date_10": "2024-10-23",
+            "exc_10_pct": -2.48,
+            "fwd_10_pct": -7.06,
+            "gap_days": 14,
+            "line": "Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.",
+            "pivot_close": 4.02,
+            "pivot_date": "2024-10-02",
+            "pivot_rsi": 32.76,
+            "prev_pivot_close": 4.14,
+            "prev_pivot_date": "2024-09-12",
+            "prev_pivot_rsi": 26.53,
+            "success_10": false
+          },
+          {
+            "close": 3.85,
+            "close_10": 3.84,
+            "complete_10": true,
+            "date": "2024-10-31",
+            "end_date_10": "2024-11-14",
+            "exc_10_pct": -6.54,
+            "fwd_10_pct": -0.26,
+            "gap_days": 7,
+            "line": "Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.",
+            "pivot_close": 3.82,
+            "pivot_date": "2024-10-23",
+            "pivot_rsi": 34.47,
+            "prev_pivot_close": 3.8,
+            "prev_pivot_date": "2024-10-14",
+            "prev_pivot_rsi": 29.01,
+            "success_10": false
+          },
+          {
+            "close": 3.74,
+            "close_10": 4.23,
+            "complete_10": true,
+            "date": "2025-03-28",
+            "end_date_10": "2025-04-15",
+            "exc_10_pct": 15.85,
+            "fwd_10_pct": 13.1,
+            "gap_days": 32,
+            "line": "Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.",
+            "pivot_close": 3.31,
+            "pivot_date": "2025-03-21",
+            "pivot_rsi": 35.35,
+            "prev_pivot_close": 3.46,
+            "prev_pivot_date": "2025-02-05",
+            "prev_pivot_rsi": 22.8,
+            "success_10": true
+          },
+          {
+            "close": 2.95,
+            "close_10": 2.85,
+            "complete_10": true,
+            "date": "2025-12-03",
+            "end_date_10": "2025-12-17",
+            "exc_10_pct": -5.65,
+            "fwd_10_pct": -3.39,
+            "gap_days": 31,
+            "line": "Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65.",
+            "pivot_close": 2.91,
+            "pivot_date": "2025-11-26",
+            "pivot_rsi": 40.65,
+            "prev_pivot_close": 3.02,
+            "prev_pivot_date": "2025-10-13",
+            "prev_pivot_rsi": 27.61,
+            "success_10": false
+          }
+        ],
+        "summary": [
+          {
+            "horizon_days": 10,
+            "n": 4,
+            "n_incomplete": 0,
+            "up": "1",
+            "down": "3",
+            "mean_pct": 0.6,
+            "median_pct": -1.82,
+            "success": 1,
+            "failure": 3,
+            "success_rate": 0.25
+          }
+        ],
+        "summary_lines": [
+          "pivot 5 gün, iki dip arası 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 2 puan; olay = onay günü (pivot + 5 işlem günü): 43 dip, 4 uyumsuzluk adayı",
+          "10 işlem günü: penceresi tamamlanmış 4 olay; 1 tanesinde beklenen yukarı dönüş oldu (%25,00); ortalama %0,60, medyan -%1,82"
+        ],
+        "lines": [
+          "Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.",
+          "Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.",
+          "Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.",
+          "Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65."
+        ],
+        "pivot_lines": [
+          "03.01.2024 dip: kapanış 4,42, RSI 26,75; önceki dip 23.11.2023 (kapanış 5,43, RSI 44,41, 28 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -17,66 puan → uyumsuzluk yok.",
+          "17.01.2024 dip: kapanış 4,22, RSI 27,36; önceki dip 03.01.2024 (kapanış 4,42, RSI 26,75, 10 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 0,61 puan → uyumsuzluk yok.",
+          "02.02.2024 dip: kapanış 4,71, RSI 48,02; önceki dip 17.01.2024 (kapanış 4,22, RSI 27,36, 12 işlem günü önce): fiyat daha yüksek, RSI farkı 20,66 puan → uyumsuzluk yok.",
+          "04.03.2024 dip: kapanış 4,65, RSI 37,60; önceki dip 02.02.2024 (kapanış 4,71, RSI 48,02, 21 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -10,41 puan → uyumsuzluk yok.",
+          "18.03.2024 dip: kapanış 4,72, RSI 42,84; önceki dip 04.03.2024 (kapanış 4,65, RSI 37,60, 10 işlem günü önce): fiyat daha yüksek, RSI farkı 5,23 puan → uyumsuzluk yok.",
+          "04.04.2024 dip: kapanış 4,72, RSI 43,88; önceki dip 18.03.2024 (kapanış 4,72, RSI 42,84, 13 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 1,04 puan → uyumsuzluk yok.",
+          "18.04.2024 dip: kapanış 4,88, RSI 47,03; önceki dip 04.04.2024 (kapanış 4,72, RSI 43,88, 7 işlem günü önce): fiyat daha yüksek, RSI farkı 3,15 puan → uyumsuzluk yok.",
+          "10.05.2024 dip: kapanış 5,59, RSI 59,28; önceki dip 18.04.2024 (kapanış 4,88, RSI 47,03, 14 işlem günü önce): fiyat daha yüksek, RSI farkı 12,25 puan → uyumsuzluk yok.",
+          "31.05.2024 dip: kapanış 5,50, RSI 44,55; önceki dip 10.05.2024 (kapanış 5,59, RSI 59,28, 15 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -14,73 puan → uyumsuzluk yok.",
+          "12.06.2024 dip: kapanış 5,31, RSI 39,72; önceki dip 31.05.2024 (kapanış 5,50, RSI 44,55, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -4,82 puan → uyumsuzluk yok.",
+          "01.07.2024 dip: kapanış 5,21, RSI 39,06; önceki dip 12.06.2024 (kapanış 5,31, RSI 39,72, 10 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -0,66 puan → uyumsuzluk yok.",
+          "06.08.2024 dip: kapanış 5,25, RSI 39,02; önceki dip 01.07.2024 (kapanış 5,21, RSI 39,06, 25 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -0,04 puan → uyumsuzluk yok.",
+          "26.08.2024 dip: kapanış 4,56, RSI 29,79; önceki dip 06.08.2024 (kapanış 5,25, RSI 39,02, 14 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -9,23 puan → uyumsuzluk yok.",
+          "12.09.2024 dip: kapanış 4,14, RSI 26,53; önceki dip 26.08.2024 (kapanış 4,56, RSI 29,79, 12 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -3,26 puan → uyumsuzluk yok.",
+          "02.10.2024 dip: kapanış 4,02, RSI 32,76; önceki dip 12.09.2024 (kapanış 4,14, RSI 26,53, 14 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 6,22 puan → uyumsuzluk VAR.",
+          "14.10.2024 dip: kapanış 3,80, RSI 29,01; önceki dip 02.10.2024 (kapanış 4,02, RSI 32,76, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -3,75 puan → uyumsuzluk yok.",
+          "23.10.2024 dip: kapanış 3,82, RSI 34,47; önceki dip 14.10.2024 (kapanış 3,80, RSI 29,01, 7 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 5,46 puan → uyumsuzluk VAR.",
+          "05.11.2024 dip: kapanış 3,69, RSI 32,27; önceki dip 23.10.2024 (kapanış 3,82, RSI 34,47, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -2,20 puan → uyumsuzluk yok.",
+          "13.01.2025 dip: kapanış 3,87, RSI 36,80; önceki dip 05.11.2024 (kapanış 3,69, RSI 32,27, 48 işlem günü önce): fiyat daha yüksek, RSI farkı 4,54 puan → uyumsuzluk yok.",
+          "05.02.2025 dip: kapanış 3,46, RSI 22,80; önceki dip 13.01.2025 (kapanış 3,87, RSI 36,80, 17 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -14,00 puan → uyumsuzluk yok.",
+          "21.03.2025 dip: kapanış 3,31, RSI 35,35; önceki dip 05.02.2025 (kapanış 3,46, RSI 22,80, 32 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 12,55 puan → uyumsuzluk VAR.",
+          "21.04.2025 dip: kapanış 4,06, RSI 59,14; önceki dip 21.03.2025 (kapanış 3,31, RSI 35,35, 19 işlem günü önce): fiyat daha yüksek, RSI farkı 23,79 puan → uyumsuzluk yok.",
+          "20.05.2025 dip: kapanış 3,54, RSI 33,52; önceki dip 21.04.2025 (kapanış 4,06, RSI 59,14, 18 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -25,62 puan → uyumsuzluk yok.",
+          "02.06.2025 dip: kapanış 3,20, RSI 25,84; önceki dip 20.05.2025 (kapanış 3,54, RSI 33,52, 9 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -7,67 puan → uyumsuzluk yok.",
+          "23.06.2025 dip: kapanış 2,78, RSI 20,08; önceki dip 02.06.2025 (kapanış 3,20, RSI 25,84, 13 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -5,76 puan → uyumsuzluk yok.",
+          "08.07.2025 dip: kapanış 3,00, RSI 40,33; önceki dip 23.06.2025 (kapanış 2,78, RSI 20,08, 11 işlem günü önce): fiyat daha yüksek, RSI farkı 20,25 puan → uyumsuzluk yok.",
+          "29.07.2025 dip: kapanış 3,08, RSI 43,64; önceki dip 08.07.2025 (kapanış 3,00, RSI 40,33, 14 işlem günü önce): fiyat daha yüksek, RSI farkı 3,31 puan → uyumsuzluk yok.",
+          "12.09.2025 dip: kapanış 3,60, RSI 37,56; önceki dip 29.07.2025 (kapanış 3,08, RSI 43,64, 33 işlem günü önce): fiyat daha yüksek, RSI farkı -6,09 puan → uyumsuzluk yok.",
+          "13.10.2025 dip: kapanış 3,02, RSI 27,61; önceki dip 12.09.2025 (kapanış 3,60, RSI 37,56, 21 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -9,94 puan → uyumsuzluk yok.",
+          "26.11.2025 dip: kapanış 2,91, RSI 40,65; önceki dip 13.10.2025 (kapanış 3,02, RSI 27,61, 31 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 13,04 puan → uyumsuzluk VAR.",
+          "23.12.2025 dip: kapanış 2,71, RSI 31,73; önceki dip 26.11.2025 (kapanış 2,91, RSI 40,65, 19 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -8,92 puan → uyumsuzluk yok.",
+          "14.01.2026 dip: kapanış 2,32, RSI 27,49; önceki dip 23.12.2025 (kapanış 2,71, RSI 31,73, 15 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -4,25 puan → uyumsuzluk yok.",
+          "06.02.2026 dip: kapanış 2,42, RSI 39,10; önceki dip 14.01.2026 (kapanış 2,32, RSI 27,49, 17 işlem günü önce): fiyat daha yüksek, RSI farkı 11,62 puan → uyumsuzluk yok.",
+          "09.03.2026 dip: kapanış 2,18, RSI 31,65; önceki dip 06.02.2026 (kapanış 2,42, RSI 39,10, 21 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -7,45 puan → uyumsuzluk yok.",
+          "22.04.2026 dip: kapanış 2,97, RSI 66,09; önceki dip 09.03.2026 (kapanış 2,18, RSI 31,65, 31 işlem günü önce): fiyat daha yüksek, RSI farkı 34,44 puan → uyumsuzluk yok.",
+          "05.05.2026 dip: kapanış 2,99, RSI 55,73; önceki dip 22.04.2026 (kapanış 2,97, RSI 66,09, 7 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -10,37 puan → uyumsuzluk yok.",
+          "21.05.2026 dip: kapanış 2,53, RSI 38,84; önceki dip 05.05.2026 (kapanış 2,99, RSI 55,73, 11 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -16,89 puan → uyumsuzluk yok.",
+          "05.06.2026 dip: kapanış 2,49, RSI 39,22; önceki dip 21.05.2026 (kapanış 2,53, RSI 38,84, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 0,38 puan → uyumsuzluk yok.",
+          "08.07.2026 dip: kapanış 2,23, RSI 28,77; önceki dip 05.06.2026 (kapanış 2,49, RSI 39,22, 23 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -10,45 puan → uyumsuzluk yok.",
+          "29.07.2026 dip: kapanış 2,45, RSI 44,88; önceki dip 08.07.2026 (kapanış 2,23, RSI 28,77, 14 işlem günü önce): fiyat daha yüksek, RSI farkı 16,11 puan → uyumsuzluk yok.",
+          "10.08.2026 dip: kapanış 2,33, RSI 38,13; önceki dip 29.07.2026 (kapanış 2,45, RSI 44,88, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -6,75 puan → uyumsuzluk yok.",
+          "18.08.2026 dip: kapanış 2,25, RSI 36,86; önceki dip 10.08.2026 (kapanış 2,33, RSI 38,13, 6 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -1,26 puan → uyumsuzluk yok.",
+          "03.09.2026 dip: kapanış 2,23, RSI 37,37; önceki dip 18.08.2026 (kapanış 2,25, RSI 36,86, 12 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 0,51 puan → uyumsuzluk yok."
+        ],
+        "rule_line": "Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 10 günde başarı ≥ %60? hayır (%25,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"SASA\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"kind\": \"bullish\", \"definition\": \"pivot 5 gün, iki dip arası 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 2 puan; olay = onay günü (pivot + 5 işlem günü)\", \"n_pivots\": 43, \"n_events\": 4, \"expected_direction\": \"yukarı dönüş\", \"last_event_date\": \"2025-12-03\", \"trading_days_since_last_event\": 192, \"event_in_last_3_trading_days\": false}, \"summary\": [{\"horizon_days\": 10, \"n\": 4, \"n_incomplete\": 0, \"up\": \"1\", \"down\": \"3\", \"mean_pct\": 0.6, \"median_pct\": -1.82, \"success\": 1, \"failure\": 3, \"success_rate\": 0.25}], \"summary_lines\": [\"pivot 5 gün, iki dip arası 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 2 puan; olay = onay günü (pivot + 5 işlem günü): 43 dip, 4 uyumsuzluk adayı\", \"10 işlem günü: penceresi tamamlanmış 4 olay; 1 tanesinde beklenen yukarı dönüş oldu (%25,00); ortalama %0,60, medyan -%1,82\"], \"lines\": [\"Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.\", \"Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.\", \"Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.\", \"Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65.\"], \"pivot_lines\": [\"12.09.2024 dip: kapanış 4,14, RSI 26,53; önceki dip 26.08.2024 (kapanış 4,56, RSI 29,79, 12 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -3,26 puan → uyumsuzluk yok.\", \"02.10.2024 dip: kapanış 4,02, RSI 32,76; önceki dip 12.09.2024 (kapanış 4,14, RSI 26,53, 14 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 6,22 puan → uyumsuzluk VAR.\", \"14.10.2024 dip: kapanış 3,80, RSI 29,01; önceki dip 02.10.2024 (kapanış 4,02, RSI 32,76, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -3,75 puan → uyumsuzluk yok.\", \"23.10.2024 dip: kapanış 3,82, RSI 34,47; önceki dip 14.10.2024 (kapanış 3,80, RSI 29,01, 7 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 5,46 puan → uyumsuzluk VAR.\", \"05.11.2024 dip: kapanış 3,69, RSI 32,27; önceki dip 23.10.2024 (kapanış 3,82, RSI 34,47, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -2,20 puan → uyumsuzluk yok.\", \"13.01.2025 dip: kapanış 3,87, RSI 36,80; önceki dip 05.11.2024 (kapanış 3,69, RSI 32,27, 48 işlem günü önce): fiyat daha yüksek, RSI farkı 4,54 puan → uyumsuzluk yok.\", \"05.02.2025 dip: kapanış 3,46, RSI 22,80; önceki dip 13.01.2025 (kapanış 3,87, RSI 36,80, 17 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -14,00 puan → uyumsuzluk yok.\", \"21.03.2025 dip: kapanış 3,31, RSI 35,35; önceki dip 05.02.2025 (kapanış 3,46, RSI 22,80, 32 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 12,55 puan → uyumsuzluk VAR.\", \"21.04.2025 dip: kapanış 4,06, RSI 59,14; önceki dip 21.03.2025 (kapanış 3,31, RSI 35,35, 19 işlem günü önce): fiyat daha yüksek, RSI farkı 23,79 puan → uyumsuzluk yok.\", \"20.05.2025 dip: kapanış 3,54, RSI 33,52; önceki dip 21.04.2025 (kapanış 4,06, RSI 59,14, 18 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -25,62 puan → uyumsuzluk yok.\", \"02.06.2025 dip: kapanış 3,20, RSI 25,84; önceki dip 20.05.2025 (kapanış 3,54, RSI 33,52, 9 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -7,67 puan → uyumsuzluk yok.\", \"23.06.2025 dip: kapanış 2,78, RSI 20,08; önceki dip 02.06.2025 (kapanış 3,20, RSI 25,84, 13 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -5,76 puan → uyumsuzluk yok.\", \"08.07.2025 dip: kapanış 3,00, RSI 40,33; önceki dip 23.06.2025 (kapanış 2,78, RSI 20,08, 11 işlem günü önce): fiyat daha yüksek, RSI farkı 20,25 puan → uyumsuzluk yok.\", \"29.07.2025 dip: kapanış 3,08, RSI 43,64; önceki dip 08.07.2025 (kapanış 3,00, RSI 40,33, 14 işlem günü önce): fiyat daha yüksek, RSI farkı 3,31 puan → uyumsuzluk yok.\", \"12.09.2025 dip: kapanış 3,60, RSI 37,56; önceki dip 29.07.2025 (kapanış 3,08, RSI 43,64, 33 işlem günü önce): fiyat daha yüksek, RSI farkı -6,09 puan → uyumsuzluk yok.\", \"13.10.2025 dip: kapanış 3,02, RSI 27,61; önceki dip 12.09.2025 (kapanış 3,60, RSI 37,56, 21 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -9,94 puan → uyumsuzluk yok.\", \"26.11.2025 dip: kapanış 2,91, RSI 40,65; önceki dip 13.10.2025 (kapanış 3,02, RSI 27,61, 31 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 13,04 puan → uyumsuzluk VAR.\", \"23.12.2025 dip: kapanış 2,71, RSI 31,73; önceki dip 26.11.2025 (kapanış 2,91, RSI 40,65, 19 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -8,92 puan → uyumsuzluk yok.\", \"14.01.2026 dip: kapanış 2,32, RSI 27,49; önceki dip 23.12.2025 (kapanış 2,71, RSI 31,73, 15 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -4,25 puan → uyumsuzluk yok.\", \"06.02.2026 dip: kapanış 2,42, RSI 39,10; önceki dip 14.01.2026 (kapanış 2,32, RSI 27,49, 17 işlem günü önce): fiyat daha yüksek, RSI farkı 11,62 puan → uyumsuzluk yok.\", \"09.03.2026 dip: kapanış 2,18, RSI 31,65; önceki dip 06.02.2026 (kapanış 2,42, RSI 39,10, 21 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -7,45 puan → uyumsuzluk yok.\", \"22.04.2026 dip: kapanış 2,97, RSI 66,09; önceki dip 09.03.2026 (kapanış 2,18, RSI 31,65, 31 işlem günü önce): fiyat daha yüksek, RSI farkı 34,44 puan → uyumsuzluk yok.\", \"05.05.2026 dip: kapanış 2,99, RSI 55,73; önceki dip 22.04.2026 (kapanış 2,97, RSI 66,09, 7 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -10,37 puan → uyumsuzluk yok.\", \"21.05.2026 dip: kapanış 2,53, RSI 38,84; önceki dip 05.05.2026 (kapanış 2,99, RSI 55,73, 11 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -16,89 puan → uyumsuzluk yok.\", \"05.06.2026 dip: kapanış 2,49, RSI 39,22; önceki dip 21.05.2026 (kapanış 2,53, RSI 38,84, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 0,38 puan → uyumsuzluk yok.\", \"08.07.2026 dip: kapanış 2,23, RSI 28,77; önceki dip 05.06.2026 (kapanış 2,49, RSI 39,22, 23 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -10,45 puan → uyumsuzluk yok.\", \"29.07.2026 dip: kapanış 2,45, RSI 44,88; önceki dip 08.07.2026 (kapanış 2,23, RSI 28,77, 14 işlem günü önce): fiyat daha yüksek, RSI farkı 16,11 puan → uyumsuzluk yok.\", \"10.08.2026 dip: kapanış 2,33, RSI 38,13; önceki dip 29.07.2026 (kapanış 2,45, RSI 44,88, 8 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -6,75 puan → uyumsuzluk yok.\", \"18.08.2026 dip: kapanış 2,25, RSI 36,86; önceki dip 10.08.2026 (kapanış 2,33, RSI 38,13, 6 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı -1,26 puan → uyumsuzluk yok.\", \"03.09.2026 dip: kapanış 2,23, RSI 37,37; önceki dip 18.08.2026 (kapanış 2,25, RSI 36,86, 12 işlem günü önce): fiyat aynı ya da daha düşük, RSI farkı 0,51 puan → uyumsuzluk yok.\"], \"rule_line\": \"Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 10 günde başarı ≥ %60? hayır (%25,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"pivot_lines_note\": \"43 satırın son 30 tanesi gösterildi\"}"
+    },
+    {
+      "step": 5,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-02T03:02:43.691+03:00",
+      "n_input_messages": 6,
+      "tools_offered": true,
+      "ended_at": "2026-12-02T03:04:20.274+03:00",
+      "seconds": 96.58,
+      "content": "- 01.01.2024 – 10.09.2026 döneminde SASA'de 44 pozitif RSI uyumsuzluğu adayı var.\n- 10 işlem günü: 4 olay; 1 tanesinde beklenen yukarı dönüş oldu (%25,00); ortalama %0,60, medyan -%1,82.\n- Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.\n- Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.\n- Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.\n- Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65.\n- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 10 günde başarı ≥ %60? hayır (%25,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\n- Eylem gerekçesi: 10 günde başarı %25,00 (< %50); başarı %50'den düşük.\nANALİTİK DURUM: INVESTIGATE",
+      "tool_calls": [],
+      "prompt_tokens": 10228,
+      "completion_tokens": 800
+    },
+    {
+      "step": 6,
+      "type": "validate",
+      "at": "2026-12-02T03:04:20.290+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "INVESTIGATE",
+      "soft": [],
+      "advice": [],
+      "action": "INVESTIGATE"
+    }
+  ],
+  "final": {
+    "answer": "- 01.01.2024 – 10.09.2026 döneminde SASA'de 44 pozitif RSI uyumsuzluğu adayı var.\n- 10 işlem günü: 4 olay; 1 tanesinde beklenen yukarı dönüş oldu (%25,00); ortalama %0,60, medyan -%1,82.\n- Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.\n- Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.\n- Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.\n- Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65.\n- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 10 günde başarı ≥ %60? hayır (%25,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\n- Eylem gerekçesi: 10 günde başarı %25,00 (< %50); başarı %50'den düşük.\nANALİTİK DURUM: INVESTIGATE",
+    "audit_notes": [],
+    "action": "INVESTIGATE",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 0,
+    "llm_calls": 3,
+    "error": null,
+    "n_tool_calls": 2,
+    "invalid_tool_calls": 1,
+    "validation": {
+      "numbers": {
+        "n_numbers": 43,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 18,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "INVESTIGATE",
+      "action_valid": true,
+      "rule_action": "INVESTIGATE",
+      "rule_reason": "10 günlük penceresi tamamlanmış olay 4 < 10",
+      "problems": [],
+      "soft": []
+    }
+  },
+  "first_answer": "- 01.01.2024 – 10.09.2026 döneminde SASA'de 44 pozitif RSI uyumsuzluğu adayı var.\n- 10 işlem günü: 4 olay; 1 tanesinde beklenen yukarı dönüş oldu (%25,00); ortalama %0,60, medyan -%1,82.\n- Aday: dipler 12.09.2024 (4,14, RSI 26,53) → 02.10.2024 (4,02, RSI 32,76); onay günü 09.10.2024, kapanış 4,11; 10 işlem günü sonra (23.10.2024) kapanış 3,82, -%7,06 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%2,48.\n- Aday: dipler 14.10.2024 (3,80, RSI 29,01) → 23.10.2024 (3,82, RSI 34,47); onay günü 31.10.2024, kapanış 3,85; 10 işlem günü sonra (14.11.2024) kapanış 3,84, -%0,26 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%6,54.\n- Aday: dipler 05.02.2025 (3,46, RSI 22,80) → 21.03.2025 (3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.\n- Aday: dipler 13.10.2025 (3,02, RSI 27,61) → 26.11.2025 (2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65.\n- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 10 günde başarı ≥ %60? hayır (%25,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\n- Eylem gerekçesi: 10 günde başarı %25,00 (< %50); başarı %50'den düşük.\nANALİTİK DURUM: INVESTIGATE",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

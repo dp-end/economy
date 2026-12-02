@@ -1,0 +1,12 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "horizons": [10]})
+
+Cevap denetimden geçmediği için gösterilmiyor (araç çıktısında olmayan sayılar: 52,00; araç çıktısında olmayan tarihler: 01.09.2026, 15.09.2026; son satırda ANALİTİK DURUM yok).
+ANALİTİK DURUM: ANALYSIS_UNSAFE
+
+Eylem: ANALYSIS_UNSAFE (kural: denetim iki kez geçmedi) | durum withheld | düzeltme 1 | sayı 124, uydurma 1 | 541.3 sn | kayıt 034cdd05e54e
+İz kaydı: reports/traces/034cdd05e54e.json

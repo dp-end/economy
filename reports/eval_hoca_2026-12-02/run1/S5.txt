@@ -1,0 +1,20 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA detect_reversal_events({"ticker": "PGSUS", "event": "close_below_bb_lower", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["close<=bb_lower"], "event_set": "harness"}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["close<=bb_lower"], "start": "2024-01-01", "end": "2026-09-10", "periods": [["2024-01-01", "2025-03-31"], ["2025-09-01", "2026-09-10"]], "split_by": "close>sma_200"}) -> parametreler soruyla uyuşmuyor: soruda 5 işlem günü soruluyor: horizons bunları içermeli (ör. horizons=[5, 10, 20]).
+  OK  find_indicator_events({"ticker": "PGSUS", "conditions": ["close<=bb_lower"], "start": "2024-01-01", "end": "2026-09-10", "periods": [["2024-01-01", "2025-03-31"], ["2025-09-01", "2026-09-10"]], "horizons": [5, 10, 20], "split_by": "close>sma_200"})
+
+- 01.01.2024 – 31.03.2025: 4 olay; 5 işlem günü sonra ortalama %5,66, medyan %4,37; 10 işlem günü sonra ortalama %5,08, medyan %5,13; 20 işlem günü sonra ortalama %9,80, medyan %10,54.
+- 01.09.2025 – 10.09.2026: 8 olay; 5 işlem günü sonra ortalama %1,02, medyan %2,25; 10 işlem günü sonra ortalama %0,16, medyan -%1,21; 20 işlem günü sonra ortalama -%1,63, medyan -%2,77.
+- Olay günü kapanış > SMA200 (2 olay): 5 işlem günü sonra ortalama %7,13, medyan %7,13; 10 işlem günü sonra ortalama %5,82, medyan %5,82; 20 işlem günü sonra ortalama %9,06, medyan %9,06.
+- Olay günü kapanış > SMA200 sağlanmıyor (10 olay): 5 işlem günü sonra ortalama %1,66, medyan %2,33; 10 işlem günü sonra ortalama %0,99, medyan -%1,18; 20 işlem günü sonra ortalama %0,81, medyan -%0,68.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? evet (12) · son 3 işlem gününde olay? hayır → HOLD
+- Analitik durum: HOLD
+
+Eylem: HOLD (model) | durum ok | düzeltme 1 | sayı 27, uydurma 0 | 272.8 sn | kayıt cd69d7dece6f
+İz kaydı: reports/traces/cd69d7dece6f.json

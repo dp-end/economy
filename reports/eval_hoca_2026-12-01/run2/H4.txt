@@ -1,0 +1,22 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["RSI 14 <= 30", "low <= bb_lower"], "expect": "up", "horizons": [20], "start": "2025-09-01", "end": "2026-09-10"}) -> parametreler soruyla uyuşmuyor: soruda RSI koşulu var (eşik 30), conditions'ta yok; sorudaki her koşulu yaz (ör. sütun adları: rsi_14, bb_lower, bb_upper, sma_50, vol_z_20).
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["RSI 14 <= 30", "low <= bb_lower"], "expect": "down", "horizons": [20], "start": "2025-09-01", "end": "2026-09-10"}) -> parametreler soruyla uyuşmuyor: soruda RSI koşulu var (eşik 30), conditions'ta yok; sorudaki her koşulu yaz (ör. sütun adları: rsi_14, bb_lower, bb_upper, sma_50, vol_z_20).
+  OK  find_indicator_events({"ticker": "PGSUS", "conditions": ["rsi_14 <= 30", "low <= bb_lower"], "expect": "up", "horizons": [20], "start": "2025-09-01", "end": "2026-09-10"})
+
+- 03.09.2025 (5 işlem günü sürdü): RSI(14) 28,90, gün içi en düşük 228,60, kapanış 231,00; 20 işlem günü sonra kapanış 220,30, -%4,63 → başarısız, ortalama -%1,85.
+- 29.09.2025: RSI(14) 29,84, gün içi en düşük 214,30, kapanış 215,20; 20 işlem günü sonra kapanış 205,80, -%4,37 → başarısız, ortalama -%1,85.
+- 17.10.2025: RSI(14) 28,72, gün içi en düşük 200,90, kapanış 205,80; 20 işlem günü sonra kapanış 204,00, -%0,87 → başarısız, ortalama -%1,85.
+- 09.03.2026: RSI(14) 26,14, gün içi en düşük 167,30, kapanış 173,60; 20 işlem günü sonra kapanış 175,00, %0,81 → başarılı, ortalama -%1,85.
+- 29.07.2026 (2 işlem günü sürdü): RSI(14) 27,30, gün içi en düşük 153,60, kapanış 153,60; 20 işlem günü sonra kapanış 153,30, -%0,20 → başarısız, ortalama -%1,85.
+- Son 3 işlem gününde olay: hayır (0) · 20 günde başarı %20,00 · başarı ≤ %50? evet → INVESTIGATE
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (5) · 20 günde başarı ≥ %60? hayır (%20,00) · başarı ≤ %50? evet → INVESTIGATE
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay 5, 20 günde başarı %20,00; başarı ≤ %50? evet → INVESTIGATE
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 38, uydurma 0 | 155.5 sn | kayıt ed05fe29f9ce
+İz kaydı: reports/traces/ed05fe29f9ce.json

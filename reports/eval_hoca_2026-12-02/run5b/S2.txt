@@ -1,0 +1,20 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  find_rsi_divergence({"ticker": "PGSUS", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "price_tol": 0.01, "horizons": [20]})
+
+- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'bearish' RSI 14 diverjenesi (fiyat aynı ya da daha yüksek tepe, RSI daha düşük tepe) için 35 tepenin karşılaştırıldığı bir analiz yapıldı.
+- Tanım: fiyat penceresi 5 işlem günü, iki tepe arasında 5–60 işlem günü, fiyat toleransı %1,00, RSI farkı en az 0,00 puan; olay günü (onay günü) pivot + 5 işlem günü: 35 tepe, 3 uyumsuzluk adayı.
+- 20 işlem günü: penceresi tamamlanmış 3 olay; 1 tanesinde beklenen aşağı dönüş oldu (%33,33); ortalama %2,79, medyan %3,16.
+- Aday: tepeler 15.02.2024 (174,63, RSI 74,26) → 29.02.2024 (175,44, RSI 65,36); onay günü 07.03.2024, kapanış 165,52; 20 işlem günü sonra (04.04.2024) kapanış 162,35, -%1,92 → beklenen düşüş oldu (başarılı); XU100'e göre -%2,74.
+- Aday: tepeler 07.05.2024 (213,40, RSI 77,77) → 22.05.2024 (218,00, RSI 70,20); onay günü 29.05.2024, kapanış 204,60; 20 işlem günü sonra (01.07.2024) kapanış 219,20, %7,14 → beklenen düşüş olmadı (başarısız); XU100'e göre %8,43.
+- Aday: tepeler 11.06.2025 (264,25, RSI 65,07) → 21.07.2025 (265,50, RSI 59,97); onay günü 28.07.2025, kapanış 253,25; 20 işlem günü sonra (25.08.2025) kapanış 261,25, %3,16 → beklenen düşüş olmadı (başarısız); XU100'e göre -%5,72.
+- 14.03.2025 tepe: kapanış 282,75, RSI 75,69; önceki tepe 18.02.2025 (kapanış 247,10, RSI 66,70, 18 işlem günü önce): fiyat aynı ya da daha yüksek, RSI farkı 9,00 puan → uyumsuzluk yok.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (3) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay sayısı 3; 20 günde başarı %33,33 (< %50); başarı %50'den düşük.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 1 | sayı 43, uydurma 0 | 203.7 sn | kayıt 2f170f8b8c84
+İz kaydı: reports/traces/2f170f8b8c84.json

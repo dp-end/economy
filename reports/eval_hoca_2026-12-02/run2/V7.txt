@@ -1,0 +1,21 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: 'Error executing tool find_indicator_events: fail_if yalnızca then ile kullanılır'
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA detect_reversal_events({"ticker": "ASELS", "event": "bb_converge", "start": "2025-01-01", "end": "2026-01-01", "conditions": ["bb_bandwidth<=p20"]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; bu soru serbest koşul, eşik ya da dönem ayrımı istiyor: find_indicator_events kullan (conditions koşul dili, ör. ['low<=bb_lower']; göreli eşik 'bb_bandwidth<=p10'; olaydan sonraki kırılım için then; dönemler için periods).
+  HATA find_indicator_events({"ticker": "ASELS", "conditions": ["bb_lower > bb_mid", "bb_upper < bb_mid", "bb_bandwidth<=p20"], "start": "2025-01-01", "end": "2026-01-01", "expect": "up", "horizons": [10, 20], "within": 20, "fail_if": {"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"}}) -> Error executing tool find_indicator_events: fail_if yalnızca then ile kullanılır
+  OK  find_indicator_events({"ticker": "ASELS", "conditions": ["bb_lower > bb_mid", "bb_upper < bb_mid", "bb_bandwidth<=p20"], "start": "2025-01-01", "end": "2026-01-01", "expect": "up", "horizons": [10, 20], "within": 20, "then": {"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"}})
+
+- 02.01.2025 – 31.12.2025 döneminde ASELS'de 'alt Bollinger > orta Bollinger' ve 'üst Bollinger < orta Bollinger' ya da Bollinger bant genişliği ≤ 0,1173 (dönem 20. yüzdeliği) sağlayan gün sayısı 0.
+- 10 işlem günü: penceresi tamamlanmış 0 olay; 20 işlem günü: penceresi tamamlanmış 0 olay.
+- Olay günü kapanış > SMA200 sağlanan gün sayısı 0; 10 işlem günü: penceresi tamamlanmış 0 olay; 20 işlem günü: penceresi tamamlanmış 0 olay.
+- Son 3 işlem gününde olay yok (son olay 01.01.2026, 20 işlem günü önce).
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (0) · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Analitik durum: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 3, uydurma 0 | 155.8 sn | kayıt 4a0d6770f842
+İz kaydı: reports/traces/4a0d6770f842.json

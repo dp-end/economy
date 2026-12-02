@@ -1,0 +1,16 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  find_rsi_divergence({"ticker": "PGSUS", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "pivot": 10, "min_rsi_diff": 10, "price_tol": 0.01, "max_gap": 100, "horizons": [20]})
+
+- 01.01.2024 – 10.09.2026 döneminde PGSUS'de negatif RSI uyumsuzluğu olayı yok: 21 tepenin tek ilanı 03.01.2025 (kapanış 223,70, RSI 53,42, 80 işlem günü önce).
+- 20 işlem günü: penceresi tamamlanmış 0 olay; başarısız 0, hiç azalma yok.
+- Uyarı: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (0) · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (0) · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (0) · son 3 işlem gününde olay? hayır → INVESTIGATE
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 1 | sayı 5, uydurma 0 | 124.8 sn | kayıt c1c40b1386d7
+İz kaydı: reports/traces/c1c40b1386d7.json

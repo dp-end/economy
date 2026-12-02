@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "pivot": 0, "min_rsi_diff": 10, "price_tol": 0.01, "max_gap": 100, "horizons": [10]}) -> parametreler soruyla uyuşmuyor: soruda pozitif uyumsuzluk soruluyor: kind='bullish'; pivot=0 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (5) kullan; max_gap=100 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (60) kullan.
+  HATA find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bullish", "pivot": 0, "min_rsi_diff": 10, "price_tol": 0.01, "max_gap": 60, "horizons": [10]}) -> parametreler soruyla uyuşmuyor: pivot=0 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (5) kullan.
+  OK  find_rsi_divergence({"ticker": "SASA", "start": "2024-01-01", "end": "2026-09-10", "kind": "bullish", "pivot": 5, "min_rsi_diff": 10, "price_tol": 0.01, "max_gap": 60, "horizons": [10]})
+
+- 05.02.2025 (dip 3,46, RSI 22,80) → 21.03.2025 (dip 3,31, RSI 35,35); onay günü 28.03.2025, kapanış 3,74; 10 işlem günü sonra (15.04.2025) kapanış 4,23, %13,10 → beklenen yükseliş oldu (başarılı); XU100'e göre %15,85.
+- 13.10.2025 (dip 3,02, RSI 27,61) → 26.11.2025 (dip 2,91, RSI 40,65); onay günü 03.12.2025, kapanış 2,95; 10 işlem günü sonra (17.12.2025) kapanış 2,85, -%3,39 → beklenen yükseliş olmadı (başarısız); XU100'e göre -%5,65.
+- Ortalama 10 günlük getiri %4,86, medyan %4,86; 2 olayda 1 başarı.
+- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (2) · 10 günde başarı ≥ %60? hayır (%50,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 10 günlük penceresi tamamlanmış olay sayısı 2; 10 günde başarı %50,00; başarı %50'yi geçemedi.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 24, uydurma 0 | 146.4 sn | kayıt 330c0a3e9f32
+İz kaydı: reports/traces/330c0a3e9f32.json

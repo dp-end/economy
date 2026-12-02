@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  analyze_price_move({"ticker": "THYAO", "start": "2026-01-01", "end": "2026-03-31", "peers": ["PGSUS"]})
+
+- THYAO 02.01.2026 – 13.02.2026 arası dipten zirveye yükseliş: 274,25 → 347,75, %26,80, 30 işlem günü (pencere 01.01.2026 – 31.03.2026).
+- RSI(14): hareket sonunda 81,43, en yüksek 81,43 (13.02.2026); RSI > 70 olan gün 10, > 80 olan gün 1.
+- Bollinger: hareket sonunda kapanış üst bandın üstünde (%B 1,04, üst bant 344,86); üst bandın üstünde kapanış 8 gün, alt bandın altında 0 gün.
+- Hacim / 20 günlük ortalama: hareket sonunda 1,16 kat, hareket boyunca ortalama 1,30 kat, en yüksek 2,11 kat (07.01.2026).
+- Aynı tarihlerde: PGSUS %11,85; sektör (akran ortancası, verilen akranlar) %11,85; XU100 %23,33.
+- Anormal getiri: sektöre göre 14,95 puan, XU100'e göre 3,47 puan.
+- Sonuç: hareket karma (sektör + şirkete özgü) (kural: sektör farkı hisse hareketinin 1/3'ünden küçükse sektörel, 2/3'ünden büyükse ya da sektör ters yöndeyse şirkete özgü; nedensellik değildir).
+- Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD
+- Eylem gerekçesi: betimleyici soru, sinyal kuralı yok.
+ANALİTİK DURUM: HOLD
+
+Eylem: HOLD (model) | durum ok | düzeltme 0 | sayı 17, uydurma 0 | 84.4 sn | kayıt 424c25bb50f9
+İz kaydı: reports/traces/424c25bb50f9.json

@@ -1,0 +1,20 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  get_stock_history({"ticker": "PGSUS", "start": "2024-01-01", "end": "2026-09-10"})
+
+- PGSUS son kapanış 153,30, en düşük kapanış 132,89 (03.01.2024), en yüksek kapanış 282,75 (14.03.2025).
+- Dönemler: 673 işlem günü (02.01.2024 ile 10.09.2026).
+- Toplam getiri %11,91.
+- En büyük düşüş -%48,01 (maksimum drawdown).
+- MDD (en yüksek kapanışdan en düşük kapanışa) %45,78.
+- MDD tepe kapanışı 282,75 (14.03.2025), mdd denge kapanışı 147,00 (31.08.2026).
+- MDD'yi es geçilmemiş; kayda geçilmedi.
+- Uyarı: 673 satır vardı, son 260 satır döndü; daha kısa aralık isteyin.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD
+ANALİTİK DURUM: HOLD
+
+Eylem: HOLD (model) | durum ok | düzeltme 0 | sayı 10, uydurma 0 | 64.4 sn | kayıt 5a487e41506f
+İz kaydı: reports/traces/5a487e41506f.json

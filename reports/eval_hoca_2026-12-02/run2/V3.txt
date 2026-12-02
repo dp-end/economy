@@ -1,0 +1,14 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  run_backtest({"strategy": "indicator_rule", "ticker": "EREGL", "conditions": ["rsi_14 crosses_above 35", "rsi_14>35"], "hold_days": 15, "oos_start": "2026-01-01", "start": "2024-01-01", "end": "2026-12-31", "lookback": 100})
+
+- Örneklem içi: 8 işlem, kazanan 3 (kazanma oranı %37,50), maliyet sonrası toplam -%17,27; al-tut %15,19.
+- Örneklem dışı: 1 işlem, kazanan 0 (kazanma oranı %0,00), maliyet sonrası toplam -%0,78; al-tut %63,13.
+- Kural kontrolü: örneklem içi işlem ≥ 10? hayır (8) · örneklem dışı işlem ≥ 10? hayır (1) · örneklem dışı maliyet sonrası toplam > 0 ve kazanma > %50? hayır → INVESTIGATE
+- Eylem gerekçesi: örneklem dışı maliyet sonrası toplam -%0,78, kazanma 0, tek işlem;
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 10, uydurma 0 | 97.7 sn | kayıt 03079bc1d10c
+İz kaydı: reports/traces/03079bc1d10c.json

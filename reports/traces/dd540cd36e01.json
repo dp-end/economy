@@ -1,0 +1,2370 @@
+{
+  "trace_version": 1,
+  "qid": "dd540cd36e01",
+  "started_at": "2026-12-01T17:50:16.839+03:00",
+  "ended_at": "2026-12-01T17:52:34.900+03:00",
+  "latency_seconds": 138.1,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "16e4fac002c389e49a7746f81344e2f76f12fe40",
+    "uncommitted_changes": true
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Soruda ay adı varsa ayın tamamını kapsa ('Mart 2026' -> end 2026-03-31). Analiz\n   tarihinden sonrası yoktur.\n   Araç seçimi: RSI eşiği ('RSI 80'in üzerine çıktı', 'RSI 30'a indi') ya da Bollinger bandı ('üst bandın dışına\n   çıktı', 'alt banda dokundu') ve 'sonraki N işlem günü' soruluyorsa find_indicator_events (rsi_above / rsi_below,\n   band, horizons=[N]); cevapta çıktısındaki 'lines' (her olay) ve 'summary_lines' satırlarını aynen aktar,\n   karşılaştırma sorulursa hangi olayın başarılı, hangisinin başarısız olduğunu bu satırlardan söyle; 'neden'\n   sorulursa satırlardaki farkları (kapanış bandın içinde/dışında, seri süresi, XU100'e göre, hacim, trend) yan yana\n   yaz, neden-sonuç iddia etme. Kural satırı olarak çıktıdaki 'rule_line' satırını aynen yaz. Toplam getiri,\n   en büyük düşüş (maximum drawdown) ya da zirve tarihi soruluyorsa get_stock_history (summary alanı).\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH. find_indicator_events'te başarı ve olay sayısı en uzun ufuktan (ör. 20 gün) alınır.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD (kural satırı tek madde: 'Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD');\n     düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nPGSUS'ta 01.01.2024 – 10.09.2026 döneminde negatif RSI uyumsuzluğu (fiyat aynı veya daha yüksek tepe yaparken RSI'ın daha düşük tepe yapması) adaylarını algoritmik olarak tespit et. Uyumsuzluğu nasıl tanımladığını (pivot penceresi, eşikler) açıkla. Mart 2025 zirvesi bir uyumsuzluk muydu? Her aday olaydan sonraki 20 işlem günü getirisi nedir?"
+  },
+  "question": "PGSUS'ta 01.01.2024 – 10.09.2026 döneminde negatif RSI uyumsuzluğu (fiyat aynı veya daha yüksek tepe yaparken RSI'ın daha düşük tepe yapması) adaylarını algoritmik olarak tespit et. Uyumsuzluğu nasıl tanımladığını (pivot penceresi, eşikler) açıkla. Mart 2025 zirvesi bir uyumsuzluk muydu? Her aday olaydan sonraki 20 işlem günü getirisi nedir?",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_indicator_events",
+        "description": "RSI(14) eşiği ve/veya Bollinger bandı (20, 2) koşulunun sağlandığı olaylar ve sonraki N işlem günü.\n    'RSI 80'in üzerine çıktı' -> rsi_above=80; 'RSI 30'a indi ya da altına düştü' -> rsi_below=30 (RSI ≤ 30);\n    band: upper_touch (gün içi üst banda dokundu), upper_outside (kapanış üst bandın dışında), lower_touch, lower_outside.\n    Verilen koşulların hepsi aynı gün sağlanmalı; olay = art arda sağlanan günlerin ilki (en az 5 işlem günü arayla).\n    horizons: sorudaki 'sonraki N işlem günü' (varsayılan [10, 20]). Her olay için tarih, RSI, bant durumu, N gün\n    sonraki getiri, başarı ve olay anındaki trend; summary'de ufuk başına başarı sayısı. start/end olayların aranacağı\n    dönemdir ve sorudaki dönemin tamamını kapsamalı (ör. 'Mart 2026' -> end en az 2026-03-31); sonraki N gün analiz\n    tarihine kadarki veriyle ölçülür.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "rsi_above": {
+              "type": "number"
+            },
+            "rsi_below": {
+              "type": "number"
+            },
+            "band": {
+              "type": "string"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T17:50:16.850+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T17:50:38.197+03:00",
+      "seconds": 21.35,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "2c9cbf9e-dd0b-4c14-9f2e-d369d28973f6",
+          "name": "calculate_indicators",
+          "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"indicators\": [\"rsi_14\"]}"
+        }
+      ],
+      "prompt_tokens": 4489,
+      "completion_tokens": 65
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "2c9cbf9e-dd0b-4c14-9f2e-d369d28973f6",
+      "started_at": "2026-12-01T17:50:38.197+03:00",
+      "ended_at": "2026-12-01T17:50:38.483+03:00",
+      "name": "calculate_indicators",
+      "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"indicators\": [\"rsi_14\"]}",
+      "args": {
+        "ticker": "PGSUS",
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "indicators": [
+          "rsi_14"
+        ]
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "PGSUS",
+          "indicators": [
+            "rsi_14"
+          ]
+        },
+        "rows": [
+          {
+            "Close": 148.7,
+            "date": "2026-09-04",
+            "rsi_14": 41.3647
+          },
+          {
+            "Close": 149.4,
+            "date": "2026-09-07",
+            "rsi_14": 43.0408
+          },
+          {
+            "Close": 155.5,
+            "date": "2026-09-08",
+            "rsi_14": 55.0887
+          },
+          {
+            "Close": 154.7,
+            "date": "2026-09-09",
+            "rsi_14": 53.4907
+          },
+          {
+            "Close": 153.3,
+            "date": "2026-09-10",
+            "rsi_14": 50.7181
+          }
+        ],
+        "n_rows": 260,
+        "truncated_warning": "673 satır vardı, son 260 satır döndü; daha kısa aralık isteyin",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": [],
+        "rows_note": "260 satırın son 5 tanesi gösterildi"
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "PGSUS",
+          "indicators": [
+            "rsi_14"
+          ]
+        },
+        "rows": [
+          {
+            "Close": 249.0,
+            "date": "2025-08-29",
+            "rsi_14": 41.419030823999925
+          },
+          {
+            "Close": 246.0,
+            "date": "2025-09-01",
+            "rsi_14": 38.83682073495735
+          },
+          {
+            "Close": 235.6,
+            "date": "2025-09-02",
+            "rsi_14": 31.504232290236686
+          },
+          {
+            "Close": 231.0,
+            "date": "2025-09-03",
+            "rsi_14": 28.904721608690224
+          },
+          {
+            "Close": 231.1,
+            "date": "2025-09-04",
+            "rsi_14": 29.041794691316454
+          },
+          {
+            "Close": 225.9,
+            "date": "2025-09-05",
+            "rsi_14": 26.211737232307968
+          },
+          {
+            "Close": 220.2,
+            "date": "2025-09-08",
+            "rsi_14": 23.507557771977048
+          },
+          {
+            "Close": 220.8,
+            "date": "2025-09-09",
+            "rsi_14": 24.391796840215832
+          },
+          {
+            "Close": 222.8,
+            "date": "2025-09-10",
+            "rsi_14": 27.40428659320652
+          },
+          {
+            "Close": 220.9,
+            "date": "2025-09-11",
+            "rsi_14": 26.33096058547818
+          },
+          {
+            "Close": 222.6,
+            "date": "2025-09-12",
+            "rsi_14": 29.010066750597133
+          },
+          {
+            "Close": 233.8,
+            "date": "2025-09-15",
+            "rsi_14": 43.57024964622045
+          },
+          {
+            "Close": 232.5,
+            "date": "2025-09-16",
+            "rsi_14": 42.481128670294595
+          },
+          {
+            "Close": 230.2,
+            "date": "2025-09-17",
+            "rsi_14": 40.5498519136693
+          },
+          {
+            "Close": 229.8,
+            "date": "2025-09-18",
+            "rsi_14": 40.207500299928334
+          },
+          {
+            "Close": 232.6,
+            "date": "2025-09-19",
+            "rsi_14": 43.78529770890038
+          },
+          {
+            "Close": 233.8,
+            "date": "2025-09-22",
+            "rsi_14": 45.29605798298265
+          },
+          {
+            "Close": 227.4,
+            "date": "2025-09-23",
+            "rsi_14": 39.23917817533932
+          },
+          {
+            "Close": 224.7,
+            "date": "2025-09-24",
+            "rsi_14": 36.99186670370391
+          },
+          {
+            "Close": 223.9,
+            "date": "2025-09-25",
+            "rsi_14": 36.32797767152725
+          },
+          {
+            "Close": 219.0,
+            "date": "2025-09-26",
+            "rsi_14": 32.48266486586877
+          },
+          {
+            "Close": 215.2,
+            "date": "2025-09-29",
+            "rsi_14": 29.844360313343714
+          },
+          {
+            "Close": 216.5,
+            "date": "2025-09-30",
+            "rsi_14": 31.8826935266776
+          },
+          {
+            "Close": 220.3,
+            "date": "2025-10-01",
+            "rsi_14": 37.59072859112931
+          },
+          {
+            "Close": 224.0,
+            "date": "2025-10-02",
+            "rsi_14": 42.631590347796454
+          },
+          {
+            "Close": 222.3,
+            "date": "2025-10-03",
+            "rsi_14": 40.99326530865787
+          },
+          {
+            "Close": 220.8,
+            "date": "2025-10-06",
+            "rsi_14": 39.549051066955315
+          },
+          {
+            "Close": 224.1,
+            "date": "2025-10-07",
+            "rsi_14": 44.20612368105995
+          },
+          {
+            "Close": 216.5,
+            "date": "2025-10-08",
+            "rsi_14": 37.11460754565544
+          },
+          {
+            "Close": 216.4,
+            "date": "2025-10-09",
+            "rsi_14": 37.03043188584273
+          },
+          {
+            "Close": 215.6,
+            "date": "2025-10-10",
+            "rsi_14": 36.320738115917706
+          },
+          {
+            "Close": 211.2,
+            "date": "2025-10-13",
+            "rsi_14": 32.618046552082376
+          },
+          {
+            "Close": 208.7,
+            "date": "2025-10-14",
+            "rsi_14": 30.702849061660373
+          },
+          {
+            "Close": 209.1,
+            "date": "2025-10-15",
+            "rsi_14": 31.39692005648756
+          },
+          {
+            "Close": 207.8,
+            "date": "2025-10-16",
+            "rsi_14": 30.33356094464166
+          },
+          {
+            "Close": 205.8,
+            "date": "2025-10-17",
+            "rsi_14": 28.721886927060325
+          },
+          {
+            "Close": 212.0,
+            "date": "2025-10-20",
+            "rsi_14": 39.460307223837084
+          },
+          {
+            "Close": 210.3,
+            "date": "2025-10-21",
+            "rsi_14": 37.77963183506946
+          },
+          {
+            "Close": 206.2,
+            "date": "2025-10-22",
+            "rsi_14": 34.01663114623203
+          },
+          {
+            "Close": 203.2,
+            "date": "2025-10-23",
+            "rsi_14": 31.541062483046403
+          },
+          {
+            "Close": 208.4,
+            "date": "2025-10-24",
+            "rsi_14": 39.72873982871711
+          },
+          {
+            "Close": 205.8,
+            "date": "2025-10-27",
+            "rsi_14": 37.32501242836946
+          },
+          {
+            "Close": 205.2,
+            "date": "2025-10-28",
+            "rsi_14": 36.77209361511503
+          },
+          {
+            "Close": 206.4,
+            "date": "2025-10-30",
+            "rsi_14": 38.72708403716894
+          },
+          {
+            "Close": 210.0,
+            "date": "2025-10-31",
+            "rsi_14": 44.29200847072152
+          },
+          {
+            "Close": 213.5,
+            "date": "2025-11-03",
+            "rsi_14": 49.12936511041008
+          },
+          {
+            "Close": 213.8,
+            "date": "2025-11-04",
+            "rsi_14": 49.53387436751651
+          },
+          {
+            "Close": 212.7,
+            "date": "2025-11-05",
+            "rsi_14": 48.02590345573034
+          },
+          {
+            "Close": 213.6,
+            "date": "2025-11-06",
+            "rsi_14": 49.38364175500363
+          },
+          {
+            "Close": 211.5,
+            "date": "2025-11-07",
+            "rsi_14": 46.34162338659149
+          },
+          {
+            "Close": 205.5,
+            "date": "2025-11-10",
+            "rsi_14": 38.95767877987006
+          },
+          {
+            "Close": 201.8,
+            "date": "2025-11-11",
+            "rsi_14": 35.2297942600259
+          },
+          {
+            "Close": 201.4,
+            "date": "2025-11-12",
+            "rsi_14": 34.841634200601575
+          },
+          {
+            "Close": 204.6,
+            "date": "2025-11-13",
+            "rsi_14": 40.4905053830839
+          },
+          {
+            "Close": 204.0,
+            "date": "2025-11-14",
+            "rsi_14": 39.793888774114215
+          },
+          {
+            "Close": 204.0,
+            "date": "2025-11-17",
+            "rsi_14": 39.793888774114215
+          },
+          {
+            "Close": 202.7,
+            "date": "2025-11-18",
+            "rsi_14": 38.14482401204713
+          },
+          {
+            "Close": 205.9,
+            "date": "2025-11-19",
+            "rsi_14": 44.267244516173164
+          },
+          {
+            "Close": 206.9,
+            "date": "2025-11-20",
+            "rsi_14": 46.063886171757844
+          },
+          {
+            "Close": 205.6,
+            "date": "2025-11-21",
+            "rsi_14": 44.0747310354409
+          },
+          {
+            "Close": 205.0,
+            "date": "2025-11-24",
+            "rsi_14": 43.14861057665957
+          },
+          {
+            "Close": 204.5,
+            "date": "2025-11-25",
+            "rsi_14": 42.35000071850371
+          },
+          {
+            "Close": 203.9,
+            "date": "2025-11-26",
+            "rsi_14": 41.3607148244907
+          },
+          {
+            "Close": 203.0,
+            "date": "2025-11-27",
+            "rsi_14": 39.85672149869393
+          },
+          {
+            "Close": 201.0,
+            "date": "2025-11-28",
+            "rsi_14": 36.66596838094954
+          },
+          {
+            "Close": 204.4,
+            "date": "2025-12-01",
+            "rsi_14": 44.76185342948066
+          },
+          {
+            "Close": 205.6,
+            "date": "2025-12-02",
+            "rsi_14": 47.32131793977796
+          },
+          {
+            "Close": 201.7,
+            "date": "2025-12-03",
+            "rsi_14": 40.7179700676264
+          },
+          {
+            "Close": 197.3,
+            "date": "2025-12-04",
+            "rsi_14": 34.815279881084166
+          },
+          {
+            "Close": 195.8,
+            "date": "2025-12-05",
+            "rsi_14": 33.05599038487854
+          },
+          {
+            "Close": 203.3,
+            "date": "2025-12-08",
+            "rsi_14": 47.37503200324368
+          },
+          {
+            "Close": 202.7,
+            "date": "2025-12-09",
+            "rsi_14": 46.51780447380963
+          },
+          {
+            "Close": 202.8,
+            "date": "2025-12-10",
+            "rsi_14": 46.690937957479576
+          },
+          {
+            "Close": 202.7,
+            "date": "2025-12-11",
+            "rsi_14": 46.52872792810246
+          },
+          {
+            "Close": 205.1,
+            "date": "2025-12-12",
+            "rsi_14": 50.93445562401442
+          },
+          {
+            "Close": 207.0,
+            "date": "2025-12-15",
+            "rsi_14": 54.15490900653705
+          },
+          {
+            "Close": 207.6,
+            "date": "2025-12-16",
+            "rsi_14": 55.155895199097245
+          },
+          {
+            "Close": 209.1,
+            "date": "2025-12-17",
+            "rsi_14": 57.64565748610275
+          },
+          {
+            "Close": 211.3,
+            "date": "2025-12-18",
+            "rsi_14": 61.06041557799508
+          },
+          {
+            "Close": 214.2,
+            "date": "2025-12-19",
+            "rsi_14": 65.05942185386687
+          },
+          {
+            "Close": 209.4,
+            "date": "2025-12-22",
+            "rsi_14": 54.99258890523436
+          },
+          {
+            "Close": 207.0,
+            "date": "2025-12-23",
+            "rsi_14": 50.763121614713064
+          },
+          {
+            "Close": 206.2,
+            "date": "2025-12-24",
+            "rsi_14": 49.39927506500414
+          },
+          {
+            "Close": 206.5,
+            "date": "2025-12-25",
+            "rsi_14": 49.942404233133416
+          },
+          {
+            "Close": 204.5,
+            "date": "2025-12-26",
+            "rsi_14": 46.369111574198925
+          },
+          {
+            "Close": 195.4,
+            "date": "2025-12-29",
+            "rsi_14": 34.332573783236484
+          },
+          {
+            "Close": 192.2,
+            "date": "2025-12-30",
+            "rsi_14": 31.25966030432646
+          },
+          {
+            "Close": 191.7,
+            "date": "2025-12-31",
+            "rsi_14": 30.795849492506534
+          },
+          {
+            "Close": 195.0,
+            "date": "2026-01-02",
+            "rsi_14": 37.39783526218242
+          },
+          {
+            "Close": 198.6,
+            "date": "2026-01-05",
+            "rsi_14": 43.70697665288935
+          },
+          {
+            "Close": 206.8,
+            "date": "2026-01-06",
+            "rsi_14": 54.865064378001335
+          },
+          {
+            "Close": 205.1,
+            "date": "2026-01-07",
+            "rsi_14": 52.539948548003075
+          },
+          {
+            "Close": 206.4,
+            "date": "2026-01-08",
+            "rsi_14": 54.140455450199504
+          },
+          {
+            "Close": 204.7,
+            "date": "2026-01-09",
+            "rsi_14": 51.68579837462944
+          },
+          {
+            "Close": 204.4,
+            "date": "2026-01-12",
+            "rsi_14": 51.24425726689563
+          },
+          {
+            "Close": 201.3,
+            "date": "2026-01-13",
+            "rsi_14": 46.79558963399734
+          },
+          {
+            "Close": 197.1,
+            "date": "2026-01-14",
+            "rsi_14": 41.53460404864391
+          },
+          {
+            "Close": 199.1,
+            "date": "2026-01-15",
+            "rsi_14": 44.72161060907259
+          },
+          {
+            "Close": 201.5,
+            "date": "2026-01-16",
+            "rsi_14": 48.3594291028876
+          },
+          {
+            "Close": 203.2,
+            "date": "2026-01-19",
+            "rsi_14": 50.82789325400948
+          },
+          {
+            "Close": 199.5,
+            "date": "2026-01-20",
+            "rsi_14": 45.70689110489638
+          },
+          {
+            "Close": 200.2,
+            "date": "2026-01-21",
+            "rsi_14": 46.79896969084386
+          },
+          {
+            "Close": 202.8,
+            "date": "2026-01-22",
+            "rsi_14": 50.76066736151701
+          },
+          {
+            "Close": 203.2,
+            "date": "2026-01-23",
+            "rsi_14": 51.36076149454093
+          },
+          {
+            "Close": 201.1,
+            "date": "2026-01-26",
+            "rsi_14": 48.04988085302422
+          },
+          {
+            "Close": 197.2,
+            "date": "2026-01-27",
+            "rsi_14": 42.562454203661794
+          },
+          {
+            "Close": 198.9,
+            "date": "2026-01-28",
+            "rsi_14": 45.4850006502488
+          },
+          {
+            "Close": 201.7,
+            "date": "2026-01-29",
+            "rsi_14": 49.997823150476194
+          },
+          {
+            "Close": 203.5,
+            "date": "2026-01-30",
+            "rsi_14": 52.708126590614576
+          },
+          {
+            "Close": 202.7,
+            "date": "2026-02-02",
+            "rsi_14": 51.375264426076164
+          },
+          {
+            "Close": 209.4,
+            "date": "2026-02-03",
+            "rsi_14": 60.40571912440789
+          },
+          {
+            "Close": 207.5,
+            "date": "2026-02-04",
+            "rsi_14": 57.16355442647077
+          },
+          {
+            "Close": 205.2,
+            "date": "2026-02-05",
+            "rsi_14": 53.42534790205692
+          },
+          {
+            "Close": 207.0,
+            "date": "2026-02-06",
+            "rsi_14": 55.858241144605934
+          },
+          {
+            "Close": 209.2,
+            "date": "2026-02-09",
+            "rsi_14": 58.69798722277672
+          },
+          {
+            "Close": 207.8,
+            "date": "2026-02-10",
+            "rsi_14": 56.21938954591777
+          },
+          {
+            "Close": 207.0,
+            "date": "2026-02-11",
+            "rsi_14": 54.795506211282635
+          },
+          {
+            "Close": 217.5,
+            "date": "2026-02-12",
+            "rsi_14": 66.71223213738648
+          },
+          {
+            "Close": 218.1,
+            "date": "2026-02-13",
+            "rsi_14": 67.24362751999472
+          },
+          {
+            "Close": 224.0,
+            "date": "2026-02-16",
+            "rsi_14": 71.9803809033765
+          },
+          {
+            "Close": 223.0,
+            "date": "2026-02-17",
+            "rsi_14": 70.12933426607113
+          },
+          {
+            "Close": 211.0,
+            "date": "2026-02-18",
+            "rsi_14": 52.636621770367704
+          },
+          {
+            "Close": 202.0,
+            "date": "2026-02-19",
+            "rsi_14": 43.81030236766366
+          },
+          {
+            "Close": 204.2,
+            "date": "2026-02-20",
+            "rsi_14": 46.18579356900055
+          },
+          {
+            "Close": 203.3,
+            "date": "2026-02-23",
+            "rsi_14": 45.341302168179105
+          },
+          {
+            "Close": 199.7,
+            "date": "2026-02-24",
+            "rsi_14": 42.030762719615296
+          },
+          {
+            "Close": 198.3,
+            "date": "2026-02-25",
+            "rsi_14": 40.783662874732805
+          },
+          {
+            "Close": 202.2,
+            "date": "2026-02-26",
+            "rsi_14": 45.62386547036001
+          },
+          {
+            "Close": 196.5,
+            "date": "2026-02-27",
+            "rsi_14": 40.42331985501609
+          },
+          {
+            "Close": 185.1,
+            "date": "2026-03-02",
+            "rsi_14": 32.45520084277226
+          },
+          {
+            "Close": 181.4,
+            "date": "2026-03-03",
+            "rsi_14": 30.363240219088013
+          },
+          {
+            "Close": 181.8,
+            "date": "2026-03-04",
+            "rsi_14": 30.881925336893246
+          },
+          {
+            "Close": 180.7,
+            "date": "2026-03-05",
+            "rsi_14": 30.215408567625687
+          },
+          {
+            "Close": 177.2,
+            "date": "2026-03-06",
+            "rsi_14": 28.13470986944101
+          },
+          {
+            "Close": 173.6,
+            "date": "2026-03-09",
+            "rsi_14": 26.140743624957963
+          },
+          {
+            "Close": 179.4,
+            "date": "2026-03-10",
+            "rsi_14": 34.228420781754195
+          },
+          {
+            "Close": 180.0,
+            "date": "2026-03-11",
+            "rsi_14": 35.02110306344379
+          },
+          {
+            "Close": 179.0,
+            "date": "2026-03-12",
+            "rsi_14": 34.27957140464312
+          },
+          {
+            "Close": 177.3,
+            "date": "2026-03-13",
+            "rsi_14": 33.000332108512694
+          },
+          {
+            "Close": 176.9,
+            "date": "2026-03-16",
+            "rsi_14": 32.69120076985787
+          },
+          {
+            "Close": 179.9,
+            "date": "2026-03-17",
+            "rsi_14": 37.425625210819405
+          },
+          {
+            "Close": 178.5,
+            "date": "2026-03-18",
+            "rsi_14": 36.14780787282682
+          },
+          {
+            "Close": 177.5,
+            "date": "2026-03-19",
+            "rsi_14": 35.22272775694199
+          },
+          {
+            "Close": 181.5,
+            "date": "2026-03-23",
+            "rsi_14": 41.65475030623144
+          },
+          {
+            "Close": 179.0,
+            "date": "2026-03-24",
+            "rsi_14": 39.045247416411065
+          },
+          {
+            "Close": 180.0,
+            "date": "2026-03-25",
+            "rsi_14": 40.64694671903763
+          },
+          {
+            "Close": 177.6,
+            "date": "2026-03-26",
+            "rsi_14": 38.0619478988808
+          },
+          {
+            "Close": 177.0,
+            "date": "2026-03-27",
+            "rsi_14": 37.42121793947138
+          },
+          {
+            "Close": 174.6,
+            "date": "2026-03-30",
+            "rsi_14": 34.891085925042674
+          },
+          {
+            "Close": 175.5,
+            "date": "2026-03-31",
+            "rsi_14": 36.62162850880024
+          },
+          {
+            "Close": 179.4,
+            "date": "2026-04-01",
+            "rsi_14": 43.615366832414374
+          },
+          {
+            "Close": 178.9,
+            "date": "2026-04-02",
+            "rsi_14": 42.960834517950886
+          },
+          {
+            "Close": 176.6,
+            "date": "2026-04-03",
+            "rsi_14": 39.98804443054046
+          },
+          {
+            "Close": 178.4,
+            "date": "2026-04-06",
+            "rsi_14": 43.29509988486836
+          },
+          {
+            "Close": 175.0,
+            "date": "2026-04-07",
+            "rsi_14": 38.93103911638015
+          },
+          {
+            "Close": 186.0,
+            "date": "2026-04-08",
+            "rsi_14": 54.80379845594832
+          },
+          {
+            "Close": 185.3,
+            "date": "2026-04-09",
+            "rsi_14": 53.8446962913181
+          },
+          {
+            "Close": 188.4,
+            "date": "2026-04-10",
+            "rsi_14": 57.400267794850436
+          },
+          {
+            "Close": 183.7,
+            "date": "2026-04-13",
+            "rsi_14": 50.987147751839174
+          },
+          {
+            "Close": 187.1,
+            "date": "2026-04-14",
+            "rsi_14": 54.91165792766203
+          },
+          {
+            "Close": 188.3,
+            "date": "2026-04-15",
+            "rsi_14": 56.243358171734776
+          },
+          {
+            "Close": 186.0,
+            "date": "2026-04-16",
+            "rsi_14": 53.011561121654694
+          },
+          {
+            "Close": 196.9,
+            "date": "2026-04-17",
+            "rsi_14": 63.666736273157014
+          },
+          {
+            "Close": 193.5,
+            "date": "2026-04-20",
+            "rsi_14": 59.16026323706106
+          },
+          {
+            "Close": 190.2,
+            "date": "2026-04-21",
+            "rsi_14": 55.08481142211952
+          },
+          {
+            "Close": 190.2,
+            "date": "2026-04-22",
+            "rsi_14": 55.08481142211952
+          },
+          {
+            "Close": 189.1,
+            "date": "2026-04-24",
+            "rsi_14": 53.65588092105768
+          },
+          {
+            "Close": 186.0,
+            "date": "2026-04-27",
+            "rsi_14": 49.73992280159908
+          },
+          {
+            "Close": 180.5,
+            "date": "2026-04-28",
+            "rsi_14": 43.652720900830815
+          },
+          {
+            "Close": 179.1,
+            "date": "2026-04-29",
+            "rsi_14": 42.235807110448505
+          },
+          {
+            "Close": 180.6,
+            "date": "2026-04-30",
+            "rsi_14": 44.3211166594967
+          },
+          {
+            "Close": 178.9,
+            "date": "2026-05-04",
+            "rsi_14": 42.45069726874172
+          },
+          {
+            "Close": 178.7,
+            "date": "2026-05-05",
+            "rsi_14": 42.224928955866446
+          },
+          {
+            "Close": 184.3,
+            "date": "2026-05-06",
+            "rsi_14": 50.20974990406806
+          },
+          {
+            "Close": 187.5,
+            "date": "2026-05-07",
+            "rsi_14": 54.11245844836105
+          },
+          {
+            "Close": 186.7,
+            "date": "2026-05-08",
+            "rsi_14": 52.99411764914168
+          },
+          {
+            "Close": 185.0,
+            "date": "2026-05-11",
+            "rsi_14": 50.600918069082475
+          },
+          {
+            "Close": 179.9,
+            "date": "2026-05-12",
+            "rsi_14": 44.15820743832089
+          },
+          {
+            "Close": 177.0,
+            "date": "2026-05-13",
+            "rsi_14": 40.964259429517405
+          },
+          {
+            "Close": 178.4,
+            "date": "2026-05-14",
+            "rsi_14": 43.103770865635845
+          },
+          {
+            "Close": 176.6,
+            "date": "2026-05-15",
+            "rsi_14": 41.0441828181928
+          },
+          {
+            "Close": 171.6,
+            "date": "2026-05-18",
+            "rsi_14": 35.911123609136254
+          },
+          {
+            "Close": 173.4,
+            "date": "2026-05-20",
+            "rsi_14": 38.87480883348736
+          },
+          {
+            "Close": 162.9,
+            "date": "2026-05-21",
+            "rsi_14": 30.123760527288823
+          },
+          {
+            "Close": 168.1,
+            "date": "2026-05-22",
+            "rsi_14": 37.61372254054732
+          },
+          {
+            "Close": 172.7,
+            "date": "2026-05-25",
+            "rsi_14": 43.394036754716836
+          },
+          {
+            "Close": 170.1,
+            "date": "2026-05-26",
+            "rsi_14": 41.07736172979843
+          },
+          {
+            "Close": 168.4,
+            "date": "2026-06-01",
+            "rsi_14": 39.58912762445836
+          },
+          {
+            "Close": 172.2,
+            "date": "2026-06-02",
+            "rsi_14": 44.43517873997685
+          },
+          {
+            "Close": 170.0,
+            "date": "2026-06-03",
+            "rsi_14": 42.31863010787329
+          },
+          {
+            "Close": 171.2,
+            "date": "2026-06-04",
+            "rsi_14": 43.88861529608625
+          },
+          {
+            "Close": 168.6,
+            "date": "2026-06-05",
+            "rsi_14": 41.267733742063605
+          },
+          {
+            "Close": 170.0,
+            "date": "2026-06-08",
+            "rsi_14": 43.233478687526954
+          },
+          {
+            "Close": 168.9,
+            "date": "2026-06-09",
+            "rsi_14": 42.04280854955574
+          },
+          {
+            "Close": 166.8,
+            "date": "2026-06-10",
+            "rsi_14": 39.78984178373302
+          },
+          {
+            "Close": 165.5,
+            "date": "2026-06-11",
+            "rsi_14": 38.417382168688555
+          },
+          {
+            "Close": 172.0,
+            "date": "2026-06-12",
+            "rsi_14": 48.06354057359953
+          },
+          {
+            "Close": 181.2,
+            "date": "2026-06-15",
+            "rsi_14": 58.073717495405035
+          },
+          {
+            "Close": 184.0,
+            "date": "2026-06-16",
+            "rsi_14": 60.564909183164154
+          },
+          {
+            "Close": 180.0,
+            "date": "2026-06-17",
+            "rsi_14": 55.49220630409993
+          },
+          {
+            "Close": 184.7,
+            "date": "2026-06-18",
+            "rsi_14": 59.757295026286165
+          },
+          {
+            "Close": 183.7,
+            "date": "2026-06-19",
+            "rsi_14": 58.4733778425678
+          },
+          {
+            "Close": 182.5,
+            "date": "2026-06-22",
+            "rsi_14": 56.89367288255802
+          },
+          {
+            "Close": 178.1,
+            "date": "2026-06-23",
+            "rsi_14": 51.409429755618845
+          },
+          {
+            "Close": 177.0,
+            "date": "2026-06-24",
+            "rsi_14": 50.10898173545181
+          },
+          {
+            "Close": 180.7,
+            "date": "2026-06-25",
+            "rsi_14": 54.29682399099432
+          },
+          {
+            "Close": 180.1,
+            "date": "2026-06-26",
+            "rsi_14": 53.51238982135187
+          },
+          {
+            "Close": 177.1,
+            "date": "2026-06-29",
+            "rsi_14": 49.65000071966225
+          },
+          {
+            "Close": 175.1,
+            "date": "2026-06-30",
+            "rsi_14": 47.20390724566552
+          },
+          {
+            "Close": 176.6,
+            "date": "2026-07-01",
+            "rsi_14": 49.22438882889793
+          },
+          {
+            "Close": 177.0,
+            "date": "2026-07-02",
+            "rsi_14": 49.77635788607106
+          },
+          {
+            "Close": 174.1,
+            "date": "2026-07-03",
+            "rsi_14": 45.88209304276731
+          },
+          {
+            "Close": 174.8,
+            "date": "2026-07-06",
+            "rsi_14": 46.960752722523544
+          },
+          {
+            "Close": 174.1,
+            "date": "2026-07-07",
+            "rsi_14": 45.973928607215214
+          },
+          {
+            "Close": 166.0,
+            "date": "2026-07-08",
+            "rsi_14": 36.43333679653934
+          },
+          {
+            "Close": 167.3,
+            "date": "2026-07-09",
+            "rsi_14": 38.63439601882632
+          },
+          {
+            "Close": 170.2,
+            "date": "2026-07-10",
+            "rsi_14": 43.34703615319155
+          },
+          {
+            "Close": 165.4,
+            "date": "2026-07-13",
+            "rsi_14": 38.127779000788465
+          },
+          {
+            "Close": 166.0,
+            "date": "2026-07-14",
+            "rsi_14": 39.114641958116835
+          },
+          {
+            "Close": 167.7,
+            "date": "2026-07-16",
+            "rsi_14": 41.94029181466818
+          },
+          {
+            "Close": 166.5,
+            "date": "2026-07-17",
+            "rsi_14": 40.51108091478073
+          },
+          {
+            "Close": 164.7,
+            "date": "2026-07-20",
+            "rsi_14": 38.39738520965471
+          },
+          {
+            "Close": 163.3,
+            "date": "2026-07-21",
+            "rsi_14": 36.78957912732549
+          },
+          {
+            "Close": 163.0,
+            "date": "2026-07-22",
+            "rsi_14": 36.43748537670891
+          },
+          {
+            "Close": 160.4,
+            "date": "2026-07-23",
+            "rsi_14": 33.44961724309623
+          },
+          {
+            "Close": 161.6,
+            "date": "2026-07-24",
+            "rsi_14": 36.05581096300046
+          },
+          {
+            "Close": 161.6,
+            "date": "2026-07-27",
+            "rsi_14": 36.05581096300046
+          },
+          {
+            "Close": 159.7,
+            "date": "2026-07-28",
+            "rsi_14": 33.63693149209105
+          },
+          {
+            "Close": 153.6,
+            "date": "2026-07-29",
+            "rsi_14": 27.303747125472825
+          },
+          {
+            "Close": 148.7,
+            "date": "2026-07-30",
+            "rsi_14": 23.47950314914405
+          },
+          {
+            "Close": 153.0,
+            "date": "2026-07-31",
+            "rsi_14": 32.424308525606065
+          },
+          {
+            "Close": 156.6,
+            "date": "2026-08-03",
+            "rsi_14": 38.86727132591809
+          },
+          {
+            "Close": 158.9,
+            "date": "2026-08-04",
+            "rsi_14": 42.63070817616463
+          },
+          {
+            "Close": 156.5,
+            "date": "2026-08-05",
+            "rsi_14": 39.87234931809641
+          },
+          {
+            "Close": 154.7,
+            "date": "2026-08-06",
+            "rsi_14": 37.892087136754995
+          },
+          {
+            "Close": 153.5,
+            "date": "2026-08-07",
+            "rsi_14": 36.587488584440585
+          },
+          {
+            "Close": 151.3,
+            "date": "2026-08-10",
+            "rsi_14": 34.25872360593604
+          },
+          {
+            "Close": 149.7,
+            "date": "2026-08-11",
+            "rsi_14": 32.6319822680921
+          },
+          {
+            "Close": 151.9,
+            "date": "2026-08-12",
+            "rsi_14": 37.05763909567751
+          },
+          {
+            "Close": 152.2,
+            "date": "2026-08-13",
+            "rsi_14": 37.659062812786026
+          },
+          {
+            "Close": 151.7,
+            "date": "2026-08-14",
+            "rsi_14": 37.02408968832763
+          },
+          {
+            "Close": 151.2,
+            "date": "2026-08-17",
+            "rsi_14": 36.36379213808752
+          },
+          {
+            "Close": 149.3,
+            "date": "2026-08-18",
+            "rsi_14": 33.89036127703278
+          },
+          {
+            "Close": 150.1,
+            "date": "2026-08-19",
+            "rsi_14": 35.86835123928101
+          },
+          {
+            "Close": 149.6,
+            "date": "2026-08-20",
+            "rsi_14": 35.16028100564948
+          },
+          {
+            "Close": 149.5,
+            "date": "2026-08-21",
+            "rsi_14": 35.01141713995716
+          },
+          {
+            "Close": 149.6,
+            "date": "2026-08-24",
+            "rsi_14": 35.306390652826295
+          },
+          {
+            "Close": 150.1,
+            "date": "2026-08-25",
+            "rsi_14": 36.84978003705012
+          },
+          {
+            "Close": 153.3,
+            "date": "2026-08-26",
+            "rsi_14": 45.767228066350455
+          },
+          {
+            "Close": 151.5,
+            "date": "2026-08-27",
+            "rsi_14": 42.16076558889344
+          },
+          {
+            "Close": 150.8,
+            "date": "2026-08-28",
+            "rsi_14": 40.81383735666936
+          },
+          {
+            "Close": 147.0,
+            "date": "2026-08-31",
+            "rsi_14": 34.39069982822106
+          },
+          {
+            "Close": 151.9,
+            "date": "2026-09-01",
+            "rsi_14": 46.15758442219084
+          },
+          {
+            "Close": 149.0,
+            "date": "2026-09-02",
+            "rsi_14": 41.42258541674326
+          },
+          {
+            "Close": 148.2,
+            "date": "2026-09-03",
+            "rsi_14": 40.19753787002788
+          },
+          {
+            "Close": 148.7,
+            "date": "2026-09-04",
+            "rsi_14": 41.36472215321339
+          },
+          {
+            "Close": 149.4,
+            "date": "2026-09-07",
+            "rsi_14": 43.040810423196255
+          },
+          {
+            "Close": 155.5,
+            "date": "2026-09-08",
+            "rsi_14": 55.0886786852592
+          },
+          {
+            "Close": 154.7,
+            "date": "2026-09-09",
+            "rsi_14": 53.490705205208506
+          },
+          {
+            "Close": 153.3,
+            "date": "2026-09-10",
+            "rsi_14": 50.71807042900796
+          }
+        ],
+        "n_rows": 260,
+        "truncated_warning": "673 satır vardı, son 260 satır döndü; daha kısa aralık isteyin",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"PGSUS\", \"indicators\": [\"rsi_14\"]}, \"rows\": [{\"Close\": 148.7, \"date\": \"2026-09-04\", \"rsi_14\": 41.3647}, {\"Close\": 149.4, \"date\": \"2026-09-07\", \"rsi_14\": 43.0408}, {\"Close\": 155.5, \"date\": \"2026-09-08\", \"rsi_14\": 55.0887}, {\"Close\": 154.7, \"date\": \"2026-09-09\", \"rsi_14\": 53.4907}, {\"Close\": 153.3, \"date\": \"2026-09-10\", \"rsi_14\": 50.7181}], \"n_rows\": 260, \"truncated_warning\": \"673 satır vardı, son 260 satır döndü; daha kısa aralık isteyin\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": [], \"rows_note\": \"260 satırın son 5 tanesi gösterildi\"}"
+    },
+    {
+      "step": 3,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T17:50:38.483+03:00",
+      "n_input_messages": 4,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T17:51:03.623+03:00",
+      "seconds": 25.14,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "33b67558-8058-4e63-beca-e34dfce132c9",
+          "name": "detect_reversal_events",
+          "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"event\": \"rsi_dip+hacim_yuksek\", \"conditions\": [\"rsi_dip+hacim_yuksek\", \"st_asagi+bulut_alti\", \"rsi_dip+hacim_düşük\"]}"
+        }
+      ],
+      "prompt_tokens": 4881,
+      "completion_tokens": 108
+    },
+    {
+      "step": 4,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "33b67558-8058-4e63-beca-e34dfce132c9",
+      "started_at": "2026-12-01T17:51:03.624+03:00",
+      "ended_at": "2026-12-01T17:51:03.659+03:00",
+      "name": "detect_reversal_events",
+      "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"event\": \"rsi_dip+hacim_yuksek\", \"conditions\": [\"rsi_dip+hacim_yuksek\", \"st_asagi+bulut_alti\", \"rsi_dip+hacim_düşük\"]}",
+      "args": {
+        "ticker": "PGSUS",
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "event": "rsi_dip+hacim_yuksek",
+        "conditions": [
+          "rsi_dip+hacim_yuksek",
+          "st_asagi+bulut_alti",
+          "rsi_dip+hacim_düşük"
+        ]
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": false,
+      "error": "Error executing tool detect_reversal_events: bilinmeyen olay: 'rsi_dip+hacim_yuksek'. Geçerli: bb_lower_reentry, bb_lower_touch, bb_mid_hold_down, bb_mid_hold_up, bb_upper_reentry, bb_upper_touch, cloud_break_down, cloud_break_up, cloud_reject_down, cloud_reject_up, cloud_return_from_above, cloud_return_from_below, kama_turn_down, kama_turn_up, resistance_break, resistance_touch, rsi_overbought_exit, rsi_oversold_exit, supertrend_down, supertrend_up, support_break, support_touch",
+      "over_budget": false,
+      "output_model": null,
+      "output_full": null,
+      "message_to_model": "HATA: Error executing tool detect_reversal_events: bilinmeyen olay: 'rsi_dip+hacim_yuksek'. Geçerli: bb_lower_reentry, bb_lower_touch, bb_mid_hold_down, bb_mid_hold_up, bb_upper_reentry, bb_upper_touch, cloud_break_down, cloud_break_up, cloud_reject_down, cloud_reject_up, cloud_return_from_above, cloud_return_from_below, kama_turn_down, kama_turn_up, resistance_break, resistance_touch, rsi_overbought_exit, rsi_oversold_exit, supertrend_down, supertrend_up, support_break, support_touch"
+    },
+    {
+      "step": 5,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T17:51:03.659+03:00",
+      "n_input_messages": 6,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T17:51:28.324+03:00",
+      "seconds": 24.67,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "ce24109b-2225-4ce8-bb58-0208b2800902",
+          "name": "find_indicator_events",
+          "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"rsi_below\": 30, \"horizons\": [20]}"
+        }
+      ],
+      "prompt_tokens": 5140,
+      "completion_tokens": 71
+    },
+    {
+      "step": 6,
+      "type": "tool",
+      "call_index": 2,
+      "tool_call_id": "ce24109b-2225-4ce8-bb58-0208b2800902",
+      "started_at": "2026-12-01T17:51:28.324+03:00",
+      "ended_at": "2026-12-01T17:51:28.489+03:00",
+      "name": "find_indicator_events",
+      "arguments": "{\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"rsi_below\": 30, \"horizons\": [20]}",
+      "args": {
+        "ticker": "PGSUS",
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "rsi_below": 30,
+        "horizons": [
+          20
+        ]
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "PGSUS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "rule": "RSI(14) ≤ 30 (aynı gün)",
+          "expected_direction": "yukarı dönüş",
+          "n_condition_days": 15,
+          "n_events": 6,
+          "last_event_date": "2026-07-29",
+          "trading_days_since_last_event": 31,
+          "event_in_last_3_trading_days": false
+        },
+        "summary": [
+          {
+            "horizon_days": 20,
+            "n": 6,
+            "n_incomplete": 0,
+            "success": 2,
+            "failure": 4,
+            "success_rate": 0.3333,
+            "mean_pct": -0.2,
+            "median_pct": -0.54
+          }
+        ],
+        "summary_lines": [
+          "20 işlem günü: penceresi tamamlanmış 6 olaydan 2 tanesinde beklenen yukarı dönüş oldu (%33,33); ortalama -%0,20, medyan -%0,54",
+          "20 işlem günü sonunda başarılı: 30.04.2025, 06.03.2026; başarısız: 03.09.2025, 29.09.2025, 17.10.2025, 29.07.2026"
+        ],
+        "lines": [
+          "30.04.2025: RSI 28,97; kapanış 222,90, alt bant 226,64, gün içi en düşük 222,50 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (30.05.2025) kapanış 241,20, %8,21 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %8,86; sonraki 20 işlem gününde en yüksek kapanış 254,25 (%14,06, 12.05.2025), en düşük kapanış 226,80 (%1,75, 07.05.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "03.09.2025 (8 işlem günü sürdü, son gün 12.09.2025): RSI 28,90 (seri içinde en düşük 23,51); kapanış 231,00, alt bant 236,55, gün içi en düşük 228,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 4 gün alt bandın dışında; 20 işlem günü sonra (01.10.2025) kapanış 220,30, -%4,63 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%9,13; sonraki 20 işlem gününde en yüksek kapanış 233,80 (%1,21, 15.09.2025), en düşük kapanış 215,20 (-%6,84, 29.09.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "29.09.2025: RSI 29,84; kapanış 215,20, alt bant 215,24, gün içi en düşük 214,30 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (27.10.2025) kapanış 205,80, -%4,37 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%2,61; sonraki 20 işlem gününde en yüksek kapanış 224,10 (%4,14, 07.10.2025), en düşük kapanış 203,20 (-%5,58, 23.10.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "17.10.2025: RSI 28,72; kapanış 205,80, alt bant 203,95, gün içi en düşük 200,90 → gün içinde alt banda dokundu, kapanış alt bandın içinde; 20 işlem günü sonra (17.11.2025) kapanış 204,00, -%0,87 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%5,67; sonraki 20 işlem gününde en yüksek kapanış 213,80 (%3,89, 04.11.2025), en düşük kapanış 201,40 (-%2,14, 12.11.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "06.03.2026 (2 işlem günü sürdü, son gün 09.03.2026): RSI 28,13 (seri içinde en düşük 26,14); kapanış 177,20, alt bant 173,74, gün içi en düşük 175,60 → gün içinde alt banda dokunmadı, kapanış alt bandın içinde; seri boyunca kapanış 0 gün alt bandın dışında; 20 işlem günü sonra (06.04.2026) kapanış 178,40, %0,68 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%1,82; sonraki 20 işlem gününde en yüksek kapanış 181,50 (%2,43, 23.03.2026), en düşük kapanış 173,60 (-%2,03, 09.03.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "29.07.2026 (2 işlem günü sürdü, son gün 30.07.2026): RSI 27,30 (seri içinde en düşük 23,48); kapanış 153,60, alt bant 154,54, gün içi en düşük 153,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 2 gün alt bandın dışında; 20 işlem günü sonra (26.08.2026) kapanış 153,30, -%0,20 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%8,41; sonraki 20 işlem gününde en yüksek kapanış 158,90 (%3,45, 04.08.2026), en düşük kapanış 148,70 (-%3,19, 30.07.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var."
+        ],
+        "rule_line": "Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "PGSUS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "rule": "RSI(14) ≤ 30 (aynı gün)",
+          "expected_direction": "yukarı dönüş",
+          "n_condition_days": 15,
+          "n_events": 6,
+          "event_rule": "olay = koşulların art arda sağlandığı günlerin ilki, olaylar arası en az 5 işlem günü; run_end/run_days = koşulun kesintisiz sürdüğü son gün / gün sayısı",
+          "success_note": "success_h: beklenen yön yukarıysa (rsi_below / lower_*) h. gün kapanışı olay günü kapanışından yüksek; aşağıysa (rsi_above / upper_*) düşük. fwd_h_pct = h işlem günü sonraki kapanışın olay günü kapanışına göre değişimi (%); exc_h_pct = aynı pencerede XU100'e göre fark (%). path_max_pct / path_min_pct = en uzun ufuk penceresindeki en yüksek / en düşük kapanışın olay günü kapanışına göre değişimi (%). complete_h=false: pencere analiz tarihini aşıyor, istatistiğe katılmadı.",
+          "last_event_date": "2026-07-29",
+          "trading_days_since_last_event": 31,
+          "event_in_last_3_trading_days": false
+        },
+        "events": [
+          {
+            "bb_lower": 226.64,
+            "bb_upper": 274.65,
+            "close": 222.9,
+            "close_20": 241.2,
+            "cloud_pos": "altinda",
+            "complete_20": true,
+            "date": "2025-04-30",
+            "end_date_20": "2025-05-30",
+            "exc_20_pct": 8.86,
+            "fwd_20_pct": 8.21,
+            "high": 230.1,
+            "kama_state": "dusen",
+            "line": "30.04.2025: RSI 28,97; kapanış 222,90, alt bant 226,64, gün içi en düşük 222,50 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (30.05.2025) kapanış 241,20, %8,21 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %8,86; sonraki 20 işlem gününde en yüksek kapanış 254,25 (%14,06, 12.05.2025), en düşük kapanış 226,80 (%1,75, 07.05.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+            "low": 222.5,
+            "lower_outside": true,
+            "lower_touch": true,
+            "path_days": 20,
+            "path_max_close": 254.25,
+            "path_max_date": "2025-05-12",
+            "path_max_pct": 14.06,
+            "path_min_close": 226.8,
+            "path_min_date": "2025-05-07",
+            "path_min_pct": 1.75,
+            "rsi": 28.97,
+            "rsi_run_max": 28.97,
+            "rsi_run_min": 28.97,
+            "run_days": 1,
+            "run_end": "2025-04-30",
+            "run_lower_outside_days": 1,
+            "run_upper_outside_days": 0,
+            "st_state": "asagi",
+            "success_20": true,
+            "trend": "asagi",
+            "upper_outside": false,
+            "upper_touch": false,
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 236.55,
+            "bb_upper": 275.23,
+            "close": 231.0,
+            "close_20": 220.3,
+            "cloud_pos": "altinda",
+            "complete_20": true,
+            "date": "2025-09-03",
+            "end_date_20": "2025-10-01",
+            "exc_20_pct": -9.13,
+            "fwd_20_pct": -4.63,
+            "high": 236.2,
+            "kama_state": "dusen",
+            "line": "03.09.2025 (8 işlem günü sürdü, son gün 12.09.2025): RSI 28,90 (seri içinde en düşük 23,51); kapanış 231,00, alt bant 236,55, gün içi en düşük 228,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 4 gün alt bandın dışında; 20 işlem günü sonra (01.10.2025) kapanış 220,30, -%4,63 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%9,13; sonraki 20 işlem gününde en yüksek kapanış 233,80 (%1,21, 15.09.2025), en düşük kapanış 215,20 (-%6,84, 29.09.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+            "low": 228.6,
+            "lower_outside": true,
+            "lower_touch": true,
+            "path_days": 20,
+            "path_max_close": 233.8,
+            "path_max_date": "2025-09-15",
+            "path_max_pct": 1.21,
+            "path_min_close": 215.2,
+            "path_min_date": "2025-09-29",
+            "path_min_pct": -6.84,
+            "rsi": 28.9,
+            "rsi_run_max": 29.04,
+            "rsi_run_min": 23.51,
+            "run_days": 8,
+            "run_end": "2025-09-12",
+            "run_lower_outside_days": 4,
+            "run_upper_outside_days": 0,
+            "st_state": "asagi",
+            "success_20": false,
+            "trend": "asagi",
+            "upper_outside": false,
+            "upper_touch": false,
+            "vol_recent": true
+          },
+          {
+            "bb_lower": 215.24,
+            "bb_upper": 238.14,
+            "close": 215.2,
+            "close_20": 205.8,
+            "cloud_pos": "altinda",
+            "complete_20": true,
+            "date": "2025-09-29",
+            "end_date_20": "2025-10-27",
+            "exc_20_pct": -2.61,
+            "fwd_20_pct": -4.37,
+            "high": 220.0,
+            "kama_state": "dusen",
+            "line": "29.09.2025: RSI 29,84; kapanış 215,20, alt bant 215,24, gün içi en düşük 214,30 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (27.10.2025) kapanış 205,80, -%4,37 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%2,61; sonraki 20 işlem gününde en yüksek kapanış 224,10 (%4,14, 07.10.2025), en düşük kapanış 203,20 (-%5,58, 23.10.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+            "low": 214.3,
+            "lower_outside": true,
+            "lower_touch": true,
+            "path_days": 20,
+            "path_max_close": 224.1,
+            "path_max_date": "2025-10-07",
+            "path_max_pct": 4.14,
+            "path_min_close": 203.2,
+            "path_min_date": "2025-10-23",
+            "path_min_pct": -5.58,
+            "rsi": 29.84,
+            "rsi_run_max": 29.84,
+            "rsi_run_min": 29.84,
+            "run_days": 1,
+            "run_end": "2025-09-29",
+            "run_lower_outside_days": 1,
+            "run_upper_outside_days": 0,
+            "st_state": "asagi",
+            "success_20": false,
+            "trend": "asagi",
+            "upper_outside": false,
+            "upper_touch": false,
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 203.95,
+            "bb_upper": 232.36,
+            "close": 205.8,
+            "close_20": 204.0,
+            "cloud_pos": "altinda",
+            "complete_20": true,
+            "date": "2025-10-17",
+            "end_date_20": "2025-11-17",
+            "exc_20_pct": -5.67,
+            "fwd_20_pct": -0.87,
+            "high": 207.9,
+            "kama_state": "dusen",
+            "line": "17.10.2025: RSI 28,72; kapanış 205,80, alt bant 203,95, gün içi en düşük 200,90 → gün içinde alt banda dokundu, kapanış alt bandın içinde; 20 işlem günü sonra (17.11.2025) kapanış 204,00, -%0,87 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%5,67; sonraki 20 işlem gününde en yüksek kapanış 213,80 (%3,89, 04.11.2025), en düşük kapanış 201,40 (-%2,14, 12.11.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+            "low": 200.9,
+            "lower_outside": false,
+            "lower_touch": true,
+            "path_days": 20,
+            "path_max_close": 213.8,
+            "path_max_date": "2025-11-04",
+            "path_max_pct": 3.89,
+            "path_min_close": 201.4,
+            "path_min_date": "2025-11-12",
+            "path_min_pct": -2.14,
+            "rsi": 28.72,
+            "rsi_run_max": 28.72,
+            "rsi_run_min": 28.72,
+            "run_days": 1,
+            "run_end": "2025-10-17",
+            "run_lower_outside_days": 0,
+            "run_upper_outside_days": 0,
+            "st_state": "asagi",
+            "success_20": false,
+            "trend": "asagi",
+            "upper_outside": false,
+            "upper_touch": false,
+            "vol_recent": true
+          },
+          {
+            "bb_lower": 173.74,
+            "bb_upper": 229.26,
+            "close": 177.2,
+            "close_20": 178.4,
+            "cloud_pos": "altinda",
+            "complete_20": true,
+            "date": "2026-03-06",
+            "end_date_20": "2026-04-06",
+            "exc_20_pct": -1.82,
+            "fwd_20_pct": 0.68,
+            "high": 182.3,
+            "kama_state": "dusen",
+            "line": "06.03.2026 (2 işlem günü sürdü, son gün 09.03.2026): RSI 28,13 (seri içinde en düşük 26,14); kapanış 177,20, alt bant 173,74, gün içi en düşük 175,60 → gün içinde alt banda dokunmadı, kapanış alt bandın içinde; seri boyunca kapanış 0 gün alt bandın dışında; 20 işlem günü sonra (06.04.2026) kapanış 178,40, %0,68 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%1,82; sonraki 20 işlem gününde en yüksek kapanış 181,50 (%2,43, 23.03.2026), en düşük kapanış 173,60 (-%2,03, 09.03.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+            "low": 175.6,
+            "lower_outside": false,
+            "lower_touch": false,
+            "path_days": 20,
+            "path_max_close": 181.5,
+            "path_max_date": "2026-03-23",
+            "path_max_pct": 2.43,
+            "path_min_close": 173.6,
+            "path_min_date": "2026-03-09",
+            "path_min_pct": -2.03,
+            "rsi": 28.13,
+            "rsi_run_max": 28.13,
+            "rsi_run_min": 26.14,
+            "run_days": 2,
+            "run_end": "2026-03-09",
+            "run_lower_outside_days": 0,
+            "run_upper_outside_days": 0,
+            "st_state": "asagi",
+            "success_20": true,
+            "trend": "asagi",
+            "upper_outside": false,
+            "upper_touch": false,
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 154.54,
+            "bb_upper": 178.82,
+            "close": 153.6,
+            "close_20": 153.3,
+            "cloud_pos": "altinda",
+            "complete_20": true,
+            "date": "2026-07-29",
+            "end_date_20": "2026-08-26",
+            "exc_20_pct": -8.41,
+            "fwd_20_pct": -0.2,
+            "high": 160.0,
+            "kama_state": "dusen",
+            "line": "29.07.2026 (2 işlem günü sürdü, son gün 30.07.2026): RSI 27,30 (seri içinde en düşük 23,48); kapanış 153,60, alt bant 154,54, gün içi en düşük 153,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 2 gün alt bandın dışında; 20 işlem günü sonra (26.08.2026) kapanış 153,30, -%0,20 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%8,41; sonraki 20 işlem gününde en yüksek kapanış 158,90 (%3,45, 04.08.2026), en düşük kapanış 148,70 (-%3,19, 30.07.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+            "low": 153.6,
+            "lower_outside": true,
+            "lower_touch": true,
+            "path_days": 20,
+            "path_max_close": 158.9,
+            "path_max_date": "2026-08-04",
+            "path_max_pct": 3.45,
+            "path_min_close": 148.7,
+            "path_min_date": "2026-07-30",
+            "path_min_pct": -3.19,
+            "rsi": 27.3,
+            "rsi_run_max": 27.3,
+            "rsi_run_min": 23.48,
+            "run_days": 2,
+            "run_end": "2026-07-30",
+            "run_lower_outside_days": 2,
+            "run_upper_outside_days": 0,
+            "st_state": "asagi",
+            "success_20": false,
+            "trend": "asagi",
+            "upper_outside": false,
+            "upper_touch": false,
+            "vol_recent": true
+          }
+        ],
+        "summary": [
+          {
+            "horizon_days": 20,
+            "n": 6,
+            "n_incomplete": 0,
+            "success": 2,
+            "failure": 4,
+            "success_rate": 0.3333,
+            "mean_pct": -0.2,
+            "median_pct": -0.54
+          }
+        ],
+        "summary_lines": [
+          "20 işlem günü: penceresi tamamlanmış 6 olaydan 2 tanesinde beklenen yukarı dönüş oldu (%33,33); ortalama -%0,20, medyan -%0,54",
+          "20 işlem günü sonunda başarılı: 30.04.2025, 06.03.2026; başarısız: 03.09.2025, 29.09.2025, 17.10.2025, 29.07.2026"
+        ],
+        "lines": [
+          "30.04.2025: RSI 28,97; kapanış 222,90, alt bant 226,64, gün içi en düşük 222,50 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (30.05.2025) kapanış 241,20, %8,21 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %8,86; sonraki 20 işlem gününde en yüksek kapanış 254,25 (%14,06, 12.05.2025), en düşük kapanış 226,80 (%1,75, 07.05.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "03.09.2025 (8 işlem günü sürdü, son gün 12.09.2025): RSI 28,90 (seri içinde en düşük 23,51); kapanış 231,00, alt bant 236,55, gün içi en düşük 228,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 4 gün alt bandın dışında; 20 işlem günü sonra (01.10.2025) kapanış 220,30, -%4,63 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%9,13; sonraki 20 işlem gününde en yüksek kapanış 233,80 (%1,21, 15.09.2025), en düşük kapanış 215,20 (-%6,84, 29.09.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "29.09.2025: RSI 29,84; kapanış 215,20, alt bant 215,24, gün içi en düşük 214,30 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (27.10.2025) kapanış 205,80, -%4,37 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%2,61; sonraki 20 işlem gününde en yüksek kapanış 224,10 (%4,14, 07.10.2025), en düşük kapanış 203,20 (-%5,58, 23.10.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "17.10.2025: RSI 28,72; kapanış 205,80, alt bant 203,95, gün içi en düşük 200,90 → gün içinde alt banda dokundu, kapanış alt bandın içinde; 20 işlem günü sonra (17.11.2025) kapanış 204,00, -%0,87 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%5,67; sonraki 20 işlem gününde en yüksek kapanış 213,80 (%3,89, 04.11.2025), en düşük kapanış 201,40 (-%2,14, 12.11.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "06.03.2026 (2 işlem günü sürdü, son gün 09.03.2026): RSI 28,13 (seri içinde en düşük 26,14); kapanış 177,20, alt bant 173,74, gün içi en düşük 175,60 → gün içinde alt banda dokunmadı, kapanış alt bandın içinde; seri boyunca kapanış 0 gün alt bandın dışında; 20 işlem günü sonra (06.04.2026) kapanış 178,40, %0,68 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%1,82; sonraki 20 işlem gününde en yüksek kapanış 181,50 (%2,43, 23.03.2026), en düşük kapanış 173,60 (-%2,03, 09.03.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "29.07.2026 (2 işlem günü sürdü, son gün 30.07.2026): RSI 27,30 (seri içinde en düşük 23,48); kapanış 153,60, alt bant 154,54, gün içi en düşük 153,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 2 gün alt bandın dışında; 20 işlem günü sonra (26.08.2026) kapanış 153,30, -%0,20 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%8,41; sonraki 20 işlem gününde en yüksek kapanış 158,90 (%3,45, 04.08.2026), en düşük kapanış 148,70 (-%3,19, 30.07.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var."
+        ],
+        "rule_line": "Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE",
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"PGSUS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"rule\": \"RSI(14) ≤ 30 (aynı gün)\", \"expected_direction\": \"yukarı dönüş\", \"n_condition_days\": 15, \"n_events\": 6, \"last_event_date\": \"2026-07-29\", \"trading_days_since_last_event\": 31, \"event_in_last_3_trading_days\": false}, \"summary\": [{\"horizon_days\": 20, \"n\": 6, \"n_incomplete\": 0, \"success\": 2, \"failure\": 4, \"success_rate\": 0.3333, \"mean_pct\": -0.2, \"median_pct\": -0.54}], \"summary_lines\": [\"20 işlem günü: penceresi tamamlanmış 6 olaydan 2 tanesinde beklenen yukarı dönüş oldu (%33,33); ortalama -%0,20, medyan -%0,54\", \"20 işlem günü sonunda başarılı: 30.04.2025, 06.03.2026; başarısız: 03.09.2025, 29.09.2025, 17.10.2025, 29.07.2026\"], \"lines\": [\"30.04.2025: RSI 28,97; kapanış 222,90, alt bant 226,64, gün içi en düşük 222,50 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (30.05.2025) kapanış 241,20, %8,21 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %8,86; sonraki 20 işlem gününde en yüksek kapanış 254,25 (%14,06, 12.05.2025), en düşük kapanış 226,80 (%1,75, 07.05.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.\", \"03.09.2025 (8 işlem günü sürdü, son gün 12.09.2025): RSI 28,90 (seri içinde en düşük 23,51); kapanış 231,00, alt bant 236,55, gün içi en düşük 228,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 4 gün alt bandın dışında; 20 işlem günü sonra (01.10.2025) kapanış 220,30, -%4,63 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%9,13; sonraki 20 işlem gününde en yüksek kapanış 233,80 (%1,21, 15.09.2025), en düşük kapanış 215,20 (-%6,84, 29.09.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.\", \"29.09.2025: RSI 29,84; kapanış 215,20, alt bant 215,24, gün içi en düşük 214,30 → gün içinde alt banda dokundu, kapanış alt bandın dışında; 20 işlem günü sonra (27.10.2025) kapanış 205,80, -%4,37 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%2,61; sonraki 20 işlem gününde en yüksek kapanış 224,10 (%4,14, 07.10.2025), en düşük kapanış 203,20 (-%5,58, 23.10.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.\", \"17.10.2025: RSI 28,72; kapanış 205,80, alt bant 203,95, gün içi en düşük 200,90 → gün içinde alt banda dokundu, kapanış alt bandın içinde; 20 işlem günü sonra (17.11.2025) kapanış 204,00, -%0,87 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%5,67; sonraki 20 işlem gününde en yüksek kapanış 213,80 (%3,89, 04.11.2025), en düşük kapanış 201,40 (-%2,14, 12.11.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.\", \"06.03.2026 (2 işlem günü sürdü, son gün 09.03.2026): RSI 28,13 (seri içinde en düşük 26,14); kapanış 177,20, alt bant 173,74, gün içi en düşük 175,60 → gün içinde alt banda dokunmadı, kapanış alt bandın içinde; seri boyunca kapanış 0 gün alt bandın dışında; 20 işlem günü sonra (06.04.2026) kapanış 178,40, %0,68 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%1,82; sonraki 20 işlem gününde en yüksek kapanış 181,50 (%2,43, 23.03.2026), en düşük kapanış 173,60 (-%2,03, 09.03.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.\", \"29.07.2026 (2 işlem günü sürdü, son gün 30.07.2026): RSI 27,30 (seri içinde en düşük 23,48); kapanış 153,60, alt bant 154,54, gün içi en düşük 153,60 → gün içinde alt banda dokundu, kapanış alt bandın dışında; seri boyunca kapanış 2 gün alt bandın dışında; 20 işlem günü sonra (26.08.2026) kapanış 153,30, -%0,20 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre -%8,41; sonraki 20 işlem gününde en yüksek kapanış 158,90 (%3,45, 04.08.2026), en düşük kapanış 148,70 (-%3,19, 30.07.2026); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.\"], \"rule_line\": \"Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\", \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 7,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T17:51:28.489+03:00",
+      "n_input_messages": 8,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T17:52:34.882+03:00",
+      "seconds": 66.39,
+      "content": "- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'negatif RSI uyumsuzluğu' tanımlanamadı; istenen pivot penceresi (RSI'nin fiyatın tepe yapmasını aşması) yok.\n- RSI(14) ≤ 30 (alt band dokunuş) olay 6 kez görüldü; 20 günde başarı 2/6, ortalama getiri -%0,20, medyan -%0,54; son 3 işlem gününde olay yok.\n- 30.04.2025: RSI 28,97; kapanış 222,90, 20 işlem günü sonra kapanış 241,20, %8,21 → başarısız sayıldı (başarısız olay).\n- 03.09.2025: RSI 28,90; kapanış 231,00, 20 işlem günü sonra kapanış 220,30, -%4,63 → başarısız.\n- 29.09.2025: RSI 29,84; kapanış 215,20, 20 işlem günü sonra kapanış 205,80, -%4,37 → başarısız.\n- 17.10.2025: RSI 28,72; kapanış 205,80, 20 işlem günü sonra kapanış 204,00, -%0,87 → başarısız.\n- 06.03.2026: RSI 28,13; kapanış 177,20, 20 işlem günü sonra kapanış 178,40, %0,68 → başarı, XU100'e göre -%1,82.\n- 29.07.2026: RSI 27,30; kapanış 153,60, 20 işlem günü sonra kapanış 153,30, -%0,20 → başarısız.\n- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\n- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay az ve başarı %50'yi geçemedi.\nANALİTİK DURUM: INVESTIGATE",
+      "tool_calls": [],
+      "prompt_tokens": 7312,
+      "completion_tokens": 650
+    },
+    {
+      "step": 8,
+      "type": "validate",
+      "at": "2026-12-01T17:52:34.900+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "INVESTIGATE",
+      "soft": [],
+      "advice": [],
+      "action": "INVESTIGATE"
+    }
+  ],
+  "final": {
+    "answer": "- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'negatif RSI uyumsuzluğu' tanımlanamadı; istenen pivot penceresi (RSI'nin fiyatın tepe yapmasını aşması) yok.\n- RSI(14) ≤ 30 (alt band dokunuş) olay 6 kez görüldü; 20 günde başarı 2/6, ortalama getiri -%0,20, medyan -%0,54; son 3 işlem gününde olay yok.\n- 30.04.2025: RSI 28,97; kapanış 222,90, 20 işlem günü sonra kapanış 241,20, %8,21 → başarısız sayıldı (başarısız olay).\n- 03.09.2025: RSI 28,90; kapanış 231,00, 20 işlem günü sonra kapanış 220,30, -%4,63 → başarısız.\n- 29.09.2025: RSI 29,84; kapanış 215,20, 20 işlem günü sonra kapanış 205,80, -%4,37 → başarısız.\n- 17.10.2025: RSI 28,72; kapanış 205,80, 20 işlem günü sonra kapanış 204,00, -%0,87 → başarısız.\n- 06.03.2026: RSI 28,13; kapanış 177,20, 20 işlem günü sonra kapanış 178,40, %0,68 → başarı, XU100'e göre -%1,82.\n- 29.07.2026: RSI 27,30; kapanış 153,60, 20 işlem günü sonra kapanış 153,30, -%0,20 → başarısız.\n- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\n- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay az ve başarı %50'yi geçemedi.\nANALİTİK DURUM: INVESTIGATE",
+    "audit_notes": [],
+    "action": "INVESTIGATE",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 0,
+    "llm_calls": 4,
+    "error": null,
+    "n_tool_calls": 3,
+    "invalid_tool_calls": 1,
+    "validation": {
+      "numbers": {
+        "n_numbers": 27,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 8,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "INVESTIGATE",
+      "action_valid": true,
+      "rule_action": "INVESTIGATE",
+      "rule_reason": "20 günlük penceresi tamamlanmış olay 6 < 10",
+      "problems": [],
+      "soft": []
+    }
+  },
+  "first_answer": "- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'negatif RSI uyumsuzluğu' tanımlanamadı; istenen pivot penceresi (RSI'nin fiyatın tepe yapmasını aşması) yok.\n- RSI(14) ≤ 30 (alt band dokunuş) olay 6 kez görüldü; 20 günde başarı 2/6, ortalama getiri -%0,20, medyan -%0,54; son 3 işlem gününde olay yok.\n- 30.04.2025: RSI 28,97; kapanış 222,90, 20 işlem günü sonra kapanış 241,20, %8,21 → başarısız sayıldı (başarısız olay).\n- 03.09.2025: RSI 28,90; kapanış 231,00, 20 işlem günü sonra kapanış 220,30, -%4,63 → başarısız.\n- 29.09.2025: RSI 29,84; kapanış 215,20, 20 işlem günü sonra kapanış 205,80, -%4,37 → başarısız.\n- 17.10.2025: RSI 28,72; kapanış 205,80, 20 işlem günü sonra kapanış 204,00, -%0,87 → başarısız.\n- 06.03.2026: RSI 28,13; kapanış 177,20, 20 işlem günü sonra kapanış 178,40, %0,68 → başarı, XU100'e göre -%1,82.\n- 29.07.2026: RSI 27,30; kapanış 153,60, 20 işlem günü sonra kapanış 153,30, -%0,20 → başarısız.\n- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE\n- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay az ve başarı %50'yi geçemedi.\nANALİTİK DURUM: INVESTIGATE",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

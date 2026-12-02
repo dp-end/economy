@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  find_indicator_events({"ticker": "ASELS", "conditions": ["close < sma_50"], "expect": "up", "horizons": [10], "start": "2025-01-01", "end": "2026-09-10", "split_by": "close > sma_200"})
+
+- 10 işlem günü: penceresi tamamlanmış 7 olay; 4 tanesinde beklenen yukarı dönüş oldu (%57,14); ortalama %4,44, medyan %1,77
+- Olay günü kapanış > SMA200 sağlanıyor: 7 olay
+- Olay günü kapanış > SMA200 sağlanıyor, 10 işlem günü: penceresi tamamlanmış 7 olay; 4 tanesinde beklenen yukarı dönüş oldu (%57,14); ortalama %4,44, medyan %1,77
+- Olay günü kapanış > SMA200 sağlanmıyor: 0 olay
+- 10 işlem günü sonunda başarılı: 03.06.2025, 11.09.2025, 03.06.2026, 22.06.2026; başarısız: 04.11.2025, 21.05.2026, 07.07.2026
+- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (7) · 10 günde başarı ≥ %60? hayır (%57,14) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → INVESTIGATE
+- ayrı dönemler: yok, soruda istenen yalnızca 01.01.2025 – 10.09.2026.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Eylem gerekçesi: INVESTIGATE
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 10, uydurma 0 | 95.6 sn | kayıt 438d953faec4
+İz kaydı: reports/traces/438d953faec4.json

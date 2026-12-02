@@ -1,0 +1,17 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  find_indicator_events({"ticker": "KRDMD", "conditions": ["rsi_14>80"], "start": "2024-01-01", "end": "2026-09-10", "horizons": [20]})
+
+- 01.01.2024 – 10.09.2026 döneminde KRDMD'de RSI(14) > 80 koşulu tek kez gerçekleşti: 11.05.2026 (2 işlem günü sürdü, son gün 12.05.2026).
+- Olay günü kapanış 44,16; üst Bollinger bandı (42,11) dışında bulundu.
+- 20 işlem günü sonra (12.06.2026) kapanış 39,34, ortalama -%10,91, medyan -%10,91; 0 olayında yükseldi, 1 olayında düştü.
+- Son 3 günde yüksek hacim var; fiyat Ichimoku bulutunun üstünde, Supertrend yukarı.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (1) · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay 1, son 3 işlem gününde olay yok.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 7, uydurma 0 | 60.5 sn | kayıt 4316e0d2f346
+İz kaydı: reports/traces/4316e0d2f346.json

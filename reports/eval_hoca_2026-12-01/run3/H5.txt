@@ -1,0 +1,25 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: split_by tek bir koşul olmalı (varsayılan 'close>sma_200' = trend rejimi; dönem ayrımı için periods kullan): koşul anlaşılamadı: 'trend_rejime'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (5, geçersiz 4):
+  HATA detect_reversal_events({"ticker": "PGSUS", "event": "bb_lower", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["trend_rejime='yükselen'"], "event_set": "harness"}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  HATA detect_reversal_events({"ticker": "PGSUS", "event": "bb_lower", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["trend_rejime='düşen'"], "event_set": "harness"}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["low <= bb_lower"], "start": "2024-01-01", "end": "2026-09-10", "periods": [["2024-01-01", "2025-03-31"], ["2025-09-01", "2026-09-10"]], "split_by": "trend_rejime"}) -> Error executing tool find_indicator_events: split_by tek bir koşul olmalı (varsayılan 'close>sma_200' = trend rejimi; dönem ayrımı için periods kullan): koşul anlaşılamadı: 'trend_rejime'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["low <= bb_lower"], "start": "2024-01-01", "end": "2026-09-10", "periods": [["2024-01-01", "2025-03-31"], ["2025-09-01", "2026-09-10"]], "split_by": "trend_rejime"}) -> bu çağrı az önce aynı argümanlarla hata verdi; aynısını tekrarlama. Hata mesajındaki geçerli değerlerle argümanları değiştir. Önceki hata: Error executing tool find_indicator_events: split_by tek bir koşul olmalı (varsayılan 'close>sma_200' = trend rejimi; dönem ayrımı için periods kullan): koşul anlaşılamadı: 'trend_rejime'. Biçim: '<so
+  OK  find_indicator_events({"ticker": "PGSUS", "conditions": ["low <= bb_lower"], "start": "2024-01-01", "end": "2026-09-10", "periods": [["2024-01-01", "2025-03-31"], ["2025-09-01", "2026-09-10"]], "split_by": "close>sma_200"})
+
+- 01.01.2024 – 31.03.2025 döneminde 7 olay; 10 işlem günü sonra kapanış 218,80, ortalama %2,05, medyan %1,11; 20 işlem günü sonra kapanış 228,00, ortalama %1,11, medyan %0,61.
+- 01.09.2025 – 10.09.2026 döneminde 12 olay; 10 işlem günü sonra kapanış 201,30, ortalama %0,07, medyan -%1,68; 20 işlem günü sonra kapanış 197,20, ortalama -%1,82, medyan -%1,17.
+- Penceresi tamamlanmış 18 olay; 10 işlem günü sonra 11 tanesinde yükseldi, 7 tanesinde düştü; 20 işlem günü sonra 10 tanesinde yükseldi, 8 tanesinde düştü.
+- Son 3 işlem gününde olay yok (hayır) → kural satırı: HOLD.
+- Analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? evet (18) · son 3 işlem gününde olay? hayır → HOLD
+ANALİTİK DURUM: HOLD
+
+Eylem: HOLD (model) | durum ok | düzeltme 0 | sayı 18, uydurma 0 | 222.4 sn | kayıt 1bd3d9395aac
+İz kaydı: reports/traces/1bd3d9395aac.json

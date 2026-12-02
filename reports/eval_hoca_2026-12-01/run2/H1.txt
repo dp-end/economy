@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA find_indicator_events({"ticker": "KRDMD", "conditions": ["RSI(14) > 80"], "start": "2024-01-01", "end": "2026-09-10", "horizons": [20]}) -> parametreler soruyla uyuşmuyor: soruda RSI koşulu var (eşik 80), conditions'ta yok; sorudaki her koşulu yaz (ör. sütun adları: rsi_14, bb_lower, bb_upper, sma_50, vol_z_20).
+  OK  find_indicator_events({"ticker": "KRDMD", "conditions": ["rsi_14>80"], "start": "2024-01-01", "end": "2026-09-10", "horizons": [20]})
+
+- 01.01.2024 – 10.09.2026 döneminde KRDMD'de 'RSI(14) > 80' koşulunu sağlayan 1 olay oldu: 11.05.2026 (2 işlem günü sürdü, son gün 12.05.2026).
+- Olay günü kapanış 44,16; üst Bollinger bandının (42,11) dışında.
+- 20 işlem günü sonra (12.06.2026) kapanış 39,34, ortalama -%10,91, medyan -%10,91; 0 olayında yükseldi, 1 olayında düştü.
+- Son 3 işlem gününde yeni olay yok (son durum 12.05.2026, 2 işlem günü önce).
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (1) · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 20 günlük penceresi tamamlanmış olay 1, son 3 işlem gününde olay yok; başarı 1/1, yanlış pozitif 0/1 → INVESTIGATE
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 7, uydurma 0 | 95.2 sn | kayıt b49ee3fa5ad7
+İz kaydı: reports/traces/b49ee3fa5ad7.json

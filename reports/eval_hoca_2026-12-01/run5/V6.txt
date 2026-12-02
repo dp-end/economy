@@ -1,0 +1,26 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+Tool 'find_indicator_events' failed: "Error executing tool find_indicator_events: koşul anlaşılamadı: 'kapanış < bb_lower'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'. Sol/sağ bir sütun adı ya da sayı (Türkçe ifade değil); sütunlar: close = kapanış; high = gün içi en yüksek; low = gün içi en düşük; volume = hacim; rsi_14 = RSI(14); bb_upper = üst Bollinger bandı; bb_lower = alt Bollinger bandı; bb_mid = orta Bollinger bandı; bb_pctb = Bollinger %B; bb_bandwidth = Bollinger bant genişliği; sma_20 = SMA20; sma_50 = SMA50; sma_200 = SMA200; ema_20 = EMA20; ema_50 = EMA50; macd = MACD; macd_signal = MACD sinyal; macd_hist = MACD histogram; atr_14 = ATR(14); kama = KAMA; kama_slope = KAMA eğimi; supertrend = Supertrend; st_dir = Supertrend yönü; vol_z_20 = hacim z-skoru (20); ret_1d = günlük getiri; ret_5d = 5 günlük getiri; vol_20d = 20 günlük oynaklık"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (4, geçersiz 3):
+  HATA detect_reversal_events({"ticker": "BIMAS", "event": "bb_lower", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["hacim_z-skoru_2'nin_üzerinde", "kapanış_alt_bb_lower"], "horizons": [10, 20]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; soruda dönem/rejim ayrımı ya da sayısal eşikli koşul var: find_indicator_events kullan (conditions koşul dili, periods dönemler).
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["kapanış < bb_lower", "hacim_z-skoru_2'nin_üzerinde"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"}) -> Error executing tool find_indicator_events: koşul anlaşılamadı: 'kapanış < bb_lower'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'. Sol/sağ bir sütun adı ya da sayı (Türkçe ifade değil); sütunlar: close = kapanış; high = gün içi en yüksek; low = gün içi en düşük; volume = hacim; rsi_14 = RSI(14); bb_upper = üst Bollinger bandı; bb_lower = alt Bollinger bandı; bb_mid = orta Bollinger bandı; bb_pctb = Bollinger %B; bb_bandwidth = Bollinger bant genişliği; sma_20 = SMA20; sma_50 = SMA50; sma_200 = SMA200; ema_20 = EMA20; ema_50 = EMA50; macd = MACD; macd_signal = MACD sinyal; macd_hist = MACD histogram; atr_14 = ATR(14); kama = KAMA; kama_slope = KAMA eğimi; supertrend = Supertrend; st_dir = Supertrend yönü; vol_z_20 = hacim z-skoru (20); ret_1d = günlük getiri; ret_5d = 5 günlük getiri; vol_20d = 20 günlük oynaklık
+  HATA find_indicator_events({"ticker": "BIMAS", "conditions": ["close < bb_lower", "volume_z_20 > 2"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"}) -> parametreler soruyla uyuşmuyor: soruda hacim z-skoru koşulu var (eşik 2), conditions'ta yok; sorudaki her koşulu yaz (ör. sütun adları: rsi_14, bb_lower, bb_upper, sma_50, vol_z_20).
+  OK  find_indicator_events({"ticker": "BIMAS", "conditions": ["close < bb_lower", "vol_z_20 > 2"], "expect": "up", "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10"})
+
+- 01.01.2024 – 10.09.2026 döneminde BIMAS'de 'kapanış < alt Bollinger bandı' ve 'hacim z-skoru (20) > 2' koşulunu sağlayan 5 olay var.
+- 10 işlem günü sonra kapanış > 0: 3/5, başarısız 2.
+- 20 işlem günü sonra kapanış > 0: 3/5, başarısız 2.
+- Ortalama getiri 10 işlem günü: %3,99; 20 işlem günü: %4,56; medyan 5,08.
+- Son 3 işlem gününde olay yok (son olay 03.12.2025, 192 işlem günü önce).
+- Uyarı: 20 günde başarı ≥ %60? evet (%60,00) · başarı ≤ %50? hayır → INVESTIGATE
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (5) · 20 günde başarı ≥ %60? evet (%60,00) · başarı ≤ %50? hayır → INVESTIGATE
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 1 | sayı 11, uydurma 0 | 231.3 sn | kayıt b4fc1ba8297b
+İz kaydı: reports/traces/b4fc1ba8297b.json

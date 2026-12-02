@@ -1,0 +1,18 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA find_rsi_divergence({"ticker": "PGSUS", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "pivot": 1, "min_rsi_diff": 5, "price_tol": 0.01, "max_gap": 10, "horizons": [20]}) -> parametreler soruyla uyuşmuyor: pivot=1 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (5) kullan; min_rsi_diff=5 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (2.0) kullan; max_gap=10 soruda verilmedi; tanım parametresini yazma, aracın varsayılanını (60) kullan.
+  OK  find_rsi_divergence({"ticker": "PGSUS", "start": "2024-01-01", "end": "2026-09-10", "kind": "bearish", "pivot": 5, "min_rsi_diff": 2.0, "price_tol": 0.01, "max_gap": 60, "horizons": [20]})
+
+- 01.01.2024 – 10.09.2026 döneminde PGSUS'de 'negatif RSI uyumsuzluğu' adayı 3 tepe.
+- Tanım: fiyat aynı ya da daha yüksek tepe (kapanış 174,63 → 181,50, 24 işlem günü önce); RSI farkı en az 2,00 puan; iki tepe arasında 5–60 işlem günü; fiyat toleransı %1,00; olay günü onay günü (tepe + 5 işlem günü).
+- 14.03.2025 tepe: kapanış 282,75, RSI 75,69; önceki tepe 18.02.2025 (kapanış 247,10, RSI 66,70, 18 işlem günü önce): fiyat aynı ya da daha yüksek, RSI farkı 9,00 puan → uyumsuzluk yok.
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (3) · 20 günde başarı ≥ %60? hayır (%33,33) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 3 olay var, 20 günde başarı %33,33 (< %50); son 3 işlem gününde olay yok.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 1 | sayı 13, uydurma 0 | 197.4 sn | kayıt cf2114674f9f
+İz kaydı: reports/traces/cf2114674f9f.json

@@ -1,0 +1,24 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA analyze_price_move({"ticker": "THYAO", "start": "2026-01-01", "end": "2026-03-31", "peers": ["PGSUS"]}) -> parametreler soruyla uyuşmuyor: soruda düşüş analiz ediliyor: mode='fall'.
+  OK  analyze_price_move({"ticker": "THYAO", "start": "2026-01-01", "end": "2026-03-31", "mode": "fall"})
+
+- THYAO 02.01.2026 – 31.03.2026 zirveden dibe düşüş: 274,25 → 294,25, %7,29, 61 işlem günü (pencere 01.01.2026 – 31.03.2026).
+- RSI(14): hareket sonunda 48,22, en yüksek 81,43 (13.02.2026); RSI > 70 olan gün 12, > 80 olan gün 2.
+- Bollinger: hareket sonunda kapanış bantların içinde (%B 0,69, üst bant 300,42); üst bandın üstünde kapanış 8 gün, alt bandın altında 2 gün.
+- Hacim / 20 günlük ortalama: hareket sonunda 1,07 kat, hareket boyunca ortalama 1,06 kat, en yüksek 2,11 kat (07.01.2026).
+- Aynı tarihlerde: PGSUS -%10,00; sektör (akran ortancası, aynı sektör (Transportation / Airlines)) -%10,00; XU100 %11,24.
+- Anormal getiri: sektöre göre 17,29 puan, XU100'e göre -3,95 puan.
+- Sonuç: hareket büyük ölçüde şirkete özgü (sektör ters yönde) (kural: sektör farkı hisse hareketinin 1/3'ünden küçükse sektörel, 2/3'ünden büyükse ya da sektör ters yöndeyse şirkete özgü; nedensellik değildir).
+- Penceresi analiz tarihinde kapanmamış olay: 0 olay, n_incomplete 0.
+- Uyarı: sektör ortancası -%10,00, sektör farkı hisse hareketinin 1/3'ünden büyük; sektör ters yönde.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: sektörel fark > 1/3 ve sektör ters yönde → şirkete özgü.
+- Eylem gerekçesi: sektör ortancası -%10,00, sektör farkı hisse hareketinin 1/3'ünden büyük; sektör ters yönde.
+ANALİTİK DURUM: POTENTIAL_CATCH_UP_CANDIDATE
+
+Eylem: POTENTIAL_CATCH_UP_CANDIDATE (model) | durum ok | düzeltme 0 | sayı 19, uydurma 0 | 127.0 sn | kayıt be639652a9c8
+İz kaydı: reports/traces/be639652a9c8.json

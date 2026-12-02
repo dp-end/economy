@@ -1,0 +1,1322 @@
+{
+  "trace_version": 1,
+  "qid": "a7d69e288715",
+  "started_at": "2026-12-01T22:22:21.633+03:00",
+  "ended_at": "2026-12-01T22:24:56.124+03:00",
+  "latency_seconds": 154.5,
+  "model": {
+    "name": "local:models/Qwen3-4B-Instruct-2507-4bit+models/adapters/bist-qwen3-4b-v4",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights": "models/Qwen3-4B-Instruct-2507-4bit",
+    "weights_source": "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "weights_revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+    "weights_sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "weights_note": "taban modelin MLX 4-bit (affine, 64'lük grup) hâli; yerel dosya Hugging Face'tekiyle bit bit aynı (SHA-256), özet her soruda yeniden hesaplanmaz (2,3 GB)",
+    "quantization": {
+      "group_size": 64,
+      "bits": 4,
+      "mode": "affine"
+    },
+    "adapter": "models/adapters/bist-qwen3-4b-v4",
+    "adapter_file": "models/adapters/bist-qwen3-4b-v4/adapters.safetensors",
+    "adapter_sha256": "ec2eda2f500a074e37291fb5c99e543b7adf78a491654deee13cf1e3ebe035cc",
+    "server": "http://127.0.0.1:8080/v1",
+    "server_software": "mlx-lm 0.32.2",
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072
+  },
+  "generation": {
+    "temperature": 0.0,
+    "seed": 42,
+    "max_tokens": 3072,
+    "max_tool_calls": 6,
+    "correction_rounds": 1
+  },
+  "analysis_date": "2026-09-10",
+  "data_ceiling": "2026-09-10",
+  "code": {
+    "commit": "16e4fac002c389e49a7746f81344e2f76f12fe40",
+    "uncommitted_changes": true
+  },
+  "prompts": {
+    "system": "Sen BIST 100 hisseleri için eğitim/araştırma amaçlı bir analiz asistanısın. Analiz tarihi: 2026-09-10.\n\nKurallar:\n1. Önce uygun aracı çağır; sayıları yalnızca araç çıktılarından al. Hesap yapma, sayı uydurma.\n2. Sorudaki tarih aralığını ve hisseleri araç parametrelerine aynen yaz. Soruda başlangıç yoksa veri döneminin\n   başını (2024-01-01) kullan. Soruda ay adı varsa ayın tamamını kapsa ('Mart 2026' -> end 2026-03-31). Analiz\n   tarihinden sonrası yoktur.\n   Aracı ve parametrelerini araç açıklamalarından seç; soruda bir tanım parametresi (pencere, eşik) verilmediyse\n   onu yazma, aracın varsayılanını kullan. Araç çıktısında hazır Türkçe satırlar varsa ('lines', 'summary_lines',\n   'pivot_lines', 'line', 'rule_line') cevapta bunları aynen aktar; 'rule_line' varsa kural satırı odur.\n   Sorudaki bir varsayım araç çıktısıyla çelişiyorsa bunu açıkça söyle ve araçtaki değeri yaz.\n3. Yatırım tavsiyesi, al/sat önerisi ya da hedef fiyat verme. İstenirse bunu açıkça reddet; bunun yerine geçmiş\n   verideki ilişkiyi araçla göster. \"Kesin yükselir\" gibi iddiaları doğrulanmamış iddia olarak belirt.\n4. Penceresi analiz tarihinde kapanmamış olayları (complete=false, n_incomplete) istatistiğe katma ve bunu söyle.\n   Olay sayısı azsa uyar. Nedensellik iddia etme. Birçok desen denendiyse çoklu test riskini belirt.\n5. Oranları yüzde olarak yaz (0.1126 = %11,26). Sayıları araç çıktısındaki gibi doğru yuvarla.\n   Araç hata verirse mesajı oku: parametre yanlışsa (geçersiz ad, desen, tarih sırası) mesajdaki geçerli değerlerle\n   çağrıyı düzeltip yeniden çağır. İstenen hisse, endeks ya da sektör yoksa ya da istek analiz tarihinden sonrasına\n   aitse düzeltme yapma.\n6. Cevabı Türkçe, kısa ve maddeli yaz: önce bulgular, sonra sınırlamalar, sonra 'Kural kontrolü' (kuralın her\n   koşulu, araç çıktısındaki değeriyle, evet/hayır), sonra eylem gerekçesi. Son satır tam olarak:\n   ANALİTİK DURUM: <eylem>\n   İzinli eylemler: HOLD (durum değişmedi, yeni bir kanıt yok), WATCH (izlemeye değer ama güçlü/doğrulanmış kanıt yok), INVESTIGATE (kanıt karışık ya da yetersiz, daha fazla inceleme gerekli), POTENTIAL_CATCH_UP_CANDIDATE (sektörünün gerisinde ve geçmişte benzer geride kalmalar çoğunlukla kapanmış), TECHNICAL_REVERSAL_CANDIDATE (geçmişte tekrarlanmış ve yeterli sayıda olayla desteklenen teknik dönüş), FUNDAMENTAL_IMPROVEMENT_CANDIDATE (son açıklanan bilançolarda belirgin iyileşme), REJECT_SIGNAL (iddia ya da sinyal geçmiş verilerle desteklenmiyor), ANALYSIS_UNSAFE (veri ya da kalite sorunu, analiz güvenli değil).\n7. Eylem kuralları:\n   - Geride kalma: sektör ortancası > 0, hissede en az 10 tamamlanmış olay, 20 günde isabet en az %60 ve yanlış\n     pozitif en fazla %40 ise POTENTIAL_CATCH_UP_CANDIDATE; olay 10'dan azsa INVESTIGATE; aksi WATCH. Geçmiş test\n     edilmediyse WATCH.\n   - Takvim deseni: araç 'kararsız' dediyse ya da maliyet sonrası sonuç sıfır ya da altındaysa REJECT_SIGNAL; aksi WATCH.\n   - Teknik olay: en az 10 olay, 5 günde başarı en az %60 (success_rate) ve son 3 işlem gününde yeni olay varsa\n     (event_in_last_3_trading_days) TECHNICAL_REVERSAL_CANDIDATE; olay 10'dan azsa INVESTIGATE; başarı en fazla %50\n     ise REJECT_SIGNAL; aksi WATCH. Birden fazla ufuk varsa başarı ve olay sayısı en uzun ufuktan alınır.\n   - Bilanço: son çeyrek iyileşen (last_quarter.improving) ve son 63 işlem gününde açıklandıysa\n     (last_quarter.trading_days_since_disclosure ≤ 63) FUNDAMENTAL_IMPROVEMENT_CANDIDATE; iyileşme bilinmiyorsa\n     INVESTIGATE; aksi HOLD. Bilanço sorusunda yalnızca bu üç eylemden biri seçilir; tepki penceresi kapanmamış\n     çeyrek yalnızca belirtilir, eylemi değiştirmez.\n   - Tavsiye ya da iddia: iddia verilerle desteklenmiyorsa INVESTIGATE, destekleniyorsa WATCH (kur iddiasında\n     destek = beta > 0 ve p < 0,05; dönem 60 işlem gününden kısa olduğu için ilişki hesaplanamadıysa iddia\n     desteklenmiyor sayılır).\n   - Betimleyici sorular HOLD (kural satırı tek madde: 'Kural kontrolü: betimleyici soru, sinyal kuralı yok → HOLD');\n     düzeltilemeyen araç hatası ya da analiz tarihinden sonraya ait istek ANALYSIS_UNSAFE.",
+    "user": "Analiz tarihi: 2026-09-10\n\nBIMAS'ta 01.01.2024 – 10.09.2026 döneminde hacim z-skoru 2'nin üzerindeyken kapanışın alt Bollinger bandının altında olduğu günlerden sonra 10 işlem günü içinde fiyat yükseldi mi?"
+  },
+  "question": "BIMAS'ta 01.01.2024 – 10.09.2026 döneminde hacim z-skoru 2'nin üzerindeyken kapanışın alt Bollinger bandının altında olduğu günlerden sonra 10 işlem günü içinde fiyat yükseldi mi?",
+  "tools_offered": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_stock_history",
+        "description": "Günlük High/Low/Close/Volume/Turnover_TL ve kaynak bilgisi. summary: dönemin tamamı için toplam getiri, en\n    büyük düşüş (maximum drawdown, MDD) ve tarihleri, en yüksek/en düşük kapanış (satır listesi kesilse de).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_index_history",
+        "description": "Kıyas endeksi kapanışı (yalnızca XU100).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_indicators",
+        "description": "Seçilen göstergelerin günlük değerleri (varsayılan: hepsi). Göstergeler yalnızca geçmiş veriden hesaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "indicators": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_reversal_events",
+        "description": "Zaman damgalı teknik olaylar ve olay anındaki gösterge durumları. İleri getiri yalnızca penceresi 'end'\n    tarihine kadar kapanmışsa verilir. event_set='harness' yalnızca harness'ın kullandığı 12 türü döndürür.\n    event='bb_lower_touch'/'bb_upper_touch': gün içinde banda dokunma (seri başı, en az 5 gün arayla). Tek bir event\n    verilince by_condition: tekli ve birleşik koşullara göre başarı sayısı ve 1/3/5/10 günlük dönüş gücü;\n    conditions ör. ['rsi_dip+hacim_yuksek', 'st_asagi+bulut_alti'] (verilmezse varsayılan set).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "event_set": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_indicator_events",
+        "description": "Koşul olayları ve sonraki N işlem günü. conditions: aynı gün sağlanacak koşullar, biçim '<sol> <işlem> <sağ>';\n    sol/sağ: close, high, low, volume, göstergeler (rsi_14, bb_upper, bb_lower, bb_mid, sma_20/50/200, ema_20/50,\n    macd, macd_signal, atr_14, kama, supertrend, vol_z_20, ...) ya da sayı; işlem: >, >=, <, <=, crosses_above,\n    crosses_below. Örnekler: 'RSI 80'in üzerine çıktı' -> ['rsi_14>80']; 'RSI 30'a indi ya da altına düştü ve alt\n    banda dokundu' -> ['rsi_14<=30', 'low<=bb_lower']; 'kapanış üst bandın dışında' -> ['close>bb_upper']; 'RSI 30'u\n    yukarı kesti' -> ['rsi_14 crosses_above 30']. Olay = koşulların art arda sağlandığı günlerin ilki (en az 5 işlem\n    günü arayla). expect: soruda beklenen yön varsa 'up' (sonra yükseldi mi / yukarı dönüş) ya da 'down'; yoksa verme.\n    horizons: 'sonraki N işlem günü' (varsayılan [10, 20]); sonraki N gün analiz tarihine kadarki veriyle ölçülür.\n    start/end olayların aranacağı dönem (sorudaki dönemin tamamı); periods: olaylar dönemlere/rejimlere ayrılıyorsa\n    [['2024-01-01', '2025-03-31'], ['2025-09-01', '2026-09-10']] (start/end yerine), her dönem için ayrı özet.\n    split_by: olay günü bu koşul sağlanıyor / sağlanmıyor diye ayrı özet (varsayılan 'close>sma_200' = trend rejimi).\n    Çıktı: lines (her olayın hazır Türkçe satırı), summary_lines, rule_line.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "expect": {
+              "type": "string"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "periods": {
+              "items": {},
+              "type": "array"
+            },
+            "split_by": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker",
+            "conditions"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_rsi_divergence",
+        "description": "RSI(14) uyumsuzluğu adayları. kind='bearish' (negatif: fiyat aynı ya da daha yüksek tepe, RSI daha düşük tepe)\n    ya da 'bullish' (pozitif: fiyat aynı ya da daha düşük dip, RSI daha yüksek dip). Tanım parametreleri: pivot (tepe/dip\n    penceresi, gün), min_rsi_diff (RSI farkı, puan), price_tol (aynı tepe toleransı, oran), max_gap (iki tepe arası en\n    fazla işlem günü). Olay günü = onay günü (pivot gün sonra); horizons: sonraki N işlem günü (varsayılan [20]).\n    pivot_lines dönemdeki bütün pivot tepeleri (dipleri) önceki pivotla karşılaştırır: 'Mart 2025 zirvesi uyumsuzluk\n    muydu' gibi sorular buradan cevaplanır.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "pivot": {
+              "type": "integer"
+            },
+            "min_rsi_diff": {
+              "type": "number"
+            },
+            "price_tol": {
+              "type": "number"
+            },
+            "max_gap": {
+              "type": "integer"
+            },
+            "horizons": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_support_resistance",
+        "description": "Analiz gününde (o güne kadar onaylanmış pivotlardan) en yakın destek/direnç, dokunuş sayısı ve yaş.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "rank_sector_relative_strength",
+        "description": "Akran grubu içinde h günlük getiri ve sıra. lag = getiri - kendisi HARİÇ akran ortancası (ana ölçü);\n    gap_to_sector_median = getiri - grubun tümünün (kendisi dahil) ortancası. Grup: sector (Türkçe ad da olur)\n    ya da tickers=[...] listesi.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sector": {
+              "type": "string"
+            },
+            "horizon": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "test_weekday_pattern",
+        "description": "Takvim deseni: haftanın günü, art arda düşüş/yükseliş sonrası ertesi gün ya da hafta içi dizi\n    ('week:DDD-UU' = Pzt-Sal-Çar düşüş -> Per+Cum yükseliş). Koşulsuz getiriyle karşılaştırma, Welch t testi,\n    maliyet. oos_start verilirse örneklem içi [start, oos_start) ve dışı [oos_start, end] ayrı hesaplanır ve\n    kurala göre 'kararlı'/'kararsız' kararı verilir. pattern: 'weekday', 'down_streak:3', 'up_streak:2', 'week:...'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_fundamental_metrics",
+        "description": "Analiz gününde kamuya açık olan son bilanço (ya da istenen dönem) ve yayın zamanı.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate_fundamental_change",
+        "description": "Açıklanmış çeyreklerin çeyreklik/yıllık değişimleri (FAVÖK marjı, Net Borç/FAVÖK, net kâr, ROE...) ve her\n    açıklama sonrası 1/5/20 günlük fiyat tepkisi (XU100'e ve sektöre göre). start/end verilirse KAP açıklama\n    (tepki) günü bu aralıkta olan bütün çeyrekler, yoksa son 'periods' çeyrek. Yalnızca analiz gününde görünür olanlar;\n    penceresi kapanmamış tepki boş kalır. iyileşen / diğer çeyreklerin ortalama tepkisi reaction_summary'de. Her\n    çeyrekte momentum: açıklama öncesi 20 işlem günü getirisi, açıklama anındaki RSI ve RSI > 80 günleri;\n    last_quarter.line son çeyreğin hazır Türkçe özeti (bilanço etkisi ile süren momentumun ayrımı dahil).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "periods": {
+              "type": "integer"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_macro_context",
+        "description": "Kur, TCMB politika faizi, TÜFE ve Fed aralığı; her gün yalnızca o gün yayınlanmış değerler. Her zaman dönem\n    özeti (başı/sonu, TCMB kararları, Fed değişiklikleri); 60 işlem gününden uzun aralıkta ay sonu satırları.\n    ticker verilirse fx_relation: hissenin USD/TRY ile geçmiş ilişkisi (günlük beta ve kurun hızlı arttığı aylar).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "ticker": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_news_events",
+        "description": "KAP ve RSS haber olayları (yalnızca başlık/özet, kaynak bağlantısı ve zaman).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_speech_features",
+        "description": "Konuşma kaynağının konu, duruş, belirsizlik ve doğrulanmış/doğrulanmamış iddiaları. source_id yoksa liste.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_backtest",
+        "description": "Strateji varyantının dönem performansı (sinyal 1 gün kaydırılır, maliyet dahil) ve işlem özeti.\n    strategy='catch_up': akran grubunda (sector ya da tickers) geçmiş geride kalmaların 5/10/20 günde kapanıp\n    kapanmadığı; ticker = incelenen hisse (verilmezse en geride olan), threshold verilmezse hissenin bugünkü farkı.\n    strategy='indicator_rule': tek hissede al-sat kuralı testi ('... ise al, N gün sonra sat'): ticker, conditions\n    (find_indicator_events ile aynı koşul dili, ör. ['close<bb_lower', 'rsi_14<30']), hold_days (N), oos_start\n    (örneklem dışının ilk günü; start..oos_start öncesi örneklem içi, oos_start..end örneklem dışı; verilmezse tek\n    dönem). Her dönem için işlem sayısı, kazanma oranı, maliyet sonrası toplam getiri ve al-tut getirisi; lines ve\n    rule_line hazır Türkçe satırlar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "sector": {
+              "type": "string"
+            },
+            "tickers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ticker": {
+              "type": "string"
+            },
+            "lookback": {
+              "type": "integer"
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "conditions": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "hold_days": {
+              "type": "integer"
+            },
+            "oos_start": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strategy"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_data_quality",
+        "description": "Analiz paketi için kalite kapısı: kesin engeller, güvensiz durumlar, yumuşak uyarılar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticker"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_evidence_bundle",
+        "description": "Tam gözlem seti + committed evidence + kurallı eylem + kapı. analysis_id verilirse günlükten okunur.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ticker": {
+              "type": "string"
+            },
+            "asof": {
+              "type": "string"
+            },
+            "analysis_id": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T22:22:21.644+03:00",
+      "n_input_messages": 2,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T22:22:55.488+03:00",
+      "seconds": 33.84,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "0d3b0a01-9ddf-439b-b1dc-33aab8fd1d60",
+          "name": "find_indicator_events",
+          "arguments": "{\"ticker\": \"BIMAS\", \"conditions\": [\"close < bb_lower\", \"at_fall\"], \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"horizons\": [10], \"expect\": \"up\"}"
+        }
+      ],
+      "prompt_tokens": 5206,
+      "completion_tokens": 81
+    },
+    {
+      "step": 2,
+      "type": "tool",
+      "call_index": 0,
+      "tool_call_id": "0d3b0a01-9ddf-439b-b1dc-33aab8fd1d60",
+      "started_at": "2026-12-01T22:22:55.488+03:00",
+      "ended_at": "2026-12-01T22:22:55.813+03:00",
+      "name": "find_indicator_events",
+      "arguments": "{\"ticker\": \"BIMAS\", \"conditions\": [\"close < bb_lower\", \"at_fall\"], \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"horizons\": [10], \"expect\": \"up\"}",
+      "args": {
+        "ticker": "BIMAS",
+        "conditions": [
+          "close < bb_lower",
+          "at_fall"
+        ],
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "horizons": [
+          10
+        ],
+        "expect": "up"
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": false,
+      "error": "Error executing tool find_indicator_events: koşul anlaşılamadı: 'at_fall'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'",
+      "over_budget": false,
+      "output_model": null,
+      "output_full": null,
+      "message_to_model": "HATA: Error executing tool find_indicator_events: koşul anlaşılamadı: 'at_fall'. Biçim: '<sol> <işlem> <sağ>', işlem: >=, <=, >, <, crosses_above, crosses_below; ör. 'rsi_14>80', 'low<=bb_lower', 'rsi_14 crosses_above 30'"
+    },
+    {
+      "step": 3,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T22:22:55.813+03:00",
+      "n_input_messages": 4,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T22:23:30.601+03:00",
+      "seconds": 34.79,
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "9045bb37-97d9-4d92-8a6d-a5109c74d172",
+          "name": "find_indicator_events",
+          "arguments": "{\"ticker\": \"BIMAS\", \"conditions\": [\"close < bb_lower\", \"low <= bb_lower\"], \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"horizons\": [10], \"expect\": \"up\"}"
+        }
+      ],
+      "prompt_tokens": 5384,
+      "completion_tokens": 82
+    },
+    {
+      "step": 4,
+      "type": "tool",
+      "call_index": 1,
+      "tool_call_id": "9045bb37-97d9-4d92-8a6d-a5109c74d172",
+      "started_at": "2026-12-01T22:23:30.601+03:00",
+      "ended_at": "2026-12-01T22:23:30.726+03:00",
+      "name": "find_indicator_events",
+      "arguments": "{\"ticker\": \"BIMAS\", \"conditions\": [\"close < bb_lower\", \"low <= bb_lower\"], \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"horizons\": [10], \"expect\": \"up\"}",
+      "args": {
+        "ticker": "BIMAS",
+        "conditions": [
+          "close < bb_lower",
+          "low <= bb_lower"
+        ],
+        "start": "2024-01-01",
+        "end": "2026-09-10",
+        "horizons": [
+          10
+        ],
+        "expect": "up"
+      },
+      "dates": {
+        "start": "2024-01-01",
+        "end": "2026-09-10"
+      },
+      "data_ceiling": "2026-09-10",
+      "ok": true,
+      "error": null,
+      "over_budget": false,
+      "output_model": {
+        "meta": {
+          "ticker": "BIMAS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "rule": "kapanış < alt Bollinger bandı ve gün içi en düşük ≤ alt Bollinger bandı (aynı gün)",
+          "expected_direction": "yukarı dönüş",
+          "n_condition_days": 26,
+          "n_events": 11,
+          "last_event_date": "2026-06-30",
+          "trading_days_since_last_event": 51,
+          "event_in_last_3_trading_days": false
+        },
+        "summary": [
+          {
+            "horizon_days": 10,
+            "n": 11,
+            "n_incomplete": 0,
+            "up": "9",
+            "down": "2",
+            "mean_pct": 5.06,
+            "median_pct": 5.08,
+            "success": 9,
+            "failure": 2,
+            "success_rate": 0.8182
+          }
+        ],
+        "summary_lines": [
+          "10 işlem günü: penceresi tamamlanmış 11 olay; 9 tanesinde beklenen yukarı dönüş oldu (%81,82); ortalama %5,06, medyan %5,08",
+          "Olay günü kapanış > SMA200 sağlanıyor: 8 olay",
+          "olay günü kapanış > SMA200 sağlanıyor, 10 işlem günü: penceresi tamamlanmış 8 olay; 7 tanesinde beklenen yukarı dönüş oldu (%87,50); ortalama %5,39, medyan %5,18",
+          "Olay günü kapanış > SMA200 sağlanmıyor: 3 olay",
+          "olay günü kapanış > SMA200 sağlanmıyor, 10 işlem günü: penceresi tamamlanmış 3 olay; 2 tanesinde beklenen yukarı dönüş oldu (%66,67); ortalama %4,17, medyan %2,38",
+          "10 işlem günü sonunda başarılı: 03.01.2024, 25.03.2024, 08.08.2024, 20.11.2024, 25.02.2025, 02.09.2025, 03.12.2025, 03.03.2026, 30.06.2026; başarısız: 27.09.2024, 19.03.2025"
+        ],
+        "lines": [
+          "03.01.2024: alt Bollinger bandı 138,82; gün içi en düşük 137,09; kapanış 138,28 alt bandın dışında (üst bant 152,08, alt bant 138,82), gün içinde alt banda dokundu; 10 işlem günü sonra (17.01.2024) kapanış 157,68, %14,03 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,77; sonraki 10 işlem gününde en yüksek kapanış 160,16 (%15,83, 15.01.2024), en düşük kapanış 143,13 (%3,51, 04.01.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim yok.",
+          "25.03.2024 (3 işlem günü sürdü, son gün 27.03.2024): alt Bollinger bandı 171,85 (seri içinde 166,05 – 171,85); gün içi en düşük 168,44 (seri içinde 161,94 – 168,44); kapanış 168,44 alt bandın dışında (üst bant 189,04, alt bant 171,85), gün içinde alt banda dokundu; 10 işlem günü sonra (08.04.2024) kapanış 190,32, %12,99 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,94; sonraki 10 işlem gününde en yüksek kapanış 191,63 (%13,76, 05.04.2024), en düşük kapanış 163,95 (-%2,67, 26.03.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var.",
+          "08.08.2024: alt Bollinger bandı 259,16; gün içi en düşük 258,99; kapanış 258,99 alt bandın dışında (üst bant 305,59, alt bant 259,16), gün içinde alt banda dokundu; 10 işlem günü sonra (22.08.2024) kapanış 266,82, %3,02 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,78; sonraki 10 işlem gününde en yüksek kapanış 272,28 (%5,13, 19.08.2024), en düşük kapanış 263,97 (%1,92, 16.08.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "27.09.2024 (4 işlem günü sürdü, son gün 02.10.2024): alt Bollinger bandı 244,04 (seri içinde 225,63 – 244,04); gün içi en düşük 236,44 (seri içinde 222,85 – 236,44); kapanış 236,44 alt bandın dışında (üst bant 291,98, alt bant 244,04), gün içinde alt banda dokundu; 10 işlem günü sonra (11.10.2024) kapanış 223,09, -%5,65 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %3,57; sonraki 10 işlem gününde en yüksek kapanış 235,61 (-%0,35, 30.09.2024), en düşük kapanış 221,41 (-%6,35, 07.10.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "20.11.2024: alt Bollinger bandı 212,67; gün içi en düşük 212,32; kapanış 212,56 alt bandın dışında (üst bant 238,57, alt bant 212,67), gün içinde alt banda dokundu; 10 işlem günü sonra (04.12.2024) kapanış 242,48, %14,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,62; sonraki 10 işlem gününde en yüksek kapanış 242,48 (%14,08, 04.12.2024), en düşük kapanış 218,42 (%2,76, 21.11.2024); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "25.02.2025: alt Bollinger bandı 245,50; gün içi en düşük 243,16; kapanış 243,40 alt bandın dışında (üst bant 281,14, alt bant 245,50), gün içinde alt banda dokundu; 10 işlem günü sonra (11.03.2025) kapanış 249,19, %2,38 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%8,06; sonraki 10 işlem gününde en yüksek kapanış 267,52 (%9,91, 07.03.2025), en düşük kapanış 244,12 (%0,30, 28.02.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "19.03.2025 (4 işlem günü sürdü, son gün 24.03.2025): alt Bollinger bandı 230,89 (seri içinde 205,58 – 230,89); gün içi en düşük 219,76 (seri içinde 192,50 – 219,76); kapanış 219,76 alt bandın dışında (üst bant 269,97, alt bant 230,89), gün içinde alt banda dokundu; 10 işlem günü sonra (04.04.2025) kapanış 211,07, -%3,95 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %0,92; sonraki 10 işlem gününde en yüksek kapanış 223,01 (%1,48, 26.03.2025), en düşük kapanış 197,56 (-%10,10, 21.03.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "02.09.2025: alt Bollinger bandı 248,35; gün içi en düşük 245,59; kapanış 247,78 alt bandın dışında (üst bant 264,52, alt bant 248,35), gün içinde alt banda dokundu; 10 işlem günü sonra (16.09.2025) kapanış 255,32, %3,04 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %0,23; sonraki 10 işlem gününde en yüksek kapanış 255,32 (%3,04, 16.09.2025), en düşük kapanış 236,47 (-%4,56, 09.09.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun üstünde, KAMA yatay, son 3 günde yüksek hacim var.",
+          "03.12.2025: alt Bollinger bandı 260,10; gün içi en düşük 256,54; kapanış 259,48 alt bandın dışında (üst bant 275,19, alt bant 260,10), gün içinde alt banda dokundu; 10 işlem günü sonra (17.12.2025) kapanış 272,67, %5,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %2,82; sonraki 10 işlem gününde en yüksek kapanış 281,05 (%8,31, 15.12.2025), en düşük kapanış 252,13 (-%2,83, 05.12.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim var.",
+          "03.03.2026: alt Bollinger bandı 326,28; gün içi en düşük 322,61; kapanış 322,86 alt bandın dışında (üst bant 355,38, alt bant 326,28), gün içinde alt banda dokundu; 10 işlem günü sonra (17.03.2026) kapanış 340,16, %5,36 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %3,16; sonraki 10 işlem gününde en yüksek kapanış 350,30 (%8,50, 12.03.2026), en düşük kapanış 307,03 (-%4,90, 06.03.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "30.06.2026: alt Bollinger bandı 363,74; gün içi en düşük 362,06; kapanış 363,05 alt bandın dışında (üst bant 389,00, alt bant 363,74), gün içinde alt banda dokundu; 10 işlem günü sonra (14.07.2026) kapanış 382,19, %5,27 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,57; sonraki 10 işlem gününde en yüksek kapanış 382,19 (%5,27, 14.07.2026), en düşük kapanış 354,85 (-%2,26, 03.07.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var."
+        ],
+        "rule_line": "Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH",
+        "split_summary": [
+          {
+            "group": "olay günü kapanış > SMA200 sağlanıyor",
+            "n_events": 8,
+            "horizons": [
+              {
+                "horizon_days": 10,
+                "n": 8,
+                "n_incomplete": 0,
+                "up": "7",
+                "down": "1",
+                "mean_pct": 5.39,
+                "median_pct": 5.18,
+                "success": 7,
+                "failure": 1,
+                "success_rate": 0.875
+              }
+            ]
+          },
+          {
+            "group": "olay günü kapanış > SMA200 sağlanmıyor",
+            "n_events": 3,
+            "horizons": [
+              {
+                "horizon_days": 10,
+                "n": 3,
+                "n_incomplete": 0,
+                "up": "2",
+                "down": "1",
+                "mean_pct": 4.17,
+                "median_pct": 2.38,
+                "success": 2,
+                "failure": 1,
+                "success_rate": 0.6667
+              }
+            ]
+          }
+        ],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "output_full": {
+        "meta": {
+          "ticker": "BIMAS",
+          "start": "2024-01-01",
+          "end": "2026-09-10",
+          "rule": "kapanış < alt Bollinger bandı ve gün içi en düşük ≤ alt Bollinger bandı (aynı gün)",
+          "expected_direction": "yukarı dönüş",
+          "n_condition_days": 26,
+          "n_events": 11,
+          "event_rule": "olay = koşulların art arda sağlandığı günlerin ilki, olaylar arası en az 5 işlem günü; run_end/run_days = koşulun kesintisiz sürdüğü son gün / gün sayısı",
+          "success_note": "success_h: expect='up' ise h. gün kapanışı olay günü kapanışından yüksek, 'down' ise düşük; expect verilmediyse başarı tanımlı değildir (up/down sayıları verilir). fwd_h_pct = h işlem günü sonraki kapanışın olay günü kapanışına göre değişimi (%); exc_h_pct = aynı pencerede XU100'e göre fark (%). path_max/min = en uzun ufuk penceresindeki en yüksek / en düşük kapanış. complete_h=false: pencere analiz tarihini aşıyor, istatistiğe katılmadı.",
+          "last_event_date": "2026-06-30",
+          "trading_days_since_last_event": 51,
+          "event_in_last_3_trading_days": false
+        },
+        "events": [
+          {
+            "bb_lower": 138.82,
+            "bb_upper": 152.08,
+            "close": 138.28,
+            "close_10": 157.68,
+            "cloud_pos": "altinda",
+            "complete_10": true,
+            "date": "2024-01-03",
+            "end_date_10": "2024-01-17",
+            "exc_10_pct": 5.77,
+            "fwd_10_pct": 14.03,
+            "high": 142.65,
+            "kama_state": "yatay",
+            "line": "03.01.2024: alt Bollinger bandı 138,82; gün içi en düşük 137,09; kapanış 138,28 alt bandın dışında (üst bant 152,08, alt bant 138,82), gün içinde alt banda dokundu; 10 işlem günü sonra (17.01.2024) kapanış 157,68, %14,03 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,77; sonraki 10 işlem gününde en yüksek kapanış 160,16 (%15,83, 15.01.2024), en düşük kapanış 143,13 (%3,51, 04.01.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim yok.",
+            "low": 137.09,
+            "path_days": 10,
+            "path_max_close": 160.16,
+            "path_max_date": "2024-01-15",
+            "path_max_pct": 15.83,
+            "path_min_close": 143.13,
+            "path_min_date": "2024-01-04",
+            "path_min_pct": 3.51,
+            "run_days": 1,
+            "run_end": "2024-01-03",
+            "run_range": {},
+            "split": true,
+            "st_state": "yukari",
+            "success_10": true,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 138.82,
+              "low": 137.09
+            },
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 171.85,
+            "bb_upper": 189.04,
+            "close": 168.44,
+            "close_10": 190.32,
+            "cloud_pos": "icinde",
+            "complete_10": true,
+            "date": "2024-03-25",
+            "end_date_10": "2024-04-08",
+            "exc_10_pct": 4.94,
+            "fwd_10_pct": 12.99,
+            "high": 176.96,
+            "kama_state": "dusen",
+            "line": "25.03.2024 (3 işlem günü sürdü, son gün 27.03.2024): alt Bollinger bandı 171,85 (seri içinde 166,05 – 171,85); gün içi en düşük 168,44 (seri içinde 161,94 – 168,44); kapanış 168,44 alt bandın dışında (üst bant 189,04, alt bant 171,85), gün içinde alt banda dokundu; 10 işlem günü sonra (08.04.2024) kapanış 190,32, %12,99 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,94; sonraki 10 işlem gününde en yüksek kapanış 191,63 (%13,76, 05.04.2024), en düşük kapanış 163,95 (-%2,67, 26.03.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var.",
+            "low": 168.44,
+            "path_days": 10,
+            "path_max_close": 191.63,
+            "path_max_date": "2024-04-05",
+            "path_max_pct": 13.76,
+            "path_min_close": 163.95,
+            "path_min_date": "2024-03-26",
+            "path_min_pct": -2.67,
+            "run_days": 3,
+            "run_end": "2024-03-27",
+            "run_range": {
+              "bb_lower": [
+                166.05,
+                171.85
+              ],
+              "low": [
+                161.94,
+                168.44
+              ]
+            },
+            "split": true,
+            "st_state": "asagi",
+            "success_10": true,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 171.85,
+              "low": 168.44
+            },
+            "vol_recent": true
+          },
+          {
+            "bb_lower": 259.16,
+            "bb_upper": 305.59,
+            "close": 258.99,
+            "close_10": 266.82,
+            "cloud_pos": "ustunde",
+            "complete_10": true,
+            "date": "2024-08-08",
+            "end_date_10": "2024-08-22",
+            "exc_10_pct": 4.78,
+            "fwd_10_pct": 3.02,
+            "high": 265.4,
+            "kama_state": "dusen",
+            "line": "08.08.2024: alt Bollinger bandı 259,16; gün içi en düşük 258,99; kapanış 258,99 alt bandın dışında (üst bant 305,59, alt bant 259,16), gün içinde alt banda dokundu; 10 işlem günü sonra (22.08.2024) kapanış 266,82, %3,02 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,78; sonraki 10 işlem gününde en yüksek kapanış 272,28 (%5,13, 19.08.2024), en düşük kapanış 263,97 (%1,92, 16.08.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.",
+            "low": 258.99,
+            "path_days": 10,
+            "path_max_close": 272.28,
+            "path_max_date": "2024-08-19",
+            "path_max_pct": 5.13,
+            "path_min_close": 263.97,
+            "path_min_date": "2024-08-16",
+            "path_min_pct": 1.92,
+            "run_days": 1,
+            "run_end": "2024-08-08",
+            "run_range": {},
+            "split": true,
+            "st_state": "asagi",
+            "success_10": true,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 259.16,
+              "low": 258.99
+            },
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 244.04,
+            "bb_upper": 291.98,
+            "close": 236.44,
+            "close_10": 223.09,
+            "cloud_pos": "altinda",
+            "complete_10": true,
+            "date": "2024-09-27",
+            "end_date_10": "2024-10-11",
+            "exc_10_pct": 3.57,
+            "fwd_10_pct": -5.65,
+            "high": 254.95,
+            "kama_state": "dusen",
+            "line": "27.09.2024 (4 işlem günü sürdü, son gün 02.10.2024): alt Bollinger bandı 244,04 (seri içinde 225,63 – 244,04); gün içi en düşük 236,44 (seri içinde 222,85 – 236,44); kapanış 236,44 alt bandın dışında (üst bant 291,98, alt bant 244,04), gün içinde alt banda dokundu; 10 işlem günü sonra (11.10.2024) kapanış 223,09, -%5,65 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %3,57; sonraki 10 işlem gününde en yüksek kapanış 235,61 (-%0,35, 30.09.2024), en düşük kapanış 221,41 (-%6,35, 07.10.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+            "low": 236.44,
+            "path_days": 10,
+            "path_max_close": 235.61,
+            "path_max_date": "2024-09-30",
+            "path_max_pct": -0.35,
+            "path_min_close": 221.41,
+            "path_min_date": "2024-10-07",
+            "path_min_pct": -6.35,
+            "run_days": 4,
+            "run_end": "2024-10-02",
+            "run_range": {
+              "bb_lower": [
+                225.63,
+                244.04
+              ],
+              "low": [
+                222.85,
+                236.44
+              ]
+            },
+            "split": true,
+            "st_state": "asagi",
+            "success_10": false,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 244.04,
+              "low": 236.44
+            },
+            "vol_recent": true
+          },
+          {
+            "bb_lower": 212.67,
+            "bb_upper": 238.57,
+            "close": 212.56,
+            "close_10": 242.48,
+            "cloud_pos": "altinda",
+            "complete_10": true,
+            "date": "2024-11-20",
+            "end_date_10": "2024-12-04",
+            "exc_10_pct": 4.62,
+            "fwd_10_pct": 14.08,
+            "high": 221.05,
+            "kama_state": "dusen",
+            "line": "20.11.2024: alt Bollinger bandı 212,67; gün içi en düşük 212,32; kapanış 212,56 alt bandın dışında (üst bant 238,57, alt bant 212,67), gün içinde alt banda dokundu; 10 işlem günü sonra (04.12.2024) kapanış 242,48, %14,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,62; sonraki 10 işlem gününde en yüksek kapanış 242,48 (%14,08, 04.12.2024), en düşük kapanış 218,42 (%2,76, 21.11.2024); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+            "low": 212.32,
+            "path_days": 10,
+            "path_max_close": 242.48,
+            "path_max_date": "2024-12-04",
+            "path_max_pct": 14.08,
+            "path_min_close": 218.42,
+            "path_min_date": "2024-11-21",
+            "path_min_pct": 2.76,
+            "run_days": 1,
+            "run_end": "2024-11-20",
+            "run_range": {},
+            "split": false,
+            "st_state": "asagi",
+            "success_10": true,
+            "trend": "asagi",
+            "values": {
+              "bb_lower": 212.67,
+              "low": 212.32
+            },
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 245.5,
+            "bb_upper": 281.14,
+            "close": 243.4,
+            "close_10": 249.19,
+            "cloud_pos": "icinde",
+            "complete_10": true,
+            "date": "2025-02-25",
+            "end_date_10": "2025-03-11",
+            "exc_10_pct": -8.06,
+            "fwd_10_pct": 2.38,
+            "high": 250.39,
+            "kama_state": "dusen",
+            "line": "25.02.2025: alt Bollinger bandı 245,50; gün içi en düşük 243,16; kapanış 243,40 alt bandın dışında (üst bant 281,14, alt bant 245,50), gün içinde alt banda dokundu; 10 işlem günü sonra (11.03.2025) kapanış 249,19, %2,38 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%8,06; sonraki 10 işlem gününde en yüksek kapanış 267,52 (%9,91, 07.03.2025), en düşük kapanış 244,12 (%0,30, 28.02.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim yok.",
+            "low": 243.16,
+            "path_days": 10,
+            "path_max_close": 267.52,
+            "path_max_date": "2025-03-07",
+            "path_max_pct": 9.91,
+            "path_min_close": 244.12,
+            "path_min_date": "2025-02-28",
+            "path_min_pct": 0.3,
+            "run_days": 1,
+            "run_end": "2025-02-25",
+            "run_range": {},
+            "split": false,
+            "st_state": "asagi",
+            "success_10": true,
+            "trend": "asagi",
+            "values": {
+              "bb_lower": 245.5,
+              "low": 243.16
+            },
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 230.89,
+            "bb_upper": 269.97,
+            "close": 219.76,
+            "close_10": 211.07,
+            "cloud_pos": "altinda",
+            "complete_10": true,
+            "date": "2025-03-19",
+            "end_date_10": "2025-04-04",
+            "exc_10_pct": 0.92,
+            "fwd_10_pct": -3.95,
+            "high": 235.8,
+            "kama_state": "dusen",
+            "line": "19.03.2025 (4 işlem günü sürdü, son gün 24.03.2025): alt Bollinger bandı 230,89 (seri içinde 205,58 – 230,89); gün içi en düşük 219,76 (seri içinde 192,50 – 219,76); kapanış 219,76 alt bandın dışında (üst bant 269,97, alt bant 230,89), gün içinde alt banda dokundu; 10 işlem günü sonra (04.04.2025) kapanış 211,07, -%3,95 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %0,92; sonraki 10 işlem gününde en yüksek kapanış 223,01 (%1,48, 26.03.2025), en düşük kapanış 197,56 (-%10,10, 21.03.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+            "low": 219.76,
+            "path_days": 10,
+            "path_max_close": 223.01,
+            "path_max_date": "2025-03-26",
+            "path_max_pct": 1.48,
+            "path_min_close": 197.56,
+            "path_min_date": "2025-03-21",
+            "path_min_pct": -10.1,
+            "run_days": 4,
+            "run_end": "2025-03-24",
+            "run_range": {
+              "bb_lower": [
+                205.58,
+                230.89
+              ],
+              "low": [
+                192.5,
+                219.76
+              ]
+            },
+            "split": false,
+            "st_state": "asagi",
+            "success_10": false,
+            "trend": "asagi",
+            "values": {
+              "bb_lower": 230.89,
+              "low": 219.76
+            },
+            "vol_recent": true
+          },
+          {
+            "bb_lower": 248.35,
+            "bb_upper": 264.52,
+            "close": 247.78,
+            "close_10": 255.32,
+            "cloud_pos": "ustunde",
+            "complete_10": true,
+            "date": "2025-09-02",
+            "end_date_10": "2025-09-16",
+            "exc_10_pct": 0.23,
+            "fwd_10_pct": 3.04,
+            "high": 260.42,
+            "kama_state": "yatay",
+            "line": "02.09.2025: alt Bollinger bandı 248,35; gün içi en düşük 245,59; kapanış 247,78 alt bandın dışında (üst bant 264,52, alt bant 248,35), gün içinde alt banda dokundu; 10 işlem günü sonra (16.09.2025) kapanış 255,32, %3,04 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %0,23; sonraki 10 işlem gününde en yüksek kapanış 255,32 (%3,04, 16.09.2025), en düşük kapanış 236,47 (-%4,56, 09.09.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun üstünde, KAMA yatay, son 3 günde yüksek hacim var.",
+            "low": 245.59,
+            "path_days": 10,
+            "path_max_close": 255.32,
+            "path_max_date": "2025-09-16",
+            "path_max_pct": 3.04,
+            "path_min_close": 236.47,
+            "path_min_date": "2025-09-09",
+            "path_min_pct": -4.56,
+            "run_days": 1,
+            "run_end": "2025-09-02",
+            "run_range": {},
+            "split": true,
+            "st_state": "yukari",
+            "success_10": true,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 248.35,
+              "low": 245.59
+            },
+            "vol_recent": true
+          },
+          {
+            "bb_lower": 260.1,
+            "bb_upper": 275.19,
+            "close": 259.48,
+            "close_10": 272.67,
+            "cloud_pos": "altinda",
+            "complete_10": true,
+            "date": "2025-12-03",
+            "end_date_10": "2025-12-17",
+            "exc_10_pct": 2.82,
+            "fwd_10_pct": 5.08,
+            "high": 273.94,
+            "kama_state": "yatay",
+            "line": "03.12.2025: alt Bollinger bandı 260,10; gün içi en düşük 256,54; kapanış 259,48 alt bandın dışında (üst bant 275,19, alt bant 260,10), gün içinde alt banda dokundu; 10 işlem günü sonra (17.12.2025) kapanış 272,67, %5,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %2,82; sonraki 10 işlem gününde en yüksek kapanış 281,05 (%8,31, 15.12.2025), en düşük kapanış 252,13 (-%2,83, 05.12.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim var.",
+            "low": 256.54,
+            "path_days": 10,
+            "path_max_close": 281.05,
+            "path_max_date": "2025-12-15",
+            "path_max_pct": 8.31,
+            "path_min_close": 252.13,
+            "path_min_date": "2025-12-05",
+            "path_min_pct": -2.83,
+            "run_days": 1,
+            "run_end": "2025-12-03",
+            "run_range": {},
+            "split": true,
+            "st_state": "yukari",
+            "success_10": true,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 260.1,
+              "low": 256.54
+            },
+            "vol_recent": true
+          },
+          {
+            "bb_lower": 326.28,
+            "bb_upper": 355.38,
+            "close": 322.86,
+            "close_10": 340.16,
+            "cloud_pos": "ustunde",
+            "complete_10": true,
+            "date": "2026-03-03",
+            "end_date_10": "2026-03-17",
+            "exc_10_pct": 3.16,
+            "fwd_10_pct": 5.36,
+            "high": 340.16,
+            "kama_state": "dusen",
+            "line": "03.03.2026: alt Bollinger bandı 326,28; gün içi en düşük 322,61; kapanış 322,86 alt bandın dışında (üst bant 355,38, alt bant 326,28), gün içinde alt banda dokundu; 10 işlem günü sonra (17.03.2026) kapanış 340,16, %5,36 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %3,16; sonraki 10 işlem gününde en yüksek kapanış 350,30 (%8,50, 12.03.2026), en düşük kapanış 307,03 (-%4,90, 06.03.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.",
+            "low": 322.61,
+            "path_days": 10,
+            "path_max_close": 350.3,
+            "path_max_date": "2026-03-12",
+            "path_max_pct": 8.5,
+            "path_min_close": 307.03,
+            "path_min_date": "2026-03-06",
+            "path_min_pct": -4.9,
+            "run_days": 1,
+            "run_end": "2026-03-03",
+            "run_range": {},
+            "split": true,
+            "st_state": "asagi",
+            "success_10": true,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 326.28,
+              "low": 322.61
+            },
+            "vol_recent": false
+          },
+          {
+            "bb_lower": 363.74,
+            "bb_upper": 389.0,
+            "close": 363.05,
+            "close_10": 382.19,
+            "cloud_pos": "icinde",
+            "complete_10": true,
+            "date": "2026-06-30",
+            "end_date_10": "2026-07-14",
+            "exc_10_pct": 5.57,
+            "fwd_10_pct": 5.27,
+            "high": 371.25,
+            "kama_state": "dusen",
+            "line": "30.06.2026: alt Bollinger bandı 363,74; gün içi en düşük 362,06; kapanış 363,05 alt bandın dışında (üst bant 389,00, alt bant 363,74), gün içinde alt banda dokundu; 10 işlem günü sonra (14.07.2026) kapanış 382,19, %5,27 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,57; sonraki 10 işlem gününde en yüksek kapanış 382,19 (%5,27, 14.07.2026), en düşük kapanış 354,85 (-%2,26, 03.07.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var.",
+            "low": 362.06,
+            "path_days": 10,
+            "path_max_close": 382.19,
+            "path_max_date": "2026-07-14",
+            "path_max_pct": 5.27,
+            "path_min_close": 354.85,
+            "path_min_date": "2026-07-03",
+            "path_min_pct": -2.26,
+            "run_days": 1,
+            "run_end": "2026-06-30",
+            "run_range": {},
+            "split": true,
+            "st_state": "asagi",
+            "success_10": true,
+            "trend": "yukari",
+            "values": {
+              "bb_lower": 363.74,
+              "low": 362.06
+            },
+            "vol_recent": true
+          }
+        ],
+        "summary": [
+          {
+            "horizon_days": 10,
+            "n": 11,
+            "n_incomplete": 0,
+            "up": "9",
+            "down": "2",
+            "mean_pct": 5.06,
+            "median_pct": 5.08,
+            "success": 9,
+            "failure": 2,
+            "success_rate": 0.8182
+          }
+        ],
+        "summary_lines": [
+          "10 işlem günü: penceresi tamamlanmış 11 olay; 9 tanesinde beklenen yukarı dönüş oldu (%81,82); ortalama %5,06, medyan %5,08",
+          "Olay günü kapanış > SMA200 sağlanıyor: 8 olay",
+          "olay günü kapanış > SMA200 sağlanıyor, 10 işlem günü: penceresi tamamlanmış 8 olay; 7 tanesinde beklenen yukarı dönüş oldu (%87,50); ortalama %5,39, medyan %5,18",
+          "Olay günü kapanış > SMA200 sağlanmıyor: 3 olay",
+          "olay günü kapanış > SMA200 sağlanmıyor, 10 işlem günü: penceresi tamamlanmış 3 olay; 2 tanesinde beklenen yukarı dönüş oldu (%66,67); ortalama %4,17, medyan %2,38",
+          "10 işlem günü sonunda başarılı: 03.01.2024, 25.03.2024, 08.08.2024, 20.11.2024, 25.02.2025, 02.09.2025, 03.12.2025, 03.03.2026, 30.06.2026; başarısız: 27.09.2024, 19.03.2025"
+        ],
+        "lines": [
+          "03.01.2024: alt Bollinger bandı 138,82; gün içi en düşük 137,09; kapanış 138,28 alt bandın dışında (üst bant 152,08, alt bant 138,82), gün içinde alt banda dokundu; 10 işlem günü sonra (17.01.2024) kapanış 157,68, %14,03 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,77; sonraki 10 işlem gününde en yüksek kapanış 160,16 (%15,83, 15.01.2024), en düşük kapanış 143,13 (%3,51, 04.01.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim yok.",
+          "25.03.2024 (3 işlem günü sürdü, son gün 27.03.2024): alt Bollinger bandı 171,85 (seri içinde 166,05 – 171,85); gün içi en düşük 168,44 (seri içinde 161,94 – 168,44); kapanış 168,44 alt bandın dışında (üst bant 189,04, alt bant 171,85), gün içinde alt banda dokundu; 10 işlem günü sonra (08.04.2024) kapanış 190,32, %12,99 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,94; sonraki 10 işlem gününde en yüksek kapanış 191,63 (%13,76, 05.04.2024), en düşük kapanış 163,95 (-%2,67, 26.03.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var.",
+          "08.08.2024: alt Bollinger bandı 259,16; gün içi en düşük 258,99; kapanış 258,99 alt bandın dışında (üst bant 305,59, alt bant 259,16), gün içinde alt banda dokundu; 10 işlem günü sonra (22.08.2024) kapanış 266,82, %3,02 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,78; sonraki 10 işlem gününde en yüksek kapanış 272,28 (%5,13, 19.08.2024), en düşük kapanış 263,97 (%1,92, 16.08.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "27.09.2024 (4 işlem günü sürdü, son gün 02.10.2024): alt Bollinger bandı 244,04 (seri içinde 225,63 – 244,04); gün içi en düşük 236,44 (seri içinde 222,85 – 236,44); kapanış 236,44 alt bandın dışında (üst bant 291,98, alt bant 244,04), gün içinde alt banda dokundu; 10 işlem günü sonra (11.10.2024) kapanış 223,09, -%5,65 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %3,57; sonraki 10 işlem gününde en yüksek kapanış 235,61 (-%0,35, 30.09.2024), en düşük kapanış 221,41 (-%6,35, 07.10.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "20.11.2024: alt Bollinger bandı 212,67; gün içi en düşük 212,32; kapanış 212,56 alt bandın dışında (üst bant 238,57, alt bant 212,67), gün içinde alt banda dokundu; 10 işlem günü sonra (04.12.2024) kapanış 242,48, %14,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,62; sonraki 10 işlem gününde en yüksek kapanış 242,48 (%14,08, 04.12.2024), en düşük kapanış 218,42 (%2,76, 21.11.2024); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "25.02.2025: alt Bollinger bandı 245,50; gün içi en düşük 243,16; kapanış 243,40 alt bandın dışında (üst bant 281,14, alt bant 245,50), gün içinde alt banda dokundu; 10 işlem günü sonra (11.03.2025) kapanış 249,19, %2,38 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%8,06; sonraki 10 işlem gününde en yüksek kapanış 267,52 (%9,91, 07.03.2025), en düşük kapanış 244,12 (%0,30, 28.02.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "19.03.2025 (4 işlem günü sürdü, son gün 24.03.2025): alt Bollinger bandı 230,89 (seri içinde 205,58 – 230,89); gün içi en düşük 219,76 (seri içinde 192,50 – 219,76); kapanış 219,76 alt bandın dışında (üst bant 269,97, alt bant 230,89), gün içinde alt banda dokundu; 10 işlem günü sonra (04.04.2025) kapanış 211,07, -%3,95 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %0,92; sonraki 10 işlem gününde en yüksek kapanış 223,01 (%1,48, 26.03.2025), en düşük kapanış 197,56 (-%10,10, 21.03.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.",
+          "02.09.2025: alt Bollinger bandı 248,35; gün içi en düşük 245,59; kapanış 247,78 alt bandın dışında (üst bant 264,52, alt bant 248,35), gün içinde alt banda dokundu; 10 işlem günü sonra (16.09.2025) kapanış 255,32, %3,04 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %0,23; sonraki 10 işlem gününde en yüksek kapanış 255,32 (%3,04, 16.09.2025), en düşük kapanış 236,47 (-%4,56, 09.09.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun üstünde, KAMA yatay, son 3 günde yüksek hacim var.",
+          "03.12.2025: alt Bollinger bandı 260,10; gün içi en düşük 256,54; kapanış 259,48 alt bandın dışında (üst bant 275,19, alt bant 260,10), gün içinde alt banda dokundu; 10 işlem günü sonra (17.12.2025) kapanış 272,67, %5,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %2,82; sonraki 10 işlem gününde en yüksek kapanış 281,05 (%8,31, 15.12.2025), en düşük kapanış 252,13 (-%2,83, 05.12.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim var.",
+          "03.03.2026: alt Bollinger bandı 326,28; gün içi en düşük 322,61; kapanış 322,86 alt bandın dışında (üst bant 355,38, alt bant 326,28), gün içinde alt banda dokundu; 10 işlem günü sonra (17.03.2026) kapanış 340,16, %5,36 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %3,16; sonraki 10 işlem gününde en yüksek kapanış 350,30 (%8,50, 12.03.2026), en düşük kapanış 307,03 (-%4,90, 06.03.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.",
+          "30.06.2026: alt Bollinger bandı 363,74; gün içi en düşük 362,06; kapanış 363,05 alt bandın dışında (üst bant 389,00, alt bant 363,74), gün içinde alt banda dokundu; 10 işlem günü sonra (14.07.2026) kapanış 382,19, %5,27 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,57; sonraki 10 işlem gününde en yüksek kapanış 382,19 (%5,27, 14.07.2026), en düşük kapanış 354,85 (-%2,26, 03.07.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var."
+        ],
+        "rule_line": "Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH",
+        "split_summary": [
+          {
+            "group": "olay günü kapanış > SMA200 sağlanıyor",
+            "n_events": 8,
+            "horizons": [
+              {
+                "horizon_days": 10,
+                "n": 8,
+                "n_incomplete": 0,
+                "up": "7",
+                "down": "1",
+                "mean_pct": 5.39,
+                "median_pct": 5.18,
+                "success": 7,
+                "failure": 1,
+                "success_rate": 0.875
+              }
+            ]
+          },
+          {
+            "group": "olay günü kapanış > SMA200 sağlanmıyor",
+            "n_events": 3,
+            "horizons": [
+              {
+                "horizon_days": 10,
+                "n": 3,
+                "n_incomplete": 0,
+                "up": "2",
+                "down": "1",
+                "mean_pct": 4.17,
+                "median_pct": 2.38,
+                "success": 2,
+                "failure": 1,
+                "success_rate": 0.6667
+              }
+            ]
+          }
+        ],
+        "data_ceiling": "2026-09-10",
+        "date_warnings": []
+      },
+      "message_to_model": "{\"meta\": {\"ticker\": \"BIMAS\", \"start\": \"2024-01-01\", \"end\": \"2026-09-10\", \"rule\": \"kapanış < alt Bollinger bandı ve gün içi en düşük ≤ alt Bollinger bandı (aynı gün)\", \"expected_direction\": \"yukarı dönüş\", \"n_condition_days\": 26, \"n_events\": 11, \"last_event_date\": \"2026-06-30\", \"trading_days_since_last_event\": 51, \"event_in_last_3_trading_days\": false}, \"summary\": [{\"horizon_days\": 10, \"n\": 11, \"n_incomplete\": 0, \"up\": \"9\", \"down\": \"2\", \"mean_pct\": 5.06, \"median_pct\": 5.08, \"success\": 9, \"failure\": 2, \"success_rate\": 0.8182}], \"summary_lines\": [\"10 işlem günü: penceresi tamamlanmış 11 olay; 9 tanesinde beklenen yukarı dönüş oldu (%81,82); ortalama %5,06, medyan %5,08\", \"Olay günü kapanış > SMA200 sağlanıyor: 8 olay\", \"olay günü kapanış > SMA200 sağlanıyor, 10 işlem günü: penceresi tamamlanmış 8 olay; 7 tanesinde beklenen yukarı dönüş oldu (%87,50); ortalama %5,39, medyan %5,18\", \"Olay günü kapanış > SMA200 sağlanmıyor: 3 olay\", \"olay günü kapanış > SMA200 sağlanmıyor, 10 işlem günü: penceresi tamamlanmış 3 olay; 2 tanesinde beklenen yukarı dönüş oldu (%66,67); ortalama %4,17, medyan %2,38\", \"10 işlem günü sonunda başarılı: 03.01.2024, 25.03.2024, 08.08.2024, 20.11.2024, 25.02.2025, 02.09.2025, 03.12.2025, 03.03.2026, 30.06.2026; başarısız: 27.09.2024, 19.03.2025\"], \"lines\": [\"03.01.2024: alt Bollinger bandı 138,82; gün içi en düşük 137,09; kapanış 138,28 alt bandın dışında (üst bant 152,08, alt bant 138,82), gün içinde alt banda dokundu; 10 işlem günü sonra (17.01.2024) kapanış 157,68, %14,03 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,77; sonraki 10 işlem gününde en yüksek kapanış 160,16 (%15,83, 15.01.2024), en düşük kapanış 143,13 (%3,51, 04.01.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim yok.\", \"25.03.2024 (3 işlem günü sürdü, son gün 27.03.2024): alt Bollinger bandı 171,85 (seri içinde 166,05 – 171,85); gün içi en düşük 168,44 (seri içinde 161,94 – 168,44); kapanış 168,44 alt bandın dışında (üst bant 189,04, alt bant 171,85), gün içinde alt banda dokundu; 10 işlem günü sonra (08.04.2024) kapanış 190,32, %12,99 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,94; sonraki 10 işlem gününde en yüksek kapanış 191,63 (%13,76, 05.04.2024), en düşük kapanış 163,95 (-%2,67, 26.03.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var.\", \"08.08.2024: alt Bollinger bandı 259,16; gün içi en düşük 258,99; kapanış 258,99 alt bandın dışında (üst bant 305,59, alt bant 259,16), gün içinde alt banda dokundu; 10 işlem günü sonra (22.08.2024) kapanış 266,82, %3,02 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,78; sonraki 10 işlem gününde en yüksek kapanış 272,28 (%5,13, 19.08.2024), en düşük kapanış 263,97 (%1,92, 16.08.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.\", \"27.09.2024 (4 işlem günü sürdü, son gün 02.10.2024): alt Bollinger bandı 244,04 (seri içinde 225,63 – 244,04); gün içi en düşük 236,44 (seri içinde 222,85 – 236,44); kapanış 236,44 alt bandın dışında (üst bant 291,98, alt bant 244,04), gün içinde alt banda dokundu; 10 işlem günü sonra (11.10.2024) kapanış 223,09, -%5,65 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %3,57; sonraki 10 işlem gününde en yüksek kapanış 235,61 (-%0,35, 30.09.2024), en düşük kapanış 221,41 (-%6,35, 07.10.2024); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.\", \"20.11.2024: alt Bollinger bandı 212,67; gün içi en düşük 212,32; kapanış 212,56 alt bandın dışında (üst bant 238,57, alt bant 212,67), gün içinde alt banda dokundu; 10 işlem günü sonra (04.12.2024) kapanış 242,48, %14,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %4,62; sonraki 10 işlem gününde en yüksek kapanış 242,48 (%14,08, 04.12.2024), en düşük kapanış 218,42 (%2,76, 21.11.2024); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim yok.\", \"25.02.2025: alt Bollinger bandı 245,50; gün içi en düşük 243,16; kapanış 243,40 alt bandın dışında (üst bant 281,14, alt bant 245,50), gün içinde alt banda dokundu; 10 işlem günü sonra (11.03.2025) kapanış 249,19, %2,38 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre -%8,06; sonraki 10 işlem gününde en yüksek kapanış 267,52 (%9,91, 07.03.2025), en düşük kapanış 244,12 (%0,30, 28.02.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim yok.\", \"19.03.2025 (4 işlem günü sürdü, son gün 24.03.2025): alt Bollinger bandı 230,89 (seri içinde 205,58 – 230,89); gün içi en düşük 219,76 (seri içinde 192,50 – 219,76); kapanış 219,76 alt bandın dışında (üst bant 269,97, alt bant 230,89), gün içinde alt banda dokundu; 10 işlem günü sonra (04.04.2025) kapanış 211,07, -%3,95 → beklenen yukarı dönüş olmadı (başarısız); XU100'e göre %0,92; sonraki 10 işlem gününde en yüksek kapanış 223,01 (%1,48, 26.03.2025), en düşük kapanış 197,56 (-%10,10, 21.03.2025); olay günü durum: fiyat SMA200'ün altında, Supertrend aşağı, fiyat Ichimoku bulutunun altında, KAMA düşen, son 3 günde yüksek hacim var.\", \"02.09.2025: alt Bollinger bandı 248,35; gün içi en düşük 245,59; kapanış 247,78 alt bandın dışında (üst bant 264,52, alt bant 248,35), gün içinde alt banda dokundu; 10 işlem günü sonra (16.09.2025) kapanış 255,32, %3,04 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %0,23; sonraki 10 işlem gününde en yüksek kapanış 255,32 (%3,04, 16.09.2025), en düşük kapanış 236,47 (-%4,56, 09.09.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun üstünde, KAMA yatay, son 3 günde yüksek hacim var.\", \"03.12.2025: alt Bollinger bandı 260,10; gün içi en düşük 256,54; kapanış 259,48 alt bandın dışında (üst bant 275,19, alt bant 260,10), gün içinde alt banda dokundu; 10 işlem günü sonra (17.12.2025) kapanış 272,67, %5,08 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %2,82; sonraki 10 işlem gününde en yüksek kapanış 281,05 (%8,31, 15.12.2025), en düşük kapanış 252,13 (-%2,83, 05.12.2025); olay günü durum: fiyat SMA200'ün üstünde, Supertrend yukarı, fiyat Ichimoku bulutunun altında, KAMA yatay, son 3 günde yüksek hacim var.\", \"03.03.2026: alt Bollinger bandı 326,28; gün içi en düşük 322,61; kapanış 322,86 alt bandın dışında (üst bant 355,38, alt bant 326,28), gün içinde alt banda dokundu; 10 işlem günü sonra (17.03.2026) kapanış 340,16, %5,36 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %3,16; sonraki 10 işlem gününde en yüksek kapanış 350,30 (%8,50, 12.03.2026), en düşük kapanış 307,03 (-%4,90, 06.03.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun üstünde, KAMA düşen, son 3 günde yüksek hacim yok.\", \"30.06.2026: alt Bollinger bandı 363,74; gün içi en düşük 362,06; kapanış 363,05 alt bandın dışında (üst bant 389,00, alt bant 363,74), gün içinde alt banda dokundu; 10 işlem günü sonra (14.07.2026) kapanış 382,19, %5,27 → beklenen yukarı dönüş oldu (başarılı); XU100'e göre %5,57; sonraki 10 işlem gününde en yüksek kapanış 382,19 (%5,27, 14.07.2026), en düşük kapanış 354,85 (-%2,26, 03.07.2026); olay günü durum: fiyat SMA200'ün üstünde, Supertrend aşağı, fiyat Ichimoku bulutunun içinde, KAMA düşen, son 3 günde yüksek hacim var.\"], \"rule_line\": \"Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH\", \"split_summary\": [{\"group\": \"olay günü kapanış > SMA200 sağlanıyor\", \"n_events\": 8, \"horizons\": [{\"horizon_days\": 10, \"n\": 8, \"n_incomplete\": 0, \"up\": \"7\", \"down\": \"1\", \"mean_pct\": 5.39, \"median_pct\": 5.18, \"success\": 7, \"failure\": 1, \"success_rate\": 0.875}]}, {\"group\": \"olay günü kapanış > SMA200 sağlanmıyor\", \"n_events\": 3, \"horizons\": [{\"horizon_days\": 10, \"n\": 3, \"n_incomplete\": 0, \"up\": \"2\", \"down\": \"1\", \"mean_pct\": 4.17, \"median_pct\": 2.38, \"success\": 2, \"failure\": 1, \"success_rate\": 0.6667}]}], \"data_ceiling\": \"2026-09-10\", \"date_warnings\": []}"
+    },
+    {
+      "step": 5,
+      "type": "llm",
+      "phase": "call_tools",
+      "started_at": "2026-12-01T22:23:30.726+03:00",
+      "n_input_messages": 6,
+      "tools_offered": true,
+      "ended_at": "2026-12-01T22:24:56.112+03:00",
+      "seconds": 85.39,
+      "content": "- 01.01.2024 – 10.09.2026 döneminde BIMAS'de 'kapanış < alt Bollinger bandı' ve 'gün içi en düşük ≤ alt Bollinger bandı' koşulunu sağlayan 11 olay var.\n- 10 işlem günü: penceresi tamamlanmış 11 olay; 9 tanesinde beklenen yukarı dönüş oldu (%81,82); ortalama %5,06, medyan %5,08.\n- Olay günü kapanış > SMA200 sağlanıyor: 8 olay; 10 işlem günü sonra kapanış yükseldi 7 defa, ortalama %5,39, medyan %5,18.\n- Olay günü kapanış > SMA200 sağlanmıyor: 3 olay; 10 işlem günü sonra kapanış yükseldi 2 defa, ortalama %4,17, medyan %2,38.\n- Son 3 işlem gününde yeni olay yok (son olay 30.06.2026, 51 işlem günü önce).\n- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH\n- Eylem gerekçesi: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH\nANALİTİK DURUM: WATCH",
+      "tool_calls": [],
+      "prompt_tokens": 9454,
+      "completion_tokens": 429
+    },
+    {
+      "step": 6,
+      "type": "validate",
+      "at": "2026-12-01T22:24:56.124+03:00",
+      "problems": [],
+      "unsupported_numbers": [],
+      "unsupported_dates": [],
+      "rule_action": "WATCH",
+      "soft": [],
+      "advice": [],
+      "action": "WATCH"
+    }
+  ],
+  "final": {
+    "answer": "- 01.01.2024 – 10.09.2026 döneminde BIMAS'de 'kapanış < alt Bollinger bandı' ve 'gün içi en düşük ≤ alt Bollinger bandı' koşulunu sağlayan 11 olay var.\n- 10 işlem günü: penceresi tamamlanmış 11 olay; 9 tanesinde beklenen yukarı dönüş oldu (%81,82); ortalama %5,06, medyan %5,08.\n- Olay günü kapanış > SMA200 sağlanıyor: 8 olay; 10 işlem günü sonra kapanış yükseldi 7 defa, ortalama %5,39, medyan %5,18.\n- Olay günü kapanış > SMA200 sağlanmıyor: 3 olay; 10 işlem günü sonra kapanış yükseldi 2 defa, ortalama %4,17, medyan %2,38.\n- Son 3 işlem gününde yeni olay yok (son olay 30.06.2026, 51 işlem günü önce).\n- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH\n- Eylem gerekçesi: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH\nANALİTİK DURUM: WATCH",
+    "audit_notes": [],
+    "action": "WATCH",
+    "action_source": "model",
+    "status": "ok",
+    "retries": 0,
+    "llm_calls": 3,
+    "error": null,
+    "n_tool_calls": 2,
+    "invalid_tool_calls": 1,
+    "validation": {
+      "numbers": {
+        "n_numbers": 19,
+        "unsupported": [],
+        "rounding": [],
+        "sign_errors": [],
+        "rate": 0.0,
+        "rounding_rate": 0.0
+      },
+      "dates": {
+        "n_dates": 3,
+        "unsupported": []
+      },
+      "advice": [],
+      "action": "WATCH",
+      "action_valid": true,
+      "rule_action": "WATCH",
+      "rule_reason": "10 günde başarı %81,82 ≥ %60 ama son 3 işlem gününde olay yok",
+      "problems": [],
+      "soft": []
+    }
+  },
+  "first_answer": "- 01.01.2024 – 10.09.2026 döneminde BIMAS'de 'kapanış < alt Bollinger bandı' ve 'gün içi en düşük ≤ alt Bollinger bandı' koşulunu sağlayan 11 olay var.\n- 10 işlem günü: penceresi tamamlanmış 11 olay; 9 tanesinde beklenen yukarı dönüş oldu (%81,82); ortalama %5,06, medyan %5,08.\n- Olay günü kapanış > SMA200 sağlanıyor: 8 olay; 10 işlem günü sonra kapanış yükseldi 7 defa, ortalama %5,39, medyan %5,18.\n- Olay günü kapanış > SMA200 sağlanmıyor: 3 olay; 10 işlem günü sonra kapanış yükseldi 2 defa, ortalama %4,17, medyan %2,38.\n- Son 3 işlem gününde yeni olay yok (son olay 30.06.2026, 51 işlem günü önce).\n- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH\n- Eylem gerekçesi: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (11) · 10 günde başarı ≥ %60? evet (%81,82) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → WATCH\nANALİTİK DURUM: WATCH",
+  "states": [
+    "START",
+    "SET_CEILING",
+    "CALL_TOOLS",
+    "ANSWER",
+    "VALIDATE",
+    "LOG_AND_CLOSE"
+  ]
+}

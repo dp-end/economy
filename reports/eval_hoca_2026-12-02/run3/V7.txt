@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA detect_reversal_events({"ticker": "ASELS", "event": "bb_contraction", "start": "2025-01-01", "end": "2026-01-01", "conditions": ["bb_bandwidth<=p20"]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; bu soru serbest koşul, eşik ya da dönem ayrımı istiyor: find_indicator_events kullan (conditions koşul dili, ör. ['low<=bb_lower']; göreli eşik 'bb_bandwidth<=p10'; olaydan sonraki kırılım için then; dönemler için periods).
+  OK  find_indicator_events({"ticker": "ASELS", "conditions": ["bb_bandwidth<=p20"], "start": "2025-01-01", "end": "2026-01-01", "expect": "up", "horizons": [10], "within": 20, "then": {"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"}})
+
+- 01.01.2025 – 31.12.2025 döneminde ASELS'de 'Bollinger bant genişliği ≤ 0,1173' (dönem 20. yüzdeliği) olan 7 olay bulundu.
+- 10 işlem günü: 6 penceresi tamamlanmış, 5 tanesinde beklenen takip yönünde hareket oldu (%83,33); ortalama %4,88, medyan %5,44.
+- Takip 'yukarı' (kapanış > üst Bollinger bandı): 5 olay; 10 işlem günü sonra kapanış 129,63 (oran %1,01, 05.05.2025) → XU100'e göre %4,03.
+- Takip 'aşağı' (kapanış < alt Bollinger bandı): 1 olay; 10 işlem günü sonra kapanış 203,34, -%0,20 → XU100'e göre -%5,99.
+- Olay günü kapanış > SMA200 sağlanıyor: 6 olay; 10 günde başarı 5/6, ortalama %4,88.
+- Son 3 işlem gününde olay yok (son olay 01.12.2025, 22 işlem günü önce).
+- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? hayır (6) · 10 günde başarı ≥ %60? evet (%83,33) · başarı ≤ %50? hayır · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Analitik durum: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 16, uydurma 0 | 140.0 sn | kayıt e5a8be6623ba
+İz kaydı: reports/traces/e5a8be6623ba.json

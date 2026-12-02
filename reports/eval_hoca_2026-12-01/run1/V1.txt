@@ -1,0 +1,23 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  find_indicator_events({"ticker": "THYAO", "conditions": ["rsi_14>75", "close>bb_upper"], "expect": "down", "horizons": [5, 15], "start": "2024-01-01", "end": "2026-09-10"})
+
+- 02.02.2024: RSI(14) 75,03, kapanış 274,99 üst bandın dışında; 5 işlem günü sonra kapanış 287,94, %4,71 → başarısız; 15 işlem günü sonra kapanış 279,88, %1,78 → başarısız.
+- 13.08.2025: RSI(14) 75,85, kapanış 320,94 üst bandın dışında; 5 işlem günü sonra kapanış 335,30, %4,47 → başarısız; 15 işlem günü sonra kapanış 329,25, %2,59 → başarısız.
+- 04.02.2026: RSI(14) 75,22, kapanış 320,50 üst bandın dışında; 5 işlem günü sonra kapanış 331,00, %3,28 → başarısız; 15 işlem günü sonra kapanış 307,00, -%4,21 → başarı (%50,00).
+- 13.02.2026: RSI(14) 81,43, kapanış 347,75 üst bandın dışında; 5 işlem günü sonra kapanış 320,50, -%7,84 → başarı; 15 işlem günü sonra kapanış 276,75, -%20,42 → başarı.
+- Olay günü kapanış > SMA200: 4 olay; 5 işlem günü sonra 1 başarısız, ortalama %1,15; 15 işlem günü sonra 2 başarı, ortalama -%5,07.
+- Olay günü kapanış ≤ SMA200: 0 olay; hiç tamamlanmış olay yok.
+- 5 işlem günü sonunda başarılı: 13.02.2026; başarısız: 02.02.2024, 13.08.2025, 04.02.2026.
+- 15 işlem günü sonunda başarılı: 04.02.2026, 13.02.2026; başarısız: 02.02.2024, 13.08.2025.
+- Sonraki 15 işlem gününde en yüksek kapanış 347,75 (%0,00, 16.02.2026), en düşük kapanış 276,75 (-%20,42, 06.03.2026).
+- Ortalama getiri 5 işlem günü: %1,15; 15 işlem günü: -%5,07; medyan 3,87 / -1,22.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Kural kontrolü: 15 günlük penceresi tamamlanmış olay ≥ 10? hayır (4) · 15 günde başarı ≥ %60? hayır (%50,00) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → INVESTIGATE
+- Eylem gerekçesi: 15 günde başarı %50,00 (< %60); son 3 işlem gününde yeni olay yok.
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 0 | sayı 41, uydurma 0 | 111.8 sn | kayıt 43951e9fae3f
+İz kaydı: reports/traces/43951e9fae3f.json

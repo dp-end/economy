@@ -1,0 +1,23 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (2, geçersiz 1):
+  HATA find_indicator_events({"ticker": "KRDMD", "conditions": ["RSI 30'a indi ya da altına düştü", "kapanış alt Bollinger bandına dokundu"], "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10", "expect": "up"}) -> parametreler soruyla uyuşmuyor: soruda RSI koşulu var (eşik 30), conditions'ta yok; sorudaki her koşulu yaz (ör. sütun adları: rsi_14, bb_lower, bb_upper, sma_50, vol_z_20).
+  OK  find_indicator_events({"ticker": "KRDMD", "conditions": ["rsi_14>=30", "rsi_14<=30", "low<=bb_lower"], "horizons": [10, 20], "start": "2024-01-01", "end": "2026-09-10", "expect": "up"})
+
+- Kural kontrolü: 20 günlük penceresi tamamlanmış olay ≥ 10? hayır (0) · son 3 işlem gününde olay? hayır → INVESTIGATE
+- 10 işlem günü: penceresi tamamlanmış 0 olay
+- 20 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanıyor: 0 olay
+- Olay günü kapanış > SMA200 sağlanıyor, 10 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanıyor, 20 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanmıyor: 0 olay
+- Olay günü kapanış > SMA200 sağlanmıyor, 10 işlem günü: penceresi tamamlanmış 0 olay
+- Olay günü kapanış > SMA200 sağlanmıyor, 20 işlem günü: penceresi tamamlanmış 0 olay
+- son 3 işlem gününde olay yok → INVESTIGATE
+ANALİTİK DURUM: INVESTIGATE
+
+Eylem: INVESTIGATE (model) | durum ok | düzeltme 1 | sayı 1, uydurma 0 | 132.0 sn | kayıt d092f84c7519
+İz kaydı: reports/traces/d092f84c7519.json

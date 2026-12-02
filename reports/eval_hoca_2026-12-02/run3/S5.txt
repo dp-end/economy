@@ -1,0 +1,24 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (3, geçersiz 2):
+  HATA detect_reversal_events({"ticker": "PGSUS", "event": "bb_lower", "start": "2024-01-01", "end": "2026-09-10", "conditions": ["close<=bb_lower"], "horizons": [5, 10]}) -> detect_reversal_events yalnızca hazır olay türleri içindir; bu soru serbest koşul, eşik ya da dönem ayrımı istiyor: find_indicator_events kullan (conditions koşul dili, ör. ['low<=bb_lower']; göreli eşik 'bb_bandwidth<=p10'; olaydan sonraki kırılım için then; dönemler için periods).
+  HATA find_indicator_events({"ticker": "PGSUS", "conditions": ["low<=bb_lower"], "start": "2024-01-01", "end": "2026-09-10", "expect": "down", "horizons": [5, 10], "periods": [["2024-01-01", "2025-03-31"], ["2025-09-01", "2026-09-10"]], "split_by": "close>sma_200", "then": {"yukarı": "close>bb_upper", "aşağı": "close<bb_lower"}, "fail_if": {"yukarı": "close<bb_mid", "aşağı": "close>bb_mid"}}) -> parametreler soruyla uyuşmuyor: soruda olaydan sonraki ikinci bir koşul (kırılım, 'hangi yöne', 'ardından') sorulmuyor: then yazma, getiriler olay gününden ölçülsün; soruda sahte/yanıltıcı kırılım sorulmuyor: fail_if yazma.
+  OK  find_indicator_events({"ticker": "PGSUS", "conditions": ["low<=bb_lower"], "start": "2024-01-01", "end": "2026-09-10", "expect": "down", "horizons": [5, 10], "periods": [["2024-01-01", "2025-03-31"], ["2025-09-01", "2026-09-10"]], "split_by": "close>sma_200"})
+
+- 01.01.2024 – 31.03.2025: 7 olay; 5 işlem günü sonra ortalama %4,45, medyan %5,83; 10 işlem günü sonra ortalama %5,15, medyan %5,18.
+- 01.09.2025 – 10.09.2026: 12 olay; 5 işlem günü sonra ortalama %0,36, medyan %1,33; 10 işlem günü sonra ortalama %0,07, medyan -%1,68; penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.
+- Tüm dönemler birlikte: 19 olay; 5 işlem günü sonra ortalama %1,87, medyan %1,89; 10 işlem günü sonra ortalama %2,05, medyan %1,11; penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.
+- Olay günü kapanış > SMA200 (6 olay): 5 işlem günü sonra ortalama %2,69, medyan %4,12; 10 işlem günü sonra ortalama %3,38, medyan %3,39.
+- Olay günü kapanış > SMA200 sağlanmıyor (13 olay): 5 işlem günü sonra ortalama %1,48, medyan %1,63; 10 işlem günü sonra ortalama %1,38, medyan -%0,12; penceresi analiz tarihinde kapanmamış 1 olay istatistiğe katılmadı.
+- 5 işlem günü sonunda başarılı: 03.10.2024, 24.12.2024, 01.09.2025, 02.03.2026, 20.05.2026; başarısız: 05.08.2024, 26.08.2024, 04.11.2024, 20.11.2024, 13.01.2025, 29.09.2025, 14.10.2025, 11.11.2025, 04.12.2025, 29.12.2025, 07.04.2026, 08.07.2026, 29.07.2026, 31.08.2026.
+- 10 işlem günü sonunda başarılı: 01.09.2025, 29.09.2025, 14.10.2025, 02.03.2026, 20.05.2026, 08.07.2026, 29.07.2026; başarısız: 05.08.2024, 26.08.2024, 03.10.2024, 04.11.2024, 20.11.2024, 24.12.2024, 13.01.2025, 11.11.2025, 04.12.2025, 29.12.2025, 07.04.2026; penceresi kapanmamış: 31.08.2026.
+- Kural kontrolü: 10 günlük penceresi tamamlanmış olay ≥ 10? evet (18) · 10 günde başarı ≥ %60? hayır (%38,89) · başarı ≤ %50? evet · son 3 işlem gününde olay? hayır → REJECT_SIGNAL
+- Eylem gerekçesi: 10 günlük penceresi tamamlanmış olay 18, 10 günde başarı %38,89; başarı %50'yi geçemedi.
+ANALİTİK DURUM: REJECT_SIGNAL
+
+Eylem: REJECT_SIGNAL (model) | durum ok | düzeltme 1 | sayı 30, uydurma 0 | 408.9 sn | kayıt 7138be5282aa
+İz kaydı: reports/traces/7138be5282aa.json

@@ -1,0 +1,19 @@
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+HTTP Request: POST http://127.0.0.1:8080/v1/chat/completions "HTTP/1.0 200 OK"
+
+Araç çağrıları (1, geçersiz 0):
+  OK  get_stock_history({"ticker": "GARAN", "start": "2025-06-01", "end": "2026-09-10"})
+
+- GARAN son kapanış 133,40 (09.09.2026).
+- En büyük düşüş %24,33 (en yüksek kapanış 158,59, 03.02.2026 → en düşük kapanış 120,00, 21.05.2026; en büyük düşüş kapanışlara göre hesaplandı).
+- Dönem toplam getiri %28,75.
+- En yüksek kapanış 158,59 (03.02.2026).
+- Not: en büyük düşüş en yüksek kapanışan后的 en düşük kapanış (mdd) hesaplandı; kapanışlara göre.
+- Dönem 321 işlem günü.
+- Uyarı: 321 satır vardı, son 260 satır döndü; daha kısa aralık isteyin.
+- Geçmiş sonuçlar gelecek getiri garantisi değildir; bu bir yatırım tavsiyesi değildir.
+- Eylem gerekçesi: betimleyici soru, sinyal kuralı yok → HOLD
+ANALİTİK DURUM: HOLD
+
+Eylem: HOLD (model) | durum ok | düzeltme 0 | sayı 8, uydurma 0 | 92.1 sn | kayıt e73032fc3015
+İz kaydı: reports/traces/e73032fc3015.json
